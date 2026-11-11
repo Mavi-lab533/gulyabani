@@ -12,6 +12,8 @@ Gulyabani checks extensions on [Open VSX](https://open-vsx.org) (the registry us
 
 > **Status:** in active development for Kiroween 2026. Sections marked _pending_ are filled in only when the work behind them is done and measured. Nothing in this README is claimed before it exists.
 
+[Why](#why) · [How it works](#how-it-works) · [The X-Ray Card](#the-x-ray-card) · [For judges](#for-judges-a-five-minute-path) · [Measurement](#measurement) · [Built with Kiro](#built-with-kiro) · [Safety](#safety)
+
 ---
 
 ## Why
@@ -24,25 +26,13 @@ The listing says "color theme"; the code reads your SSH keys. Gulyabani opens th
 gulyabani scan <namespace>.<name>
 ```
 
-```
-            Open VSX
-               │
-        ┌──────▼──────┐
-        │   Stage 1   │  no AI, deterministic, cheap
-        │   Filter    │  identity · possession · static rules
-        │             │  campaign memory · official malicious list
-        └──────┬──────┘
-               │ only unclear cases continue
-        ┌──────▼──────┐
-        │   Stage 2   │  evidence bundle built by code tools
-        │   Court     │  Hunter accuses  ·  Gulyabani argues the opposite
-        └──────┬──────┘
-        ┌──────▼──────┐
-        │    Judge    │  plain code, never an AI model
-        └──────┬──────┘
-               ▼
-           X-Ray Card
-```
+![Gulyabani architecture: a deterministic filter, an AI court, a deterministic Judge](docs/architecture.svg)
+
+| Step | Who does it | What happens |
+|---|---|---|
+| **Stage 1: Filter** | Code only | Five cheap checks. Most extensions stop here. Hard proof (a known campaign, the official malicious list) goes straight to the Judge. |
+| **Stage 2: Court** | Two AI agents | The Hunter accuses. Gulyabani argues the opposite side. Both may only cite numbered excerpts that code tools extracted. |
+| **Verdict: Judge** | Code only | Checks that every citation exists, scores the evidence, and rules. An AI never has the last word. |
 
 **The rules Gulyabani never breaks**
 
