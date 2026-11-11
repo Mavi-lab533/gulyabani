@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 568" width="1040" height="568" role="img" aria-label="Gulyabani architecture: Stage 1 deterministic filter, Stage 2 AI court, deterministic Judge, X-Ray Card" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8B93A0"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#E5534B"/></marker>
+  </defs>
+  <rect width="1040" height="568" rx="12" fill="#0B0D10"/>
+
+  <!-- Stage 1 -->
+  <rect x="64" y="36" width="912" height="134" rx="10" fill="none" stroke="#1E232B"/>
+  <text x="80" y="62" font-size="11" font-weight="600" letter-spacing="1.2" fill="#8B93A0">STAGE 1 · NO AI · DETERMINISTIC · CHEAP</text>
+  <g font-size="14" font-weight="600" fill="#E6E8EB">
+    <rect x="80" y="78" width="160" height="76" rx="8" fill="#12151A" stroke="#1E232B"/>
+    <rect x="260" y="78" width="160" height="76" rx="8" fill="#12151A" stroke="#1E232B"/>
+    <rect x="440" y="78" width="160" height="76" rx="8" fill="#12151A" stroke="#1E232B"/>
+    <rect x="620" y="78" width="160" height="76" rx="8" fill="#12151A" stroke="#1E232B"/>
+    <rect x="800" y="78" width="160" height="76" rx="8" fill="#12151A" stroke="#1E232B"/>
+    <text x="94" y="104">Open VSX</text>
+    <text x="274" y="104">Identity</text>
+    <text x="454" y="104">Possession</text>
+    <text x="634" y="104">Static rules</text>
+    <text x="814" y="104">Known threats</text>
+  </g>
+  <g font-size="11" fill="#8B93A0">
+    <text x="94" y="124">archive read in memory,</text><text x="94" y="140">never executed</text>
+    <text x="274" y="124">evil twins, publisher</text><text x="274" y="140">changes</text>
+    <text x="454" y="124">abilities gained since</text><text x="454" y="140">the prior version</text>
+    <text x="634" y="124">hidden code, tunnels,</text><text x="634" y="140">text aimed at AI</text>
+    <text x="814" y="124">campaign memory,</text><text x="814" y="140">official malicious list</text>
+  </g>
+  <g stroke="#8B93A0" stroke-width="1.4" marker-end="url(#a)">
+    <path d="M240 116H258"/><path d="M420 116H438"/><path d="M600 116H618"/><path d="M780 116H798"/>
+  </g>
+
+  <!-- to court -->
+  <path d="M200 170V260" stroke="#8B93A0" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+  <text x="214" y="220" font-size="12" fill="#8B93A0">only unclear cases go to court</text>
+
+  <!-- hard proof -->
+  <path d="M64 104H36V480H78" stroke="#E5534B" stroke-width="1.4" fill="none" marker-end="url(#r)"/>
+  <text transform="translate(26 292) rotate(-90)" text-anchor="middle" font-size="12" fill="#E5534B">hard proof skips the court</text>
+
+  <!-- Stage 2 -->
+  <text x="400" y="250" font-size="11" font-weight="600" letter-spacing="1.2" fill="#8B7CF6">STAGE 2 · THE COURT · AI INTERPRETS</text>
+  <rect x="80" y="262" width="240" height="88" rx="8" fill="#12151A" stroke="#1E232B"/>
+  <rect x="400" y="262" width="240" height="88" rx="8" fill="#12151A" stroke="#8B7CF6"/>
+  <rect x="720" y="262" width="240" height="88" rx="8" fill="#12151A" stroke="#8B7CF6"/>
+  <g font-size="14" font-weight="600" fill="#E6E8EB">
+    <text x="96" y="290">Evidence bundle</text>
+    <text x="416" y="290">The Hunter</text>
+    <text x="736" y="290">Gulyabani</text>
+  </g>
+  <g font-size="11" fill="#8B93A0">
+    <text x="96" y="312">numbered code excerpts, built by</text><text x="96" y="328">code tools, at most 8,000 characters</text>
+    <text x="416" y="312">accuses, and must cite</text><text x="416" y="328">excerpt numbers</text>
+    <text x="736" y="312">argues the opposite side,</text><text x="736" y="328">and must cite too</text>
+  </g>
+  <g stroke="#8B93A0" stroke-width="1.4" marker-end="url(#a)">
+    <path d="M320 306H398"/><path d="M640 306H718"/>
+  </g>
+
+  <!-- to judge -->
+  <path d="M840 350V394H200V434" stroke="#8B93A0" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+  <path d="M520 350V394" stroke="#8B93A0" stroke-width="1.4" fill="none"/>
+
+  <!-- Verdict -->
+  <text x="400" y="426" font-size="11" font-weight="600" letter-spacing="1.2" fill="#8B93A0">VERDICT · CODE DECIDES</text>
+  <rect x="80" y="436" width="240" height="88" rx="8" fill="#12151A" stroke="#E6E8EB"/>
+  <rect x="400" y="436" width="240" height="88" rx="8" fill="#12151A" stroke="#1E232B"/>
+  <g font-size="14" font-weight="600" fill="#E6E8EB">
+    <text x="96" y="464">The Judge</text>
+    <text x="416" y="464">X-Ray Card</text>
+  </g>
+  <g font-size="11" fill="#8B93A0">
+    <text x="96" y="486">plain code, never an AI model;</text><text x="96" y="502">checks every citation, then scores</text>
+    <text x="416" y="486">verdict, one plain sentence,</text><text x="416" y="502">what to do, the cited lines</text>
+  </g>
+  <path d="M320 480H398" stroke="#8B93A0" stroke-width="1.4" marker-end="url(#a)"/>
+
+  <g font-size="13" fill="#E6E8EB">
+    <text x="720" y="470">Same evidence,</text>
+    <text x="720" y="490">same verdict, every time.</text>
+  </g>
+  <text x="720" y="512" font-size="11" fill="#8B93A0">clean · suspicious · malicious · unscanned</text>
+</svg>
