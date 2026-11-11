@@ -30,33 +30,44 @@ Stage 2 (AI court, only when needed): evidence bundle built by code tools → Hu
 Outputs: X-Ray Card, Haunted House dashboard, Kiro hook, Autopsy reports, measurements.
 (Full rules for Stage 1 and Stage 2 are in `.kiro/specs/core-detection-pipeline/requirements.md`.)
 
+## Evidence before polish (priority rule, added Nov 11)
+A security tool is judged by what it has actually caught, how early, and how honestly it reports what it missed. A beautiful interface on top of no results loses to a plain page full of measured ones. So the order below is: engine, then proof, then a live record, then the interface. The interface and video are built last, on real numbers.
+
+Schedule targets (submission Dec 4, internal Dec 3):
+- Core pipeline working end to end as early as possible, so the live watch can run for **at least 14 days** before submission. Every day the watch does not run is evidence we cannot get back.
+- Retrospective measurement finished before any README number is written.
+- Interface, video and README results in the final week.
+
+Engineering bar: tests run in GitHub Actions on every push (CI badge in the README); every module has unit tests and the design's properties as Hypothesis tests; a short `docs/what-it-does-not-cover.md` states the limits plainly.
+
 ## Spec roadmap (build in this order)
 
 ### MUST — the winning core
 1. **core-detection-pipeline** (spec exists): Stage 1 + Court + X-Ray Card + CLI `gulyabani scan`, `--no-ai` mode.
-2. **x-ray-card-v2**: every claim labelled **Proven** (cited line), **Measured** (e.g. fingerprint divergence 62%), or **Estimated** (AI interpretation). Card footer "Who decided": which model spoke, latency, which citations were verified or rejected, and the Judge's arithmetic (e.g. "Hunter 6.0 vs Gulyabani 1.2 → malicious, 83%"). Self-check loop: if more than half of an agent's citations are rejected, ask that agent once more and show both attempts.
-3. **ghosts-in-your-house**: one command / button scans all installed extensions in Kiro, VS Code and Cursor on the user's machine and produces a report.
-4. **haunt-mode (demo without keys)**: recorded court debates replayed for demo extensions; every screen shows a **LIVE / RECORDED** badge. A harmless demo "villain" extension (localhost only) and a harmless evil-twin and possessed-version example ship with the repo.
-5. **measurement + reproduce**: a test set built from publicly reported malicious Open VSX extensions (identifiers only — no malware in the repo) plus popular clean extensions. The test-set hash is committed (and timestamped) **before** results are produced. `scripts/reproduce.py` lets anyone recompute every README number in about 5 minutes with no API key, using stored Stage 1 features and recorded court transcripts (the Judge is deterministic, so results replay exactly). Report catches, misses with causes, false positives, and lead time vs Open VSX removal.
-6. **sourced rule library**: every static rule file names the real attack that inspired it, with a link to the public report.
+2. **measurement + reproduce** (moved up): a test set built from publicly reported malicious Open VSX extensions (identifiers only — no malware in the repo) plus popular clean extensions. The test-set hash is committed (and timestamped) **before** results are produced. `scripts/reproduce.py` lets anyone recompute every README number in about 5 minutes with no API key, using stored Stage 1 features and recorded court transcripts (the Judge is deterministic, so results replay exactly). Report catches, misses with causes, false positives, and lead time vs Open VSX removal. Includes a **retrospective lead-time study**: the public git history of the Open VSX malicious list gives the date each extension was listed. For every listed extension whose archives are still retrievable, scan the versions that were public *before* that date and report how many days earlier Gulyabani would have flagged it, and which ones it would have missed and why. This needs no new attack to happen and is the first real evidence the project produces.
+3. **live-watch**: a scheduled job that reads every new extension version published on Open VSX (the volume is small enough to read all of it), runs the pipeline, and keeps a public record. A plain live page shows: versions read, archives scanned, sent to court, verdict counts, median time from publication to flag, confirmed catches, and a **"What we missed"** table (each new entry on the official malicious list is checked against our own log every hour; misses are listed with what the watch saw). Rules: a detection is named publicly only after independent confirmation (official list, takedown or advisory); before that, only a salted hash of `(extension, version, flag time)` is committed to a public ledger repository so the flag time can be proven later. Unconfirmed strong findings are reported privately to Open VSX. Outages and mistakes of the watch are logged and published.
+4. **live deployment** (moved up from SHOULD): public site, no login. Type any extension and watch the steps arrive; three one-click examples (clean, evil twin, possessed); paste a list of installed extensions to scan them all.
+5. **x-ray-card-v2**: every claim labelled **Proven** (cited line), **Measured** (e.g. fingerprint divergence 62%), or **Estimated** (AI interpretation). Card footer "Who decided": which model spoke, latency, which citations were verified or rejected, and the Judge's arithmetic (e.g. "Hunter 6.0 vs Gulyabani 1.2 → malicious, 83%"). Self-check loop: if more than half of an agent's citations are rejected, ask that agent once more and show both attempts.
+6. **ghosts-in-your-house**: one command / button scans all installed extensions in Kiro, VS Code and Cursor on the user's machine and produces a report. On the web, the same check accepts a pasted extension list.
+7. **haunt-mode (demo without keys)**: recorded court debates replayed for demo extensions; every screen shows a **LIVE / RECORDED** badge. A harmless demo "villain" extension (localhost only) and a harmless evil-twin and possessed-version example ship with the repo.
+8. **sourced rule library**: every static rule file names the real attack that inspired it, with a link to the public report.
 
 ### SHOULD — what makes judges remember it
-7. **haunted-house-dashboard**: web UI, dark Halloween theme. Each extension is a house: clean = warm light, suspicious = flickering, malicious = ghost, cannot-judge = boarded up. Live progress while scanning ("Identity ✓ → Version diff: possession found! → Court is gathering…"). Evil twin shown side by side with the real extension. Possession timeline across versions. "Suspicious waiting room" for items needing human review. One-click "Haunted House tour" scanning the bundled demo extensions.
-8. **kiro-guard-hook**: Kiro agent hook — scan before trusting a new extension or MCP server; hold versions published less than 24 hours ago.
-9. **exorcism-check**: when a flagged extension publishes a new version claiming a fix, rescan: "Ghost removed ✅" or "Ghost still inside 👹" (also catches payloads that were only re-hidden).
-10. **honest comparison**: run the same test set through existing open-source scanners (e.g. Trail of Bits vsix-audit, DataDog GuardDog) and publish the comparison, including where they beat us.
-11. **live deployment**: public demo site (e.g. fly.dev) with the Haunted House tour; no login.
+9. **haunted-house-dashboard**: the full web UI, built to `.kiro/steering/design-system.md` (calm, minimal, one accent; the Halloween theme is a whisper, not a costume). Scan result page in this order: verdict and one plain sentence; **the label and the contents** side by side (what the extension says about itself vs what its code does); evidence lines; the court transcript (Hunter, Gulyabani, the Judge's arithmetic); possession timeline across versions. Live progress while scanning, with each stage and each agent's argument appearing as it happens. Evil twin shown side by side with the real extension. Tap any technical term for a plain-language explanation. "Waiting room" for items needing human review.
+10. **kiro-guard-hook**: Kiro agent hook — scan before trusting a new extension or MCP server; hold versions published less than 24 hours ago.
+11. **exorcism-check**: when a flagged extension publishes a new version claiming a fix, rescan: "Ghost removed ✅" or "Ghost still inside 👹" (also catches payloads that were only re-hidden).
+12. **honest comparison**: run the same test set through existing open-source scanners (e.g. Trail of Bits vsix-audit, DataDog GuardDog) and publish the comparison, including where they beat us.
 
 ### COULD — bonus if time allows (night shifts)
-12. **trick-the-ghoul game**: users assemble a fake "malicious" extension from a fixed set of harmless, validated building blocks (obfuscation styles, encodings, file splitting; the only behaviour is a localhost beacon). No free-form code, nothing executed. If Gulyabani misses it, the variant is added to the test set automatically.
-13. **gulyabani-doctor**: inject harmless known patterns into clean extensions via the same building blocks and measure the detection rate.
-14. **voice of Gulyabani**: pre-recorded, open-source TTS narration of verdicts (no runtime TTS cost).
-15. **autopsy-book**: downloadable PDF autopsy report per confirmed malicious extension, archived in the Graveyard with a verifiable timestamp.
-16. **ai-agent-injection-scan**: scan `mcp.json`, steering and rules files for hidden instructions and invisible characters aimed at the editor's AI agent.
-17. **local model** option in the AI adapter (code never leaves your computer); **Trap House** isolated cloud sandbox with honey-token credentials.
+13. **trick-the-ghoul game**: users assemble a fake "malicious" extension from a fixed set of harmless, validated building blocks (obfuscation styles, encodings, file splitting; the only behaviour is a localhost beacon). No free-form code, nothing executed. If Gulyabani misses it, the variant is added to the test set automatically.
+14. **gulyabani-doctor**: inject harmless known patterns into clean extensions via the same building blocks and measure the detection rate.
+15. **voice of Gulyabani**: pre-recorded, open-source TTS narration of verdicts (no runtime TTS cost).
+16. **autopsy-book**: downloadable PDF autopsy report per confirmed malicious extension, archived in the Graveyard with a verifiable timestamp.
+17. **ai-agent-injection-scan**: scan `mcp.json`, steering and rules files for hidden instructions and invisible characters aimed at the editor's AI agent.
+18. **local model** option in the AI adapter (code never leaves your computer); **Trap House** isolated cloud sandbox with honey-token credentials.
 
 ## Tech stack (proposal — Kiro may refine)
-- Python 3.12 with `uv`; FastAPI backend; lightweight HTML/CSS/JS dashboard with a dark Halloween theme.
+- Python 3.12 with `uv`; FastAPI backend; lightweight HTML/CSS/JS dashboard following `.kiro/steering/design-system.md`.
 - SQLite for storage.
 - One AI adapter module; strict JSON schemas with length caps.
 - Custom MCP server exposing Open VSX lookups to Kiro.
