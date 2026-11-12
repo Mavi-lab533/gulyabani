@@ -6,7 +6,7 @@ fileMatchPattern: "{dashboard,web,static,templates,docs}/**"
 # Gulyabani Design System
 
 Minimal, calm, serious. A security tool that feels like a well-made instrument, not a Halloween party.
-The Halloween theme is a whisper, never a costume: one ghost glyph, a few words, nothing more.
+The Halloween theme is a whisper, never a costume: one small mascot, a few words, nothing more.
 
 ## Principles
 
@@ -67,10 +67,37 @@ Contrast: body text must reach WCAG AA (4.5:1). Verdict colors are used on `--su
 
 ## Halloween touches (allowed, and only these)
 
-- A small ghost glyph next to the product name.
+- The Gulyabani mascot, small, next to the product name (see Mascot below).
 - Section names: "Haunted House" for the dashboard, "Exorcism check" for the clean-after-update check.
 - Plain-language verdict copy may use one light phrase per card at most (e.g. "something is lurking in this update"). Technical text stays dry and precise.
-- No fog, no blood, no cobwebs, no gradients, no animated spooky effects.
+- No fog, no blood, no cobwebs, no gradients in the interface, no animated spooky effects. (The mascot's own artwork is the only exception: see Mascot.)
+
+## Mascot
+
+Gulyabani is a bearded night guard: big head, huge eyes, long white beard and moustache, small body. Flat colors, no outlines, no fine detail, so it stays readable at 32px. It is used only in the places below.
+
+| Pose | File | Meaning | Where |
+|---|---|---|---|
+| Scanning | `gulyabani-scanning` | eyes open, looking sideways | scan in progress, loading |
+| Clean | `gulyabani-clean` | eyes closed, "z z" | clean verdict card, empty states |
+| Suspicious | `gulyabani-suspicious` | one eye narrowed, magnifier | suspicious verdict card |
+| Malicious | `gulyabani-malicious` | eyes glowing, arms raised | malicious verdict card |
+
+Mascot palette (artwork only, never UI chrome):
+
+| Token | Value | Use |
+|---|---|---|
+| `--mascot-skin` | `#E6DCEF` | face |
+| `--mascot-beard` | `#FFFFFF` | beard |
+| `--mascot-hair` | `#A9A2C2` | moustache, brows, hair |
+| `--mascot-robe` | `#241548` | body |
+| `--mascot-neon` | `#B44DFF` | eyes, sash, glow |
+
+Rules:
+- The mascot never replaces the verdict word, color and shape. It sits beside them, 64 to 96px on a card, at most once per screen.
+- The UI accent stays `--accent` `#8B7CF6`. The neon `#B44DFF` is for the mascot and brand artwork (README header, social image, video), not buttons or links.
+- Large hero use (README, Devpost cover, video intro) is allowed. Result screens stay calm and factual.
+- Files: icon `brand/gulyabani-icon.svg` (avatar, favicon), poses `brand/gulyabani-<pose>.svg`, social image `brand/social-preview.png` (1280x640).
 
 ## Motion
 
