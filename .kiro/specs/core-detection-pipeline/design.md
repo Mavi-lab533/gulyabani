@@ -719,7 +719,7 @@ present in the target version. The five classes are:
 
 | Class | Condition |
 |---|---|
-| `new_network_host` | Target has at least one network host outside the URL allowlist; prior had none |
+| `new_network_host` | Target has a network host outside the URL allowlist that is absent from the prior version's fingerprint |
 | `new_child_process` | Target contains `child_process` spawn/exec/execFile/fork; prior did not |
 | `new_obfuscation` | Target has obfuscation (base64/hex blobs meeting thresholds); prior did not |
 | `new_wildcard_activation` | Target's `activationEvents` contains `"*"` or `"onStartupFinished"`; prior did not |
@@ -899,10 +899,12 @@ tools, not by the AI.
    an AI-injection or AI-safe-claim pattern. The flag is not set on other excerpts from the
    same file.
 
-7. **Size enforcement (Req 7.3/7.4):** If `sum(len(e.text)) > 8000`, sort excerpts by:
-   a. Stage 1 match count descending,
-   b. file path lexicographically ascending,
-   c. start line ascending.
+7. **Size enforcement (Req 7.3/7.4):** If `sum(len(e.text)) > 8000`, sort excerpts by the priority below (highest priority is kept first):
+   a. Synthetic metadata excerpts (`file_path == "<metadata>"`) are kept first.
+   b. Ordinary excerpts are sorted by `stage1_severity` descending (high, medium, low, none),
+      then `reachability` descending (reachable, indeterminate, not-reachable, none),
+      then Stage 1 match count descending,
+      then file path ascending, then start line ascending.
    Drop excerpts from the end of the sorted list until `total_chars ≤ 8000`.
 
 8. Assign sequential numbers starting at 1.
