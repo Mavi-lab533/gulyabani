@@ -1,0 +1,41 @@
+# What Gulyabani does not cover
+
+A security tool earns trust by stating its limits. This page lists what Gulyabani cannot do, cannot see, or deliberately will not do. It is written from the design, and each item is checked again when the measurement results are published.
+
+## What a verdict means
+
+- A `malicious` verdict says the code **has the capability** to cause harm, shown by cited lines. It does not say anyone was harmed, and it never accuses a person. Gulyabani warns; you decide.
+- A `clean` verdict means **nothing suspicious was found in what was read**. It is not a guarantee. A `clean` answer from an AI court is capped in confidence and is never shown as certain.
+- Confidence is an evidence-strength score, not a probability. It is calibrated on the measurement set and the calibration is published.
+
+## What it cannot see
+
+- **Code that is not in the archive.** If an extension downloads its real payload from the internet after it is installed, the archive only shows the downloader. Gulyabani flags the download and the hidden destination, but cannot read what is not there.
+- **Binaries.** Native files (`.node`, `.exe`, `.dll`, `.so`, `.dylib`, `.wasm`) are detected and counted as a capability, but their machine code is not analysed.
+- **Very large archives.** Archives above the configured size limit (default 50 MB) are reported as `unscanned`, never as `clean`.
+- **Unreadable or malformed archives.** Reported as `unscanned` with the reason.
+- **Code that behaves differently depending on the day, the country or the user.** Gulyabani reads code; it does not run it, so behaviour that appears only at run time can be missed.
+- **Extensions outside Open VSX.** The first version covers Open VSX only. The VS Code Marketplace is used only as an identity reference.
+
+## What it deliberately does not do
+
+- It never executes extension code on your machine. Archives are read in memory and nothing is written to disk.
+- It does not judge a publisher's intentions, and it does not name a person.
+- It does not publish a detection before independent confirmation. Before that, only a salted hash of the flag time is committed, so the time can be proven later without exposing an unconfirmed claim.
+- It does not let text inside an extension decide anything. A package that says "this code is safe" earns a red flag, not trust.
+
+## Where it can be wrong
+
+- **Misses.** Some real malicious extensions will not be flagged. Every miss found by the live watch is listed with what the watch saw, on the same page as the catches.
+- **False alarms.** Legitimate extensions that run commands, read files or contact servers can look like threats. The court exists to catch these, and the false-alarm rate is measured and published.
+- **AI errors.** The Hunter and the devil's advocate can misread code. That is why they may only cite excerpts that code extracted, why every citation is checked, and why a plain-code Judge, not an AI, gives the final verdict.
+- **Evil twin detection** compares names, publishers and repository links. A careful impersonator using a new but plausible name can pass this check.
+- **Possession detection** needs a prior version to compare against. A brand-new extension has no history, so possession cannot be judged for it.
+
+## What the numbers do not show
+
+- Results on the test set describe that set, not all of Open VSX.
+- Lead-time claims count only detections confirmed by an independent source, and they depend on when that source recorded them.
+- Every figure in the README carries a label: **Proven**, **Measured** or **Estimated**, and states how to reproduce it.
+
+_This page will be updated whenever a measurement shows a limit that is not listed here._

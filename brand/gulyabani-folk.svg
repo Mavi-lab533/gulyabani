@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 450" width="800" height="900">
+<defs>
+<radialGradient id="aura" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#B44DFF" stop-opacity=".55"/><stop offset="1" stop-color="#B44DFF" stop-opacity="0"/></radialGradient>
+<linearGradient id="iris" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F08CFF"/><stop offset=".55" stop-color="#B44DFF"/><stop offset="1" stop-color="#5B14B0"/></linearGradient>
+<linearGradient id="beard" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3C8F0"/></linearGradient>
+<linearGradient id="hairG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFC8E0"/><stop offset="1" stop-color="#8F87AE"/></linearGradient>
+<linearGradient id="robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A2475"/><stop offset="1" stop-color="#1F1247"/></linearGradient>
+<filter id="neon" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<g id="hairBack">
+  <path class="w" d="M126 112 C104 124 94 150 92 180 L82 196 L94 204 L84 228 L98 232 L90 262 L104 264 L112 246 C116 222 122 202 128 190 Z" fill="url(#hairG)"/>
+  <path class="w" style="animation-delay:-1s" d="M122 100 C104 100 90 112 84 132 L96 130 L92 144 C104 134 114 134 126 138 Z" fill="url(#hairG)"/>
+</g>
+<g id="hairFront">
+  <path class="w" style="animation-delay:-.6s" d="M122 118 C106 140 102 172 106 196 L114 188 L112 212 C122 196 128 170 130 148 Z" fill="url(#hairG)"/>
+</g>
+<g id="ear"><ellipse cx="112" cy="162" rx="13" ry="21" fill="#E6DCEF"/><path d="M110 152 C106 160 108 168 112 172" fill="none" stroke-width="2.5" stroke="#B5A3CC"/></g>
+<g id="sleeve">
+  <path d="M150 238 C124 250 108 296 104 350 L102 398 L134 398 L136 354 C140 320 152 288 168 256 Z" fill="#4B3A94"/>
+  <path d="M102 372 L135 372" stroke="#B44DFF" stroke-width="5" filter="url(#neon)"/>
+  <g class="hand"><path d="M104 398 C100 416 104 430 112 444 C118 430 130 416 134 398 Z" fill="#E6DCEF"/>
+  <path d="M112 406 C113 420 113 432 112 438" stroke-width="2.5" fill="none"/></g>
+</g>
+<g id="vest">
+  <path d="M146 236 L176 264 L172 402 C150 406 128 402 112 398 C116 340 126 282 146 236 Z" fill="#1B0F3D"/>
+  <path d="M176 264 L172 402" stroke="#B44DFF" stroke-width="4" fill="none" filter="url(#neon)"/>
+</g>
+<g id="eye">
+  <g class="eyeball">
+    <ellipse cx="160" cy="152" rx="27" ry="31" fill="#fff"/>
+    <ellipse cx="160" cy="156" rx="20" ry="25" fill="url(#iris)" stroke="none"/>
+    <ellipse cx="160" cy="158" rx="9" ry="14" fill="#1A1033" stroke="none"/>
+    <ellipse cx="152" cy="144" rx="7" ry="9" fill="#fff" stroke="none"/>
+    <circle cx="171" cy="169" r="3.5" fill="#fff" stroke="none"/>
+  </g>
+  <path d="M132 146 C138 118 184 118 188 146" fill="none" stroke-width="8"/>
+  <path d="M138 188 C150 196 172 196 184 188" fill="none" stroke="#B5A3CC" stroke-width="3"/>
+  <path d="M120 100 C150 94 182 106 198 130 C176 126 150 128 122 120 C114 114 114 104 120 100 Z" fill="url(#hairG)"/>
+  <path d="M130 106 L126 98 M144 102 L142 94 M158 102 L158 94" fill="none" stroke-width="3"/>
+</g>
+</defs>
+<style>
+.w{transform-box:fill-box;transform-origin:50% 0%;animation:sway 2.6s ease-in-out infinite}
+.eyeball{transform-box:fill-box;transform-origin:50% 50%;animation:blink 5s ease-in-out infinite}
+.hand{transform-box:fill-box;transform-origin:50% 0%;animation:grip 3s ease-in-out infinite}
+.aura{animation:pulse 3s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:skewX(-4deg)}50%{transform:skewX(4deg)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes grip{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.w,.eyeball,.hand,.aura{animation:none}}
+</style>
+<rect width="400" height="450" rx="32" fill="#0B0D10"/>
+<circle class="aura" cx="200" cy="235" r="190" fill="url(#aura)"/>
+<g stroke="#1A1033" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <use href="#hairBack"/><use href="#hairBack" transform="translate(400 0) scale(-1 1)"/>
+  <path d="M140 230 C120 260 112 330 104 402 C150 418 250 418 296 402 C288 330 280 260 260 230 Z" fill="url(#robe)"/>
+  <use href="#sleeve" transform="translate(-22 0)"/><use href="#sleeve" transform="translate(400 0) scale(-1 1) translate(-22 0)"/>
+  <use href="#vest"/><use href="#vest" transform="translate(400 0) scale(-1 1)"/>
+  <path d="M112 326 C160 342 240 342 288 326 L288 352 C240 368 160 368 112 352 Z" fill="#7A1FD0"/>
+  <path d="M272 362 L270 380 M280 360 L282 378 M264 364 L260 380" fill="none" stroke="#B44DFF" stroke-width="3.5"/>
+  <use href="#ear"/><use href="#ear" transform="translate(400 0) scale(-1 1)"/>
+  <ellipse cx="200" cy="148" rx="90" ry="80" fill="#E6DCEF"/>
+  <ellipse cx="172" cy="98" rx="26" ry="9" transform="rotate(-18 172 98)" fill="#fff" stroke="none" opacity=".5"/>
+  <path d="M172 112 C190 108 210 108 228 112 M178 122 C192 119 208 119 222 122" fill="none" stroke="#B5A3CC" stroke-width="2.5"/>
+  <use href="#hairFront"/><use href="#hairFront" transform="translate(400 0) scale(-1 1)"/>
+  <path d="M118 196 C106 240 130 330 200 394 C270 330 294 240 282 196 C250 216 150 216 118 196 Z" fill="url(#beard)"/>
+  <g fill="none" stroke="#B9AEDD" stroke-width="3">
+    <path class="w" d="M156 226 C148 276 164 334 200 382"/><path class="w" style="animation-delay:-.7s" d="M178 230 C174 284 186 340 200 386"/>
+    <path class="w" style="animation-delay:-1.4s" d="M200 232 V390"/><path class="w" style="animation-delay:-.3s" d="M222 230 C226 284 214 340 200 386"/>
+    <path class="w" style="animation-delay:-1.1s" d="M244 226 C252 276 236 334 200 382"/>
+  </g>
+  <path d="M200 200 C176 188 140 192 112 222 C100 234 112 246 124 238 C146 224 176 226 200 216 C224 226 254 224 276 238 C288 246 300 234 288 222 C260 192 224 188 200 200 Z" fill="#A9A2C2"/>
+  <path d="M200 150 C190 172 186 186 194 194 C198 198 202 198 206 194 C214 186 210 172 200 150 Z" fill="#D3C2E4" stroke-width="3.5"/>
+  <use href="#eye"/><use href="#eye" transform="translate(400 0) scale(-1 1)"/>
+</g>
+</svg>
