@@ -1,6 +1,10 @@
-# 👻 Gulyabani
+<p align="center">
+  <img src="brand/gulyabani-folk.svg" width="260" alt="Gulyabani, the bearded night guard">
+</p>
 
-**The ghoul that guards your AI code editor.**
+<h1 align="center">Gulyabani</h1>
+
+<p align="center"><b>The ghoul that guards your AI code editor.</b></p>
 
 Gulyabani checks extensions on [Open VSX](https://open-vsx.org) (the registry used by Kiro, Cursor and VSCodium) before you install them. It finds three kinds of threat and explains each one in plain language, with the exact lines of code as evidence.
 
