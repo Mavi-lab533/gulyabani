@@ -1,0 +1,44 @@
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.hypothesis/
+.ruff_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Secrets and local config (keep the example file)
+.env
+.env.*
+!.env.example
+
+# Local databases and run records
+*.db
+*.sqlite
+*.sqlite3
+ledger.jsonl
+
+# Generated reports, caches and downloaded samples
+# Real downloaded extension archives must never be committed.
+reports/
+samples/
+cache/
+*.vsix
+
+# Test and coverage output
+.coverage
+htmlcov/
+.test-out.txt
+.chk.txt
+
+# Build output
+dist/
+build/
+*.egg-info/
+
+# OS files
+Thumbs.db
+.DS_Store

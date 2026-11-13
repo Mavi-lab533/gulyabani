@@ -1,0 +1,37 @@
+[project]
+name = "gulyabani"
+version = "0.1.0"
+description = "Detects malicious, impersonating and compromised Open VSX extensions, with line-level evidence."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "anthropic==2.8.0",
+    "fastapi==0.162.5",
+    "httpx==0.28.1",
+    "jsonschema==4.26.0",
+    "openai==3.50.0",
+    "pydantic-settings==2.16.2",
+    "rapidfuzz==3.14.6",
+    "typer==0.29.1",
+]
+
+[project.scripts]
+gulyabani = "gulyabani.cli:app"
+
+[dependency-groups]
+dev = [
+    "hypothesis==6.170.15",
+    "pytest==9.2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["gulyabani"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: slower tests that exercise several modules together",
+]

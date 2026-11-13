@@ -23,7 +23,7 @@
 
 - [ ] 1. Project skeleton, models, settings, and SQLite schema
 
-  - [ ] 1.1 Create the project skeleton and test harness
+  - [x] 1.1 Create the project skeleton and test harness
     - Create `pyproject.toml` (Python 3.12, `uv`, pinned deps: `httpx`, `typer`, `fastapi`, `pydantic-settings`, `rapidfuzz`, `jsonschema`, `pytest`, `hypothesis`, plus the pinned LLM SDKs used by `ai_adapter.py`), `uv.lock`, a `gulyabani/` package with the module layout from the design (empty modules and `filter/`, `court/`, `db/migrations/` packages), and a console script `gulyabani`.
     - Create `tests/conftest.py` with the `make_vsix(files: dict[str, str | bytes]) -> bytes` helper that builds a synthetic `.vsix` ZIP in memory, and register the `integration` pytest marker.
     - Add `.gitignore` entries for caches and virtualenvs only. `.kiro/` must not be ignored.
