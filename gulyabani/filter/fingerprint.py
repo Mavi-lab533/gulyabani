@@ -65,6 +65,11 @@ _OCTET = r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
 _BARE_IPV4 = re.compile(rf"(?<![\w.])(?:{_OCTET}\.){{3}}{_OCTET}(?!\d|\.\d)")
 
 
+# Public names, shared with the static rules.
+URL_HOST_PATTERN = _URL_HOST
+BARE_IPV4_PATTERN = _BARE_IPV4
+
+
 def extract_endpoints(text: str) -> list[str]:
     """Hostnames and IP addresses mentioned in `text`, lower-cased, sorted, no duplicates.
 
@@ -126,13 +131,42 @@ def _import_item(item: str) -> tuple[str, str] | None:
     parts = [p for p in re.split(r"\s*(?::|\bas\b)\s*", item.strip()) if p]
     if not parts:
         return None
-    original = parts[0]
-    alias = parts[1] if len(parts) > 1 else original
+    original = _base_name(parts[0])  # `execSync` is reported as `exec`
+    alias = parts[1] if len(parts) > 1 else parts[0]
     return (original, alias) if original in CHILD_PROCESS_NAMES else None
 
 
 def _base_name(name: str) -> str:
     return name[:-4] if name.endswith("Sync") else name
+
+
+def find_child_process_call_spans(text: str) -> list[tuple[str, int, int]]:
+    """Where child_process functions are called: (name, start, end) offsets in `text`.
+
+    Same rules as `find_child_process_calls`. `name` is the original function
+    name (spawn, exec, execFile, fork) without a `Sync` suffix. Sorted by start
+    offset. The static rules use this to report line numbers.
+    """
+    if "child_process" not in text:
+        return []
+    spans: set[tuple[str, int, int]] = set()
+    function_aliases: dict[str, str] = {}
+    for match in _CP_DESTRUCTURE.finditer(text):
+        for item in (match.group(1) or match.group(2) or "").split(","):
+            parsed = _import_item(item)
+            if parsed:
+                function_aliases[parsed[1]] = parsed[0]
+    for match in _CP_INLINE.finditer(text):
+        spans.add((match.group(1), match.start(), match.end()))
+    for name, original in function_aliases.items():
+        for call in re.finditer(rf"(?<![\w$.]){re.escape(name)}\s*\(", text):
+            spans.add((original, call.start(), call.end()))
+    namespaces = {m.group(1) or m.group(2) for m in _CP_NAMESPACE.finditer(text)}
+    for space in namespaces:
+        pattern = rf"(?<![\w$.]){re.escape(space)}\s*\.\s*(spawn|exec|execFile|fork)(Sync)?\s*\("
+        for call in re.finditer(pattern, text):
+            spans.add((call.group(1), call.start(), call.end()))
+    return sorted(spans, key=lambda s: (s[1], s[0], s[2]))
 
 
 def find_child_process_calls(text: str) -> list[str]:
@@ -144,26 +178,7 @@ def find_child_process_calls(text: str) -> list[str]:
     (`const cp = require("child_process")`, then `cp.spawn(...)`) are followed.
     The `Sync` variants are reported under the base name. Sorted, unique.
     """
-    if "child_process" not in text:
-        return []
-    found: set[str] = set()
-    function_aliases: dict[str, str] = {}
-    for match in _CP_DESTRUCTURE.finditer(text):
-        for item in (match.group(1) or match.group(2) or "").split(","):
-            parsed = _import_item(item)
-            if parsed:
-                function_aliases[parsed[1]] = parsed[0]
-    for match in _CP_INLINE.finditer(text):
-        found.add(match.group(1))
-    for name, original in function_aliases.items():
-        if re.search(rf"(?<![\w$.]){re.escape(name)}\s*\(", text):
-            found.add(original)
-    namespaces = {m.group(1) or m.group(2) for m in _CP_NAMESPACE.finditer(text)}
-    for space in namespaces:
-        pattern = rf"(?<![\w$.]){re.escape(space)}\s*\.\s*(spawn|exec|execFile|fork)(Sync)?\s*\("
-        for call in re.finditer(pattern, text):
-            found.add(call.group(1))
-    return sorted(found)
+    return sorted({name for name, _, _ in find_child_process_call_spans(text)})
 
 
 # --- obfuscation ------------------------------------------------------------------

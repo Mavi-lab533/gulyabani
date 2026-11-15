@@ -294,59 +294,59 @@
   - [x] 5.4 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 6. Stage 1 module: static rules
+- [x] 6. Stage 1 module: static rules
 
-  - [ ] 6.1 Create the static-rule scaffold and evidence format
+  - [x] 6.1 Create the static-rule scaffold and evidence format
     - In `filter/static_rules.py`, add `scan_archive(archive, settings) -> list[Signal]` with a per-file, line-by-line rule runner. Each signal carries file path, line number, pattern type, and matched text capped at 200 characters. Files kept as bytes because of a decoding failure produce a `scan_error` signal (low) with the path and a description, and scanning continues.
     - Unit tests: evidence truncated to 200 characters, undecodable file yields `scan_error` while other files are still scanned, identical input gives identical signals.
     - _Requirements: 5.8, 5.9, 5.10, 16.1_
 
-  - [ ] 6.2 Rule: invisible Unicode
+  - [x] 6.2 Rule: invisible Unicode
     - Flag codepoints that are neither printable nor tab, LF, CR, or space, including U+200B, U+202E, and U+FEFF when not at offset 0 of the file. Severity medium.
     - Unit tests: each codepoint, BOM at offset 0 allowed, BOM later in file flagged, plain text clean.
     - _Requirements: 5.1, 16.1_
 
-  - [ ] 6.3 Rule: encoded blobs
+  - [x] 6.3 Rule: encoded blobs
     - Flag contiguous base64 or hex strings of at least 64 characters whose decoded length exceeds `min_blob_decoded_bytes` (default 512). Severity low.
     - Unit tests: large blob flagged, 64-character string decoding to under 512 bytes not flagged, hex blob flagged.
     - _Requirements: 5.2, 16.1_
 
-  - [ ] 6.4 Rule: external URLs in executable code
+  - [x] 6.4 Rule: external URLs in executable code
     - Scan `.js .mjs .cjs .ts .jsx .tsx .py .sh .ps1` only. Ignore URLs in comments, README files, and `package.json` metadata fields. Skip hostnames that exactly match the allowlist (own repository and homepage from the manifest, `github.com`, `raw.githubusercontent.com`, `microsoft.com`, `visualstudio.com`, `open-vsx.org`, `npmjs.com`). Severity low.
     - Unit tests: URL in code flagged, same URL in a comment ignored, URL in README ignored, allowlisted host ignored, manifest repository host ignored.
     - _Requirements: 5.3, 16.1_
 
-  - [ ] 6.5 Rule: raw IP addresses in executable code
+  - [x] 6.5 Rule: raw IP addresses in executable code
     - Flag IPv4 and IPv6 literals in the same executable file types. Severity medium. Skip addresses in comments.
     - Unit tests: IPv4, IPv6, IP inside a comment, version-number-like strings not flagged.
     - _Requirements: 5.3, 16.1_
 
-  - [ ] 6.6 Rule: tunnel-service hosts
+  - [x] 6.6 Rule: tunnel-service hosts
     - Flag any URL or domain whose hostname contains `ngrok`, `pipedream`, `requestcatcher`, `webhook.site`, `localtunnel`, or `serveo` (configurable list). Applies to all text files. Severity medium.
     - Unit tests: each default pattern, custom list, unrelated host.
     - _Requirements: 5.4, 16.1_
 
-  - [ ] 6.7 Rule: theme-with-code
+  - [x] 6.7 Rule: theme-with-code
     - When `categories` lists only Themes, Keymaps, Language Packs, or Snippets and the archive has JS/TS code that exports `activate` or calls VS Code activation APIs, record `theme_with_code` citing the manifest `categories` line or the `activate` line. Severity high if the extension also has outbound network calls (external URL or raw IP in executable code); otherwise low.
     - Unit tests: pure theme without code (no signal), theme with `activate` only (low), theme with `activate` and a URL (high), mixed categories (no signal).
     - _Requirements: 5.5, 16.1_
 
-  - [ ] 6.8 Rule: `child_process` usage
+  - [x] 6.8 Rule: `child_process` usage
     - Flag `spawn`, `exec`, `execFile`, and `fork` calls from `child_process` (require and import forms). Severity medium.
     - Unit tests: each call form, similarly named function not from `child_process`, comment mention ignored.
     - _Requirements: 5.6, 16.1_
 
-  - [ ] 6.9 Rule: credential-path strings
+  - [x] 6.9 Rule: credential-path strings
     - Flag string literals matching `.ssh/id_rsa`, `.ssh/id_ed25519`, `.aws/credentials`, `~/.config`, `Login Data`, `Cookies`, `keychain` (configurable list). Severity low.
     - Unit tests: each default pattern, pattern outside a string literal, custom list.
     - _Requirements: 5.7, 16.1_
 
-  - [ ] 6.11 Run the static rules over text views
+  - [x] 6.11 Run the static rules over text views
     - Change `static_rules.py` to iterate `view.lines` instead of splitting text. For dense JS/TS entries the signal `line_number` is the virtual line number; for other dense entries it is the physical line number. Dense signals record `{"dense": True, "physical_line", "col_start", "col_end"}` in `extra` (physical, 1-based, inclusive, computed with `to_physical`). The 200-character evidence starts at the hit column. The U+FEFF offset-0 test uses the original decoded text. Non-dense entries behave as before.
     - Unit tests: a hit in the middle of a long minified `.js` line reports a virtual line and the correct physical columns; the same hit in a dense `.json` file reports a physical line and columns; invisible Unicode, URL and `child_process` rules all work on virtual lines; all earlier static-rule tests (tasks 6.1â€“6.9) still pass unchanged; a BOM at offset 0 of a dense file is still allowed.
     - _Requirements: 19.6, 5.1, 5.8_
 
-  - [ ] 6.10 Checkpoint: run the whole test suite
+  - [x] 6.10 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 7. Stage 1 module: possession

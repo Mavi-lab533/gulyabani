@@ -101,6 +101,8 @@ def test_file_paths_ignore_overlong_values() -> None:
         ("import { spawn as go } from 'child_process'; go('ls');", ["spawn"]),
         ("const cp = require('child_process'); cp.execFile('a'); cp.fork('b');", ["execFile", "fork"]),
         ("import * as cp from 'child_process'; cp.spawnSync('a');", ["spawn"]),
+        ("const { execSync } = require('child_process'); execSync('ls');", ["exec"]),
+        ("import { spawnSync as go } from 'child_process'; go('ls');", ["spawn"]),
         ("require('child_process').exec('ls')", ["exec"]),
         ("import cp from 'node:child_process'; cp . exec ('x')", ["exec"]),
     ],
