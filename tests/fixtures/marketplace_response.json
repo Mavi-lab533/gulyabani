@@ -1,0 +1,451 @@
+{
+ "results": [
+  {
+   "extensions": [
+    {
+     "deploymentType": 0,
+     "displayName": "YAML",
+     "extensionId": "2061917f-f76a-458a-8da9-f162de22b97e",
+     "extensionName": "vscode-yaml",
+     "flags": "validated, public",
+     "lastUpdated": "2026-11-12T08:21:06.793Z",
+     "publishedDate": "2017-10-04T19:41:49.97Z",
+     "publisher": {
+      "displayName": "Red Hat",
+      "domain": "https://redhat.com",
+      "flags": "verified",
+      "isDomainVerified": true,
+      "publisherId": "eed56242-9699-4317-8bc7-e9f4b9bdd3ff",
+      "publisherName": "redhat"
+     },
+     "releaseDate": "2017-10-04T19:41:49.97Z",
+     "shortDescription": "YAML Language Support by Red Hat, with built-in Kubernetes syntax support",
+     "statistics": [
+      {
+       "statisticName": "install",
+       "value": 30006156.0
+      },
+      {
+       "statisticName": "averagerating",
+       "value": 3.493333339691162
+      },
+      {
+       "statisticName": "ratingcount",
+       "value": 75.0
+      },
+      {
+       "statisticName": "trendingdaily",
+       "value": 0.0005399127680937683
+      },
+      {
+       "statisticName": "trendingmonthly",
+       "value": 1.3588171271128295
+      },
+      {
+       "statisticName": "trendingweekly",
+       "value": 0.28665700956058837
+      },
+      {
+       "statisticName": "updateCount",
+       "value": 103109401.0
+      },
+      {
+       "statisticName": "weightedRating",
+       "value": 3.6052134287014557
+      },
+      {
+       "statisticName": "downloadCount",
+       "value": 133086.0
+      }
+     ],
+     "versions": [
+      {
+       "flags": "validated",
+       "lastUpdated": "2026-11-12T08:21:06.793Z",
+       "properties": [
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Getstarted",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Support",
+         "value": "https://github.com/redhat-developer/vscode-yaml/issues"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Learn",
+         "value": "https://github.com/redhat-developer/vscode-yaml#readme"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Source",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.GitHub",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.Engine",
+         "value": "^1.91.0"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.GitHubFlavoredMarkdown",
+         "value": "true"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionDependencies",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionPack",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.LocalizedLanguages",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionKind",
+         "value": "workspace,web"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.PreRelease",
+         "value": "true"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Content.Pricing",
+         "value": "Free"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.EnabledApiProposals",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExecutesCode",
+         "value": "true"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.VsixSha256",
+         "value": "fa1a3bc04c0461a854b0f9e94d15a057756b787454a482bd6f5d8c20d1a9c5be"
+        }
+       ],
+       "version": "2.1.2026111208"
+      },
+      {
+       "flags": "validated",
+       "lastUpdated": "2022-08-05T12:35:39.273Z",
+       "properties": [
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Getstarted",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Support",
+         "value": "https://github.com/redhat-developer/vscode-yaml/issues"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Learn",
+         "value": "https://github.com/redhat-developer/vscode-yaml#readme"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Source",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.GitHub",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.Engine",
+         "value": "^1.63.0"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.GitHubFlavoredMarkdown",
+         "value": "true"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionDependencies",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionPack",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.LocalizedLanguages",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionKind",
+         "value": "workspace,web"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.PreRelease",
+         "value": "true"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.VsixSha256",
+         "value": "9b67db2c9dbd6aeaa3e4381cf7c11e4401240317938e49892c8fcde6480d270b"
+        }
+       ],
+       "targetPlatform": "alpine-x64",
+       "version": "1.10.20220805"
+      },
+      {
+       "flags": "validated",
+       "lastUpdated": "2022-08-05T12:35:14.173Z",
+       "properties": [
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Getstarted",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Support",
+         "value": "https://github.com/redhat-developer/vscode-yaml/issues"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Learn",
+         "value": "https://github.com/redhat-developer/vscode-yaml#readme"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Source",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.GitHub",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.Engine",
+         "value": "^1.63.0"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.GitHubFlavoredMarkdown",
+         "value": "true"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionDependencies",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionPack",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.LocalizedLanguages",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionKind",
+         "value": "workspace,web"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.PreRelease",
+         "value": "true"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.VsixSha256",
+         "value": "43547edadfed588de16a81797d6ee4db8d7704b20c7f522633827d094aed8e74"
+        }
+       ],
+       "targetPlatform": "alpine-arm64",
+       "version": "1.10.20220805"
+      },
+      {
+       "flags": "validated",
+       "lastUpdated": "2022-08-05T12:31:49.153Z",
+       "properties": [
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Getstarted",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Support",
+         "value": "https://github.com/redhat-developer/vscode-yaml/issues"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Learn",
+         "value": "https://github.com/redhat-developer/vscode-yaml#readme"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Source",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.GitHub",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.Engine",
+         "value": "^1.63.0"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.GitHubFlavoredMarkdown",
+         "value": "true"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionDependencies",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionPack",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.LocalizedLanguages",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionKind",
+         "value": "workspace,web"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.PreRelease",
+         "value": "true"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.VsixSha256",
+         "value": "d035a679c5c3f9c67a5730418cd75f6473b8d21015ac2c66b0d2bd1cf3612482"
+        }
+       ],
+       "targetPlatform": "linux-armhf",
+       "version": "1.10.20220805"
+      },
+      {
+       "flags": "validated",
+       "lastUpdated": "2022-08-05T12:30:03.907Z",
+       "properties": [
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Getstarted",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Support",
+         "value": "https://github.com/redhat-developer/vscode-yaml/issues"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Learn",
+         "value": "https://github.com/redhat-developer/vscode-yaml#readme"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Source",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.GitHub",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.Engine",
+         "value": "^1.63.0"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.GitHubFlavoredMarkdown",
+         "value": "true"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionDependencies",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionPack",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.LocalizedLanguages",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionKind",
+         "value": "workspace,web"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.PreRelease",
+         "value": "true"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.VsixSha256",
+         "value": "d5a1320770537bc4b4386a64dc924b8ba66aea040b3da70e93b3a6e6cb984ebf"
+        }
+       ],
+       "targetPlatform": "win32-arm64",
+       "version": "1.10.20220805"
+      },
+      {
+       "flags": "validated",
+       "lastUpdated": "2022-08-05T12:30:00.853Z",
+       "properties": [
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Getstarted",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Support",
+         "value": "https://github.com/redhat-developer/vscode-yaml/issues"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Learn",
+         "value": "https://github.com/redhat-developer/vscode-yaml#readme"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.Source",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.Links.GitHub",
+         "value": "https://github.com/redhat-developer/vscode-yaml.git"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.Engine",
+         "value": "^1.63.0"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.GitHubFlavoredMarkdown",
+         "value": "true"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionDependencies",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionPack",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.LocalizedLanguages",
+         "value": ""
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.ExtensionKind",
+         "value": "workspace,web"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Code.PreRelease",
+         "value": "true"
+        },
+        {
+         "key": "Microsoft.VisualStudio.Services.VsixSha256",
+         "value": "8280f785ce947e186d495b11073c1795f4bf5353f315c8d40eb682e354df7ca2"
+        }
+       ],
+       "targetPlatform": "win32-ia32",
+       "version": "1.10.20220805"
+      }
+     ],
+     "versionsTruncated": false
+    }
+   ],
+   "pagingToken": null,
+   "resultMetadata": [
+    {
+     "metadataItems": [
+      {
+       "count": 1,
+       "name": "TotalCount"
+      }
+     ],
+     "metadataType": "ResultCount"
+    }
+   ]
+  }
+ ]
+}

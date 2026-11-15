@@ -157,6 +157,7 @@ class SafeHttp:
         transport: httpx.BaseTransport | None = None,
         resolver: Resolver = system_resolver,
         sleep: Callable[[float], None] = time.sleep,
+        extra_headers: dict[str, str] | None = None,
     ) -> None:
         self.max_retries = settings.network_max_retries
         self.resolver = resolver
@@ -165,7 +166,7 @@ class SafeHttp:
             follow_redirects=False,
             timeout=settings.network_timeout_s,
             transport=transport,
-            headers={"User-Agent": "gulyabani"},
+            headers={"User-Agent": "gulyabani", **(extra_headers or {})},
         )
 
     def close(self) -> None:
@@ -183,10 +184,19 @@ class SafeHttp:
         If `max_bytes` is set, the body is streamed and the download stops with
         ArchiveTooLargeError as soon as it grows past the limit.
         """
+        return self._request("GET", url, max_bytes, None)
+
+    def post_json(self, url: str, payload: dict[str, Any]) -> FetchResult:
+        """POST a JSON body with the same safety rules as `get`."""
+        return self._request("POST", url, None, payload)
+
+    def _request(
+        self, method: str, url: str, max_bytes: int | None, payload: dict[str, Any] | None
+    ) -> FetchResult:
         current = url
         for _hop in range(MAX_REDIRECT_HOPS + 1):
             check_url_is_public(current, self.resolver)
-            result, location = self._get_one_hop(current, max_bytes)
+            result, location = self._get_one_hop(current, max_bytes, method, payload)
             if location is None:
                 if not 200 <= result.status_code < 300:
                     raise IngestError(
@@ -200,7 +210,11 @@ class SafeHttp:
         )
 
     def _get_one_hop(
-        self, url: str, max_bytes: int | None
+        self,
+        url: str,
+        max_bytes: int | None,
+        method: str = "GET",
+        payload: dict[str, Any] | None = None,
     ) -> tuple[FetchResult, str | None]:
         """One hop with retries. Returns the result and the redirect target, if any."""
         attempts = self.max_retries + 1  # first try plus up to max_retries retries
@@ -210,7 +224,7 @@ class SafeHttp:
             if attempt:
                 self.sleep(backoff_delay(attempt - 1))
             try:
-                with self._client.stream("GET", url) as response:
+                with self._client.stream(method, url, json=payload) as response:
                     status = response.status_code
                     if status in RETRY_STATUSES:
                         last_problem, last_status = f"HTTP {status}", status

@@ -230,47 +230,47 @@
   - [x] 3.6 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 4. Stage 1 module: identity check and evil twin
+- [x] 4. Stage 1 module: identity check and evil twin
 
-  - [ ] 4.1 Implement `publisher_change` and `trusted_publishing_dropped`
+  - [x] 4.1 Implement `publisher_change` and `trusted_publishing_dropped`
     - In `filter/identity.py`: for a non-verified namespace, compare target and prior `publishedBy` (case-insensitive, trimmed) and record `publisher_change` at medium citing both names. For any namespace, record `trusted_publishing_dropped` at medium when the prior version had trusted publishing and the target does not, with the evidence text "Prior version used trusted publishing; this version did not." Both are metadata signals (no file path).
     - Unit tests: differing and same accounts, verified namespace skips `publisher_change`, trusted publishing dropped for verified and unverified namespaces, no prior version.
     - _Requirements: 4.1, 4.2, 16.1_
 
-  - [ ] 4.2 Implement `github_owner_mismatch` with the required fixture test
+  - [x] 4.2 Implement `github_owner_mismatch` with the required fixture test
     - Extract the GitHub org or user from the repository URL (API `repository` field or `package.json` `repository.url`) and compare it to the namespace. A mismatch is a low-severity signal.
     - In `tests/test_identity.py`, add the required test using `tests/fixtures/openvsx_extension.json` (namespace `redhat`, repository `redhat-developer/vscode-yaml`, `publishedBy.loginName` `rhdevelopers-ci`): assert one low `github_owner_mismatch` signal and no medium or high signals from this check alone.
     - Also test a matching owner and a non-GitHub repository URL.
     - _Requirements: 4.4, 16.1_
 
-  - [ ] 4.3 Implement the low-version-number signal
+  - [x] 4.3 Implement the low-version-number signal
     - Record a low signal when the target version matches `0.0.x` (x from 0 to 999) and the extension has no prior version history.
     - Unit tests: `0.0.1` alone, `0.0.1000`, `0.0.1` with history, `0.1.0`.
     - _Requirements: 4.5, 16.1_
 
-  - [ ] 4.4 Implement the popular-extensions cache with lazy refresh
+  - [x] 4.4 Implement the popular-extensions cache with lazy refresh
     - Populate `popular_extensions_cache` from the Open VSX search API sorted by downloads, limited to `popular_extensions_max`. Refresh only when the identity check needs it and the cache is empty or older than 86,400 s. Never fetch at startup.
     - Unit tests with `MockTransport`: first use triggers a fetch, fresh cache does not, stale cache refreshes, size limit respected.
     - _Requirements: 4.6_
 
-  - [ ] 4.5 Record the Marketplace response fixture (one-time script)
+  - [x] 4.5 Record the Marketplace response fixture (one-time script)
     - Add `scripts/record_marketplace_fixture.py`. A person runs it once to save one real Marketplace response for a well-known benign extension to `tests/fixtures/marketplace_response.json`. The test suite never runs it.
     - Commit the fixture and add a short note in the script docstring listing which fields the identity check reads, so field names are verified before implementation.
     - Test: the fixture loads as JSON and contains the fields the Marketplace client reads.
     - _Requirements: 4.3_
 
-  - [ ] 4.6 Implement the Marketplace client and the `evil_twin` signal
+  - [x] 4.6 Implement the Marketplace client and the `evil_twin` signal
     - Query the Marketplace for the same `namespace.name` with a fixed 10 s timeout through the SSRF-safe helper. Compare repository URL and display name with the extension's own `package.json`. If neither matches, record `evil_twin` at medium. Do not compare raw publisher strings.
     - If the Marketplace errors or times out, record a "check skipped" note and no `evil_twin` signal. The check only runs for non-verified namespaces.
     - Unit tests using the fixture and `MockTransport`: match, mismatch, timeout, HTTP 500, verified namespace skipped.
     - _Requirements: 4.3, 4.7, 16.1_
 
-  - [ ] 4.7 Implement the `name_collision` signal
+  - [x] 4.7 Implement the `name_collision` signal
     - Using `rapidfuzz.fuzz.token_set_ratio / 100`, compare display name, namespace, and description against the popular-extensions cache. When the score is at least `name_similarity_threshold` (0.85) and the publisher differs, record `name_collision` at medium, citing both publisher identifiers.
     - Unit tests: near-identical name from another publisher, same publisher, below-threshold name, empty cache.
     - _Requirements: 4.6, 16.1_
 
-  - [ ] 4.8 Checkpoint: run the whole test suite
+  - [x] 4.8 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 5. Stage 1 module: behavior fingerprint
