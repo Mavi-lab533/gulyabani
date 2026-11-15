@@ -418,35 +418,35 @@
   - [x] 8.3 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 9. Stage 1 module: campaign memory
+- [x] 9. Stage 1 module: campaign memory
 
-  - [ ] 9.1 Implement `campaign_memory.add` with shared-host rejection
+  - [x] 9.1 Implement `campaign_memory.add` with shared-host rejection
     - In `filter/campaign_memory.py`, `add(conn, entry_type, value, campaign_name)` rejects endpoints whose hostname is on the shared-host exclusion list (`github.com`, `githubusercontent.com`, `microsoft.com`, `visualstudio.com`, `open-vsx.org`, `npmjs.com`, `ngrok.io`, `webhook.site`, `pipedream.net`, `requestcatcher.com`) at insertion time. Accept raw IPs, unique-token URLs, and other hosts. A duplicate leaves the existing row unchanged and returns success.
     - Unit tests: each excluded host (and subdomains) rejected, IP accepted, hash accepted, duplicate keeps the original campaign name.
     - _Requirements: 6.1, 6.6_
 
-  - [ ] 9.2 Property test: campaign memory rejects shared hosts
+  - [x] 9.2 Property test: campaign memory rejects shared hosts
     - Add `st_endpoint()` to `tests/strategies.py`.
     - Implement Property 7 in `tests/test_campaign_memory_properties.py`.
     - _Requirements: 6.1_
     - _Property 7_
 
-  - [ ] 9.3 Property test: campaign memory idempotence
+  - [x] 9.3 Property test: campaign memory idempotence
     - Implement Property 9: adding the same endpoint twice leaves one entry with the original campaign name.
     - _Requirements: 6.6_
     - _Property 9_
 
-  - [ ] 9.4 Implement the campaign lookup and `campaign_link` signal
+  - [x] 9.4 Implement the campaign lookup and `campaign_link` signal
     - Extract endpoints from every archive file with the shared extractor from task 5.1, compute SHA-256 for every file, and do exact-match lookups in `campaign_memory`. A match records a high `campaign_link` signal that names the matched value and the campaign name. Lookups are deterministic.
     - Unit tests: endpoint match, hash match, no match, near-miss endpoint not matched, same archive and state give the same result.
     - _Requirements: 6.2, 6.3, 6.4, 6.7, 16.1_
 
-  - [ ] 9.5 Property test: campaign memory round-trip
+  - [x] 9.5 Property test: campaign memory round-trip
     - Implement Property 8: any value added successfully is found by an exact-match lookup with the correct campaign name.
     - _Requirements: 6.2, 6.3_
     - _Property 8_
 
-  - [ ] 9.6 Checkpoint: run the whole test suite
+  - [x] 9.6 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 10. Stage 1 module: Open VSX malicious list

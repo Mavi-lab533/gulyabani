@@ -68,6 +68,18 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **Files that are not read are not scanned.** Binary files, images, fonts, files that are not valid UTF-8 and text files over the size limit are skipped here. The static rules report the unread text files as `scan_error`.
 - **A file that was not read has no line number.** The evidence-format check (Property 13) therefore allows `scan_error` signals without a line number. Every other signal from the static rules and the AI-injection scan has a file and a line.
 
+## Group 9: campaign memory limits
+- **The memory starts empty.** Campaign memory only links an extension to a campaign someone has already added. No real campaign data is loaded yet, so this check catches nothing until entries are added.
+- **Only exact matches count.** A file changed by one byte has a different hash. A new host, a subdomain of a stored host (`x.evil.example` when `evil.example` is stored), or a URL with a different path is not linked. A stored URL must match its path exactly, including letter case. Only the scheme and host are case-insensitive.
+- **Shared services cannot be remembered at all.** Endpoints on the shared-host list (`github.com`, `githubusercontent.com`, `microsoft.com`, `visualstudio.com`, `open-vsx.org`, `npmjs.com`, `ngrok.io`, `webhook.site`, `pipedream.net`, `requestcatcher.com`) and all their subdomains are refused. That includes unique-token URLs such as `https://webhook.site/<token>` or `https://abc123.ngrok.io`, which attackers often use to receive stolen data. Copy-cats that reuse such a URL are not linked by campaign memory. The static rules still see the URL itself.
+- **The shared-host list cannot be changed through settings.** It is fixed in code. A caller can pass another list, but there is no environment variable for it yet.
+- **Hosts are found only inside URLs.** A bare hostname (`evil.example` without `http://`) is not extracted from code. Bare IPv4 addresses are found. IPv6 addresses are found only inside a URL (`http://[::1]/`).
+- **One line at a time, plain patterns only.** A URL split over two lines, or built while the code runs (`"ht" + "tp://"`), is not matched. A URL candidate loses trailing `. , ; : ! ?` characters, so a stored URL that really ends in one of them is never matched.
+- **Binary and unread files are hashed but not searched.** Every file's SHA-256 is checked, including binaries and files too large to decode. Hosts are searched only in decoded text files, so a host inside a binary, a file that is not valid UTF-8, or a text file over the size limit is not found.
+- **A hash match has no line number.** It proves the whole file is a known one, so the signal names the file but no line.
+- **One signal per matched value per file.** If a stored host appears on several lines of one file, only the first line is cited.
+- **Not finished in this group:** the evidence-bundle excerpt for a campaign link (Requirement 6.4, `<metadata>` excerpt) and the Judge rule that a campaign link means "confirmed malicious" (Requirement 6.5) are built in groups 12 and 14.
+
 ## What the numbers do not show
 
 - Results on the test set describe that set, not all of Open VSX.

@@ -255,3 +255,44 @@ def st_archive_pair(draw):
         return make_vsix(entries)
 
     return read_archive(pack(files, False)), read_archive(pack(moved, True))
+
+
+# --- campaign memory (tasks 9.2, 9.3, 9.5) ----------------------------------------
+
+_LABEL = st.from_regex(r"[a-z0-9]([a-z0-9-]{0,8}[a-z0-9])?", fullmatch=True)
+_TOKEN = st.from_regex(r"[A-Za-z0-9_-]{1,16}", fullmatch=True)
+_SCHEME = st.sampled_from(["http", "https", "ws", "wss"])
+
+
+def _mixed_case(draw, text: str) -> str:
+    flips = draw(st.lists(st.booleans(), min_size=len(text), max_size=len(text)))
+    return "".join(c.upper() if f else c for c, f in zip(text, flips, strict=True))
+
+
+@st.composite
+def st_endpoint(draw, shared: bool | None = None) -> tuple[str, bool]:
+    """(endpoint, is_shared). `shared=True` or `False` forces the kind.
+
+    Shared endpoints are a shared host, a subdomain of one, or a URL on one, in
+    mixed letter case. Other endpoints are raw IPv4/IPv6 addresses, hostnames under
+    the reserved `.invalid` domain, or URLs with a unique path token on such a host.
+    """
+    from gulyabani.filter.campaign_memory import DEFAULT_SHARED_HOSTS
+
+    is_shared = draw(st.booleans()) if shared is None else shared
+    if is_shared:
+        host = draw(st.sampled_from(sorted(DEFAULT_SHARED_HOSTS)))
+        subs = draw(st.lists(_LABEL, max_size=2))
+        host = _mixed_case(draw, ".".join([*subs, host]))
+        if draw(st.booleans()):
+            return host, True
+        return f"{draw(_SCHEME)}://{host}/{draw(_TOKEN)}", True
+    kind = draw(st.sampled_from(["ipv4", "ipv6", "host", "url"]))
+    if kind == "ipv4":
+        return ".".join(str(draw(st.integers(0, 255))) for _ in range(4)), False
+    if kind == "ipv6":
+        return str(draw(st.ip_addresses(v=6))), False
+    host = ".".join([*draw(st.lists(_LABEL, min_size=1, max_size=3)), "invalid"])
+    if kind == "host":
+        return host, False
+    return f"{draw(_SCHEME)}://{host}/{draw(_TOKEN)}", False
