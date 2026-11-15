@@ -90,6 +90,14 @@ def test_max_text_file_bytes_zero_rejected() -> None:
     assert load(max_text_file_bytes=1).max_text_file_bytes == 1
 
 
+def test_max_unpacked_size_default_override_and_minimum(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert load().max_unpacked_size_mb == 500
+    monkeypatch.setenv("MAX_UNPACKED_SIZE_MB", "100")
+    assert load().max_unpacked_size_mb == 100
+    with pytest.raises(ValidationError):
+        load(max_unpacked_size_mb=0)
+
+
 def test_bundle_limit_below_header_rejected_with_plain_message() -> None:
     with pytest.raises(ValidationError) as info:
         load(evidence_bundle_max_chars=1199)

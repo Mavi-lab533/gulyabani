@@ -124,6 +124,43 @@ def st_semver_list() -> st.SearchStrategy[list[str]]:
     return st.lists(st_semver(), min_size=1, max_size=15, unique=True)
 
 
+# --- Archive and text-view strategies (Properties 5 and 23) ----------------
+
+_entry_name = st.text(alphabet="abcdefghijklmnopqrstuvwxyz0123456789_-", min_size=1, max_size=12)
+_text_ext = st.sampled_from([".js", ".ts", ".json", ".md", ".css", ".py", ".sh", ".txt"])
+_binary_ext = st.sampled_from([".node", ".png", ".wasm", ".bin", ".woff2", ""])
+
+
+@st.composite
+def st_vsix_bytes(draw) -> bytes:
+    """A synthetic .vsix with a valid manifest and mixed text and binary entries."""
+    from tests.conftest import make_vsix
+
+    files: dict[str, str | bytes] = {"extension/package.json": '{"name": "demo"}'}
+    for _ in range(draw(st.integers(min_value=0, max_value=8))):
+        if draw(st.booleans()):
+            path = f"extension/{draw(_entry_name)}{draw(_text_ext)}"
+            files[path] = draw(st.text(max_size=200))
+        else:
+            path = f"extension/{draw(_entry_name)}{draw(_binary_ext)}"
+            files[path] = draw(st.binary(max_size=200))
+    return make_vsix(files)
+
+
+_DENSE_FRAGMENTS = [
+    "a", "foo", "x1", "42", " ", ";", "{", "}", "(", ")", "[", "]", "=", "+", ".", ",",
+    "return ", "typeof ", "'s;{'", '"d\\";"', "'open", "`t;{x}`", "`a${b}c`", "`open",
+    "`e\\`;`", "/[/;{]+/g", "/a;b/", " / 2", "/* c;{ */", "/* open", "// tail;{",
+    "\r\n", "\n", "\r", "\u2028", "\\", "字", "x" * 1200,
+]
+
+
+def st_dense_text() -> st.SearchStrategy[str]:
+    """JS-like text: long lines, strings, templates, regexes, braces, odd breaks,
+    and unterminated constructs. Usually dense, sometimes not."""
+    return st.lists(st.sampled_from(_DENSE_FRAGMENTS), max_size=60).map("".join)
+
+
 @st.composite
 def st_evidence_bundle(draw) -> EvidenceBundle:
     """Bundles with sequential numbers, texts of at most 800 chars, total at most 8,000."""

@@ -23,7 +23,31 @@ class GulyabaniError(Exception):
 @dataclass
 class ArchiveEntry:
     path: str
-    content: str | bytes  # str for text files, bytes for binary files
+    content: str | bytes  # str for decoded text files, bytes for everything else
+
+    @property
+    def is_text(self) -> bool:
+        return isinstance(self.content, str)
+
+
+class NotFoundType:
+    """Explicit "no such entry" value returned by ArchiveContents.get."""
+
+    _instance: NotFoundType | None = None
+
+    def __new__(cls) -> NotFoundType:
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
+
+    def __bool__(self) -> bool:
+        return False
+
+    def __repr__(self) -> str:
+        return "NotFound"
+
+
+NotFound = NotFoundType()
 
 
 ExcerptKind = Literal["code", "metadata", "manifest", "diff", "decoded", "sensitive"]
@@ -36,8 +60,28 @@ class ArchiveContents:
     size_bytes: int
     # path -> TextView (Req 19). A lazy cache built from decoded text only. It never
     # changes entries or raw_bytes and is not part of equality or serialization.
-    # Typed as Any until text_view.py defines TextView.
+    # Values are text_view.TextView (typed Any to keep models free of imports).
     views: dict[str, Any] = field(default_factory=dict, repr=False, compare=False)
+
+    def get(self, path: str) -> ArchiveEntry | NotFoundType:
+        """The entry at `path` (text or binary), or NotFound."""
+        return self.entries.get(path, NotFound)
+
+    def view(self, path: str) -> Any:
+        """The TextView of a text entry, built on first use and cached (Req 19.1, 19.8).
+
+        Built from the decoded text only; entries and raw_bytes are never changed.
+        Returns None for binary entries and missing paths.
+        """
+        if path in self.views:
+            return self.views[path]
+        entry = self.entries.get(path)
+        if entry is None or not entry.is_text:
+            return None
+        from gulyabani.text_view import build_view
+
+        self.views[path] = build_view(path, entry.content)
+        return self.views[path]
 
 
 @dataclass

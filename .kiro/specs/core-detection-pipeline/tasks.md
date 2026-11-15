@@ -154,80 +154,80 @@
   - [x] 2.9 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 3. Archive handling
+- [x] 3. Archive handling
 
-  - [ ] 3.1 Implement `read_archive` for valid archives
+  - [x] 3.1 Implement `read_archive` for valid archives
     - Open with `zipfile.ZipFile(io.BytesIO(raw))` only. Decode entries with the listed text extensions as UTF-8 `str`; keep everything else as `bytes`. A text-extension entry that fails UTF-8 decoding is kept as `bytes` so the static scan can report it as a scan-error later.
     - Provide a typed accessor: `archive.get(path)` returns a text entry, a binary entry, or an explicit `NotFound` value.
     - Unit tests: text and binary split for each listed extension, accessor results for the three cases, undecodable text file kept as bytes.
     - _Requirements: 2.1, 2.2, 2.4_
 
-  - [ ] 3.2 Add structured errors for malformed archives and missing manifests
+  - [x] 3.2 Add structured errors for malformed archives and missing manifests
     - Raise `ArchiveReadError(kind, description)` with kinds `not_a_zip`, `manifest_missing`, and `manifest_unparseable`. Check the manifest (`extension/package.json`) before returning any content.
     - Unit tests: random bytes, ZIP without manifest, ZIP with invalid JSON manifest. Assert no entry is processed on error.
     - _Requirements: 2.3_
 
-  - [ ] 3.3 Test that reading never touches disk and is repeatable
+  - [x] 3.3 Test that reading never touches disk and is repeatable
     - Unit tests: patch `open`, `tempfile`, and `ZipFile.extract*` to fail the test if used, then read an archive; read the same bytes twice and compare entry count, paths, and content bytes.
     - _Requirements: 2.1, 2.5_
 
-  - [ ] 3.4 Property test: archive reading idempotence
+  - [x] 3.4 Property test: archive reading idempotence
     - Add `st_vsix_bytes()` to `tests/strategies.py` (valid manifest, mixed text and binary entries).
     - Implement Property 5 in `tests/test_archive_reader_properties.py`.
     - _Requirements: 2.5_
     - _Property 5_
 
-  - [ ] 3.5 Implement the "unscanned" reason classifier
+  - [x] 3.5 Implement the "unscanned" reason classifier
     - `unscanned_reason(too_large, read_error, archive)` returns a plain-language reason or `None`: "Archive too large to scan (N MB)", "Archive could not be read", or "No readable source files found" for archives with only unreadable binary entries.
     - Unit tests for each reason and for a normal archive returning `None`.
     - _Requirements: 1.9, 2.6_
 
-  - [ ] 3.7 Keep oversized and undecodable text entries as bytes and classify unread files
+  - [x] 3.7 Keep oversized and undecodable text entries as bytes and classify unread files
     - Change `read_archive(raw_bytes, *, max_text_file_bytes=5_242_880)`: a text-extension entry larger than the limit is not decoded and stays `bytes`; one that fails UTF-8 decoding stays `bytes` (task 3.1). Add `unread_reason(path, entry, max_text_file_bytes)` returning `"too_large"`, `"undecodable"`, `"binary"` (any other `bytes` entry), or `None`. Image and font files (as in Req 3.1) are never reported.
     - Unit tests: an entry of exactly the limit is decoded, limit + 1 bytes stays bytes with `too_large`, invalid UTF-8 `.js` gives `undecodable`, a `.node` file gives `binary`, `.png`, `.woff2` and text files give `None`.
     - _Requirements: 21.4, 2.2, 5.10_
 
-  - [ ] 3.8 Text view: physical lines and the dense decision
+  - [x] 3.8 Text view: physical lines and the dense decision
     - Create `gulyabani/text_view.py` with `physical_lines(text)` (split at `\n`; `\r\n` is one break; lone `\r`, U+2028 and U+2029 are ordinary characters; each line keeps its own break) and `is_dense(contents)` using code-point lengths and integer arithmetic (`max(first 50 non-empty) > 1000` or `sum > 300 * count`).
     - Unit tests: 1,000 characters not dense and 1,001 dense; a long line at position 50 counts and at position 51 does not; average exactly 300 not dense and 301 dense; empty lines ignored; no non-empty lines not dense; 600 CJK characters (1,800 bytes) not dense because characters, not bytes, are counted; `\r\n`, lone `\r` and U+2028 behavior; final line without a break.
     - _Requirements: 19.2_
 
-  - [ ] 3.9 Tokenizer: strings, comments, and split points
+  - [x] 3.9 Tokenizer: strings, comments, and split points
     - In `text_view.py`, add `tokenize_line(content) -> list[int]` for the "code" state: strings with backslash escapes, `//` and `/* */` comments on one physical line, and split points after `;`, `{`, `}` (parentheses are not tracked). When it cannot decide it stops splitting for the rest of the physical line and keeps the remainder as one virtual line. State resets on every physical line.
     - Unit tests: split after each of `;{}`; no split inside `'...'` or `"..."`; escaped quote; nested braces `{{{}}}`; `for(a;b;c)` splits at each `;`; split character at the end of the line gives no empty virtual line; unterminated string stops splitting and the remainder stays whole; `/* ... */` closed on the line keeps its content whole; unclosed block comment stops splitting; text after `//` is not split.
     - _Requirements: 19.4_
 
-  - [ ] 3.10 Tokenizer: template literals
+  - [x] 3.10 Tokenizer: template literals
     - Handle template literals: no split inside a closed template without `${`; `${` anywhere inside means "cannot decide" (nested template expression); an unclosed template means "cannot decide"; an escaped backtick does not close the template.
     - Unit tests: closed template with `;` and `{` inside is not split; template with `${x}` stops splitting at that point and the rest of the line is one virtual line; unclosed template; escaped backtick; the next physical line starts in the "code" state even after an unclosed template.
     - _Requirements: 19.4_
 
-  - [ ] 3.11 Tokenizer: regex literal versus division
+  - [x] 3.11 Tokenizer: regex literal versus division
     - Implement `regex_or_division(prev)` exactly as the table in the design: regex after `( , = : [ ! & | ? ; + - * % < > ~ ^ {` and after the words `return typeof instanceof in of new delete void throw case do else yield await`; division after `]`, string/template/regex end, digits and other words; "cannot decide" after `)` or `}`, at the start of a line, or after any other character. Regex scanning ends at the next unescaped `/` outside `[...]` and consumes flag letters.
     - Unit tests: each regex-preceding operator and keyword; division after an identifier, a number, `]` and a string; ambiguous cases (`)`, `}`, line start, `.`) stop splitting; a regex containing `;`, `{` or `/` inside a character class is not split; regex with flags; unterminated regex stops splitting; division expression `a / b; c / d` splits after the first `;`.
     - _Requirements: 19.4_
 
-  - [ ] 3.12 Text view: virtual lines, restore, and position mapping
+  - [x] 3.12 Text view: virtual lines, restore, and position mapping
     - Add `build_view(path, text)`, `restore(view)`, `to_virtual`, and `to_physical`. Virtual lines are built only for dense entries with a lower-cased extension in `.js .mjs .cjs .ts .jsx .tsx`; other dense entries and non-dense entries use physical lines with the identity mapping. Each virtual line stores number, text, physical line, start column and end column.
     - Unit tests: `restore(view) == text` for LF, CRLF and no final break; a dense `.json` file is dense but not split; a non-dense `.js` file is not split; empty physical lines give one empty virtual line; mapping both ways at the first and last character of a virtual line and across a split point; positions of line breaks have no mapping; one physical line of 200,000 characters without split characters gives one virtual line and finishes quickly (linear time).
     - _Requirements: 19.3, 19.5, 19.8_
 
-  - [ ] 3.13 Lazy views on `ArchiveContents` and the immutability test
+  - [x] 3.13 Lazy views on `ArchiveContents` and the immutability test
     - Fill `ArchiveContents.views` lazily on first access per text entry, from the decoded text only. Hashes, sizes and the offset-0 test keep using the original bytes.
     - Unit tests: SHA-256 of `raw_bytes` and of every entry's content before and after building all views is identical; a second access returns the same view object; two reads of the same archive give equal views; bytes entries have no view.
     - _Requirements: 19.1, 19.8_
 
-  - [ ] 3.14 Property test: dense-file virtual lines are deterministic and lossless
+  - [x] 3.14 Property test: dense-file virtual lines are deterministic and lossless
     - Add `st_dense_text()` to `tests/strategies.py` (JS-like text with long lines, strings, templates, regex literals, nested braces, CRLF and lone CR, unterminated constructs).
     - Implement Property 23 in `tests/test_text_view_properties.py`: two builds are equal; per physical line the virtual lines concatenate to the line; `restore(view) == text`; character counts add up with no loss or duplication; physical-to-virtual and virtual-to-physical mappings round-trip.
     - _Requirements: 19.4, 19.5, 19.8_
     - _Property 23_
 
-  - [ ] 3.15 Failure-case tests for dense-file reading
+  - [x] 3.15 Failure-case tests for dense-file reading
     - In `tests/test_text_view_failures.py`, build synthetic archives with `make_vsix` and assert through `read_archive` and the view: (a) a `.js` file with invalid UTF-8 stays bytes, has no view, and is reported `undecodable`; (b) one very long line (about 100,000 characters) stays lossless; (c) template literals (closed, with `${`, unclosed) never lose a character; (d) deeply nested braces (depth 200) split into the expected number of virtual lines; (e) regex literals that contain `/`, `;` and `{` are never split inside; (f) every case restores to the exact original text.
     - _Requirements: 19.4, 19.5, 21.4_
 
-  - [ ] 3.6 Checkpoint: run the whole test suite
+  - [x] 3.6 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 4. Stage 1 module: identity check and evil twin

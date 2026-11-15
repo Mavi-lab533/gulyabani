@@ -14,6 +14,10 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **Binaries.** Native files (`.node`, `.exe`, `.dll`, `.so`, `.dylib`, `.wasm`) are detected and counted as a capability, but their machine code is not analysed.
 - **Very large archives.** Archives above the configured size limit (default 50 MB) are reported as `unscanned`, never as `clean`.
 - **Unreadable or malformed archives.** Reported as `unscanned` with the reason.
+- **Very large text files inside an archive.** A text file above the size limit (default 5 MB), or one that is not valid UTF-8, is not read. It is listed as unread, never treated as checked.
+- **Files disguised as images or fonts.** Image and font files (`.png`, `.svg`, `.woff2` and similar) are never read and are left off the unread list. Code hidden under one of those names would go unnoticed.
+- **Archives that unpack to a huge size ("zip bombs").** An archive whose files add up to more than the unpack limit (default 500 MB, set with `MAX_UNPACKED_SIZE_MB`) is not opened. It is reported as `unscanned`, "too large to scan", never as `clean`. The check uses the file sizes listed inside the archive, before anything is unpacked. A legitimate extension bigger than the limit therefore cannot be judged either.
+- **Minified code that spans lines.** In dense (minified) JavaScript, Gulyabani splits each line into smaller pieces so it can point at exact positions. It reads every line on its own. When a comment, string or template runs onto the next line, the rest of the first line stays one large piece. Nothing is lost, but the cited location is less precise.
 - **Code that behaves differently depending on the day, the country or the user.** Gulyabani reads code; it does not run it, so behaviour that appears only at run time can be missed.
 - **Extensions outside Open VSX.** The first version covers Open VSX only. The VS Code Marketplace is used only as an identity reference.
 

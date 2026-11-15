@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     # Text entries larger than this stay as bytes, are not scanned, and are
     # reported as unread with reason "too_large" (Req 21.4).
     max_text_file_bytes: int = Field(default=5_242_880, ge=1)
+    # Archives whose files add up to more than this once unpacked are not read
+    # and are reported as too large to scan ("zip bomb" guard).
+    max_unpacked_size_mb: int = Field(default=500, ge=1)
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
