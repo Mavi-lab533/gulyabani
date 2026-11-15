@@ -31,6 +31,7 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **AI errors.** The Hunter and the devil's advocate can misread code. That is why they may only cite excerpts that code extracted, why every citation is checked, and why a plain-code Judge, not an AI, gives the final verdict.
 - **Evil twin detection** compares names, publishers and repository links. A careful impersonator using a new but plausible name can pass this check.
 - **Possession detection** needs a prior version to compare against. A brand-new extension has no history, so possession cannot be judged for it.
+- **Network address check (DNS rebinding).** Before each request, Gulyabani looks up the server's address and refuses private or local ones. The connection then looks the name up a second time. A hostile name server could give a public address the first time and a private one the second, and slip past the check. The risk is small for Open VSX downloads, but the check is not airtight.
 
 ## What the numbers do not show
 

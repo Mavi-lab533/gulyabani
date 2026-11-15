@@ -70,6 +70,60 @@ def st_coverage(draw) -> Coverage:
     )
 
 
+# --- Ingester strategies (Properties 19 and 20) ----------------------------
+
+_BLOCKED_NETWORKS = [
+    "127.0.0.0/8",
+    "169.254.0.0/16",
+    "10.0.0.0/8",
+    "172.16.0.0/12",
+    "192.168.0.0/16",
+    "::1/128",
+    "fe80::/10",
+]
+_blocked_ip = st.sampled_from(_BLOCKED_NETWORKS).flatmap(
+    lambda net: st.ip_addresses(network=net)
+)
+
+
+@st.composite
+def st_redirect_chain(draw) -> tuple[list[str], dict[str, list[str]], int]:
+    """A chain of hop hosts where one hop is a blocked target.
+
+    Returns (hosts, resolver_overrides, blocked_index). A blocked hop is either a
+    blocked IP literal or a hostname that resolves to a blocked IP.
+    """
+    length = draw(st.integers(min_value=1, max_value=10))
+    hosts = [f"hop{i}.example.invalid" for i in range(length)]
+    blocked_index = draw(st.integers(min_value=0, max_value=length - 1))
+    ip = draw(_blocked_ip)
+    overrides: dict[str, list[str]] = {}
+    if draw(st.booleans()):
+        hosts[blocked_index] = f"[{ip}]" if ip.version == 6 else str(ip)
+    else:
+        overrides[hosts[blocked_index]] = ["8.8.8.8", str(ip)]
+    return hosts, overrides, blocked_index
+
+
+_semver_number = st.integers(min_value=0, max_value=50)
+_pre_ident = st.one_of(
+    st.integers(min_value=0, max_value=30).map(str),
+    st.text(alphabet="abcdefghijklmnopqrstuvwxyz-", min_size=1, max_size=6),
+)
+
+
+@st.composite
+def st_semver(draw) -> str:
+    core = ".".join(str(draw(_semver_number)) for _ in range(3))
+    pre = draw(st.lists(_pre_ident, max_size=3))
+    return f"{core}-{'.'.join(pre)}" if pre else core
+
+
+def st_semver_list() -> st.SearchStrategy[list[str]]:
+    """Unique semver strings (no build metadata, so precedence is unique too)."""
+    return st.lists(st_semver(), min_size=1, max_size=15, unique=True)
+
+
 @st.composite
 def st_evidence_bundle(draw) -> EvidenceBundle:
     """Bundles with sequential numbers, texts of at most 800 chars, total at most 8,000."""

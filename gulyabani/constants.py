@@ -26,3 +26,8 @@ COVERAGE_CAP_CONFIDENCE = 0.5
 
 # Untrusted-data boundary nonce (Req 22.1): 16 bytes = 128 bits (at least 96 required)
 NONCE_BYTES = 16
+
+# Version of the detection rules, stored with each verdict (verdicts.ruleset_version).
+# A cached verdict is reused only while this is unchanged (Req 14.3). Raised from
+# "1" to "2" together with migration 002 (coverage, Requirements 19-22).
+RULESET_VERSION = "2"

@@ -26,6 +26,11 @@ def test_constant_value(name: str, value: float) -> None:
     assert getattr(constants, name) == value
 
 
+def test_ruleset_version_is_2() -> None:
+    # Text, because verdicts.ruleset_version is a TEXT column.
+    assert constants.RULESET_VERSION == "2"
+
+
 def test_nonce_is_at_least_96_bits() -> None:
     assert constants.NONCE_BYTES * 8 >= 96
 

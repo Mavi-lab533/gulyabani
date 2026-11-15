@@ -104,54 +104,54 @@
   - [x] 1.9 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass. Fix anything that fails before moving on.
 
-- [ ] 2. Open VSX client with a recorded fixture
+- [x] 2. Open VSX client with a recorded fixture
 
-  - [ ] 2.1 Implement the SSRF address check
+  - [x] 2.1 Implement the SSRF address check
     - In `ingester.py`, add `is_blocked_address(ip)` for loopback (127.0.0.0/8, ::1), link-local (169.254.0.0/16, fe80::/10), and RFC 1918 ranges. Add `check_url_is_public(url, resolver)` that resolves the host and rejects blocked results. The resolver is injectable for tests.
     - Unit tests for each blocked range, a public address, and a hostname that resolves to a private address.
     - _Requirements: 1.7_
 
-  - [ ] 2.2 Implement the HTTP helper with timeouts, retries, and manual redirects
+  - [x] 2.2 Implement the HTTP helper with timeouts, retries, and manual redirects
     - Shared helper in `ingester.py` over `httpx.Client(follow_redirects=False)`: timeout from settings, retry on 429/500/502/503/504 with exponential backoff (start 1 s, cap 30 s, up to 5 tries), manual redirect following up to 10 hops with the SSRF check on the first URL and on every hop.
     - Raise `IngestError` with the HTTP status or network error text after retries, and when the hop limit is exceeded. Backoff sleep is injectable so tests run fast.
     - Unit tests with `httpx.MockTransport`: retry then success, retries exhausted, 404, timeout, redirect to loopback rejected, 11 hops rejected.
     - _Requirements: 1.4, 1.6, 1.7_
 
-  - [ ] 2.3 Property test: SSRF redirect rejection
+  - [x] 2.3 Property test: SSRF redirect rejection
     - Add `st_redirect_chain()` to `tests/strategies.py`.
     - In `tests/test_ingester_properties.py`, implement Property 20: any chain containing a loopback, link-local, or RFC 1918 target makes the helper raise before the request completes.
     - _Requirements: 1.7_
     - _Property 20_
 
-  - [ ] 2.4 Implement `fetch_extension_meta` against the recorded fixture
+  - [x] 2.4 Implement `fetch_extension_meta` against the recorded fixture
     - `fetch_extension_meta(namespace, name)` calls `GET {openvsx_api_url}/{namespace}/{name}` and returns the typed metadata the pipeline needs, using the exact field names from `tests/fixtures/openvsx_extension.json` (`verified`, `publishedBy`, `publishedWithTrustedPublishing`, `allVersions`, `files.download`, `files.sha256`, `timestamp`, `repository`, `displayName`, `description`, `version`).
     - A 404 raises `ExtensionNotFoundError`. Other failures raise `IngestError`.
     - Unit tests use the fixture through `MockTransport`: fields parsed, 404 handling, malformed JSON.
     - _Requirements: 1.1, 1.4, 1.5, 1.8_
 
-  - [ ] 2.5 Implement semver version selection and the version list
+  - [x] 2.5 Implement semver version selection and the version list
     - Build the version list from `allVersions`. Add `select_versions(versions, requested=None)` returning `(target, prior)` by semver precedence, or the requested target and the version just below it. Raise `VersionNotFoundError` for an unknown requested version and `InvalidVersionError` for a bad semver string.
     - Fetch per-version metadata (publication timestamp, `publishedBy`, `publishedWithTrustedPublishing`) only for the target and the prior version.
     - Unit tests: single version (prior is `None`), pre-release ordering, requested version, unknown version, invalid string.
     - _Requirements: 1.2, 13.5, 13.7_
 
-  - [ ] 2.6 Property test: semver version selection
+  - [x] 2.6 Property test: semver version selection
     - Add `st_semver_list()` to `tests/strategies.py`.
     - Implement Property 19 in `tests/test_ingester_properties.py`: the selected target is the highest version and the prior is the second highest.
     - _Requirements: 1.2_
     - _Property 19_
 
-  - [ ] 2.7 Implement `fetch_sha256`, `download_archive`, and `verify_archive`
+  - [x] 2.7 Implement `fetch_sha256`, `download_archive`, and `verify_archive`
     - `fetch_sha256(url)` fetches the small `.sha256` file and returns the hex digest. `download_archive(url, max_bytes)` streams into memory and stops as soon as the size exceeds `max_bytes`, raising `ArchiveTooLargeError`. `verify_archive(raw, expected)` raises `IngestError` on mismatch.
     - Unit tests with `MockTransport`: digest parsing, matching hash, mismatching hash, oversized stream aborted early.
     - _Requirements: 1.3, 1.10_
 
-  - [ ] 2.8 Implement `ingest()` returning a typed result
+  - [x] 2.8 Implement `ingest()` returning a typed result
     - `ingest(namespace, name, requested_version, settings)` returns `IngestResult`: metadata, target and prior version records, target and prior raw bytes (or `None`), `expected_sha256`, and `unscanned_too_large` flags. It downloads only the target and the prior archive. An oversized archive sets the flag and is never treated as clean.
     - Unit tests with `MockTransport` serving the fixture and `make_vsix` archives: exactly two archive downloads happen, oversized target sets the flag, hash mismatch halts with `IngestError`.
     - _Requirements: 1.2, 1.3, 1.8, 1.9, 1.10_
 
-  - [ ] 2.9 Checkpoint: run the whole test suite
+  - [x] 2.9 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 3. Archive handling
