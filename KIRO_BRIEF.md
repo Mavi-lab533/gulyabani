@@ -91,3 +91,14 @@ Specs for every feature; steering files with non-negotiable rules; agent hooks (
 
 ## Deadline
 Submission: Dec 4, 2026, 2:00 pm PT. Internal target: Dec 3.
+
+## Quality standards (non-negotiable)
+
+- For known-malicious extensions in scope, never report "clean" when uncertain; prefer "suspicious".
+- Every finding must cite file and line evidence.
+- No hidden gaps: every known limitation must be listed in the docs, never concealed.
+- Quality gate before any README results, video or submission: measure on disjoint dev and test sets, report Wilson confidence intervals, list every miss and every false alarm.
+- Never execute extension code; read archives as text only. Tests use no network (MockTransport/ReplayAdapter).
+- Python 3.12 with uv. One AI adapter only (ai_adapter.py).
+- Work one task at a time and stop at every checkpoint. Do not run git commit or git push.
+- Credit discipline: do not retry garbled terminal output; write command output to a temp file once and read it, then delete it.

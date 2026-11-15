@@ -1,0 +1,84 @@
+"""Settings read from environment variables, plus secret redaction for logs.
+
+With the defaults below, `gulyabani scan <id> --no-ai` needs no configuration.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+from collections.abc import Mapping
+from pathlib import Path
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+SECRET_NAME_PARTS = ("KEY", "TOKEN", "SECRET", "PASSWORD")
+REDACTED = "[REDACTED]"
+
+
+class Settings(BaseSettings):
+    # Optional with documented defaults
+    openvsx_api_url: str = "https://open-vsx.org/api"
+    marketplace_api_url: str = "https://marketplace.visualstudio.com/_apis/public/gallery"
+    database_path: str = str(Path.home() / ".gulyabani" / "gulyabani.db")
+
+    # Needed only for Stage 2. Checked when Stage 2 starts, not at startup.
+    llm_provider: str = ""
+    llm_api_key: SecretStr = SecretStr("")
+    llm_model: str = ""
+
+    # Verdict thresholds (tuned on training data later)
+    malicious_threshold: float = 3.0
+    suspicious_threshold: float = 1.0
+
+    max_archive_size_mb: int = 50
+    network_timeout_s: int = 30
+    network_max_retries: int = 5
+    fingerprint_divergence_threshold: float = 0.25
+    evidence_bundle_max_chars: int = 8000
+    excerpt_max_chars: int = 800
+    name_similarity_threshold: float = 0.85
+    popular_extensions_max: int = 1000
+    min_blob_decoded_bytes: int = 512
+    malicious_list_max_age_s: int = 3600
+    llm_max_tokens: int = Field(default=1024, ge=1, le=32768)
+    llm_timeout_s: int = Field(default=60, ge=1, le=300)
+    llm_max_retries: int = Field(default=3, ge=1, le=10)
+    ai_response_max_chars: int = Field(default=300, ge=1, le=10000)
+    hunter_max_reasons: int = 5
+    hunter_max_citations: int = 10
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+
+def _secret_values(settings: Settings, environ: Mapping[str, str]) -> list[str]:
+    values = [settings.llm_api_key.get_secret_value()]
+    for name, value in environ.items():
+        if any(part in name.upper() for part in SECRET_NAME_PARTS):
+            values.append(value)
+    # Longest first, so a secret that contains another is masked whole.
+    return sorted({v for v in values if v}, key=len, reverse=True)
+
+
+def redact_secrets(
+    text: str, settings: Settings, environ: Mapping[str, str] | None = None
+) -> str:
+    """Replace the API key and any secret-looking env var value with [REDACTED]."""
+    env = os.environ if environ is None else environ
+    for value in _secret_values(settings, env):
+        text = text.replace(value, REDACTED)
+    return text
+
+
+class RedactingFilter(logging.Filter):
+    """Logging filter that masks secrets in every record before it is written."""
+
+    def __init__(self, settings: Settings) -> None:
+        super().__init__()
+        self.settings = settings
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.msg = redact_secrets(record.getMessage(), self.settings)
+        record.args = None
+        return True

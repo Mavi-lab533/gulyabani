@@ -30,42 +30,42 @@
     - Add a smoke test that imports the package and builds a `make_vsix` archive.
     - _Requirements: 15.1_
 
-  - [ ] 1.2 Define shared dataclasses and the base error type in `models.py`
+  - [x] 1.2 Define shared dataclasses and the base error type in `models.py`
     - Implement `ArchiveEntry`, `ArchiveContents`, `Signal`, `Fingerprint`, `Excerpt`, `EvidenceBundle` (with `get`, `to_json`, `from_json`), `AgentResponse`, `Verdict`, `XRayCard` (fields only; serialization is added in task 15.5), and `GulyabaniError` as the base for later error types.
     - Unit tests in `tests/test_models.py`: construction, `EvidenceBundle.get` hit and miss, and `to_json`/`from_json` on a hand-built bundle.
     - _Requirements: 2.4, 3.1, 7.2, 7.7, 10.1, 12.1_
 
-  - [ ] 1.3 Property test: Evidence Bundle JSON round-trip
+  - [x] 1.3 Property test: Evidence Bundle JSON round-trip
     - Add `st_evidence_bundle()` to `tests/strategies.py` (sequential numbers, text of at most 800 characters, total of at most 8,000).
     - In `tests/test_models_properties.py`, implement Property 3: `from_json(to_json(bundle))` keeps count, number, file_path, start_line, end_line, text, reachability, stage1_severity, and is_decoded for every excerpt.
     - _Requirements: 7.7_
     - _Property 3_
 
-  - [ ] 1.4 Implement `config.py` Settings with documented defaults and range limits
-    - Pydantic Settings v2 with every field from the design Configuration section. Enforce ranges: `llm_max_tokens` 1–32768, `llm_max_retries` 1–10, `llm_timeout_s` 1–300, `ai_response_max_chars` 1–10000.
+  - [x] 1.4 Implement `config.py` Settings with documented defaults and range limits
+    - Pydantic Settings v2 with every field from the design Configuration section. Enforce ranges: `llm_max_tokens` 1â€“32768, `llm_max_retries` 1â€“10, `llm_timeout_s` 1â€“300, `ai_response_max_chars` 1â€“10000.
     - `llm_provider`, `llm_api_key` (`SecretStr`), and `llm_model` default to empty and are not validated at startup.
     - Unit tests in `tests/test_config.py`: defaults load with zero environment variables, env overrides work, out-of-range values are rejected.
     - _Requirements: 1.3, 1.6, 7.3, 7.8, 8.1, 11.2, 11.3, 11.4, 11.6, 15.1_
 
-  - [ ] 1.5 Ship `.env.example` and secret redaction
+  - [x] 1.5 Ship `.env.example` and secret redaction
     - Create `.env.example` with every Settings variable: placeholder value, default, and a one-line description. No real secrets.
     - Add `redact_secrets(text, settings)` in `config.py`. It masks the API key value and any environment variable value whose name contains KEY, TOKEN, SECRET, or PASSWORD (case-insensitive). Add a logging filter that uses it.
     - Tests: every Settings field name appears in `.env.example`; redaction removes a fake key from text and from captured log output.
     - _Requirements: 15.4, 15.6_
 
-  - [ ] 1.6 Implement the SQLite connection helper in `db/__init__.py`
+  - [x] 1.6 Implement the SQLite connection helper in `db/__init__.py`
     - `open_db(path)` creates the parent directory, opens the file, and tries `PRAGMA journal_mode=WAL`. If SQLite answers `delete`, it continues with the default mode and no error.
     - If the file cannot be opened or created, raise `DatabaseError` with a plain description and no stack trace.
     - Tests with a temp directory: success, WAL fallback (patched pragma result), unwritable path gives a readable error.
     - _Requirements: 14.7_
 
-  - [ ] 1.7 Implement the migration runner
+  - [x] 1.7 Implement the migration runner
     - In `db/__init__.py`, add `run_migrations(conn)`. It reads `schema_version`, discovers `NNN_description.py` modules in `db/migrations/`, and applies those above the stored version in order, each in its own transaction.
     - If a migration raises, roll back, and raise `MigrationError` naming the failed migration. Pipeline output stays untouched.
     - Tests use temporary fake migration modules: applies in order, skips already applied, rolls back and names the failing migration.
     - _Requirements: 14.5, 14.6_
 
-  - [ ] 1.8 Add migration `001_initial.py` and `db/schema.py`
+  - [x] 1.8 Add migration `001_initial.py` and `db/schema.py`
     - DDL for all tables in the design: `extensions`, `extension_versions`, `fingerprints`, `signals` (+ index), `evidence_bundles`, `verdicts`, `xray_cards`, `campaign_memory` (+ index), `malicious_list_cache`, `popular_extensions_cache`, `schema_version`. Include `upgrade` and `downgrade`.
     - Tests: fresh database reaches the latest version; every table exists; `campaign_memory.value` is UNIQUE; `malicious_list_cache` rejects `id != 1`; downgrade removes the tables.
     - _Requirements: 3.2, 6.1, 14.1, 14.4, 17.1_
@@ -76,7 +76,7 @@
     - _Requirements: 21.4, 15.1, 15.4_
 
   - [ ] 1.11 Validate `evidence_bundle_max_chars` against the reserved header size
-    - Add a Settings constraint: `evidence_bundle_max_chars` must be at least 1,200 (the reserved header size), so the budget rule `max(0, evidence_bundle_max_chars − 1,200)` can never make the rendered bundle exceed the limit. Reject lower values with a plain message that names the variable.
+    - Add a Settings constraint: `evidence_bundle_max_chars` must be at least 1,200 (the reserved header size), so the budget rule `max(0, evidence_bundle_max_chars âˆ’ 1,200)` can never make the rendered bundle exceed the limit. Reject lower values with a plain message that names the variable.
     - Unit tests: 1,199 rejected, 1,200 accepted, default 8,000 accepted.
     - _Requirements: 21.1, 15.1_
 
@@ -85,7 +85,7 @@
     - Unit tests in `tests/test_constants.py`: every constant equals its stated value, and `NONCE_BYTES * 8 >= 96`.
     - _Requirements: 19.2, 19.7, 20.4, 20.5, 21.1, 21.4, 21.5, 22.1_
 
-  - [ ] 1.13 Extend `models.py` for Requirements 19–22
+  - [ ] 1.13 Extend `models.py` for Requirements 19â€“22
     - Add to `Excerpt`: `kind` (`code`, `metadata`, `manifest`, `diff`, `decoded`, `sensitive`), `is_diff`, `dense`, `physical_line`, `col_start`, `col_end`. Add `UnreadFile`, `DroppedSignal`, `Coverage` (with `stage1_only`), `EvidenceBundle.header` and `.coverage`, `Verdict.coverage`, and `ArchiveContents.views` (not part of equality or serialization). `EvidenceBundle.total_chars` now means `len(render_bundle(bundle))`.
     - JSON conversion includes the new fields. JSON that lacks them (older rows) still loads with the defaults.
     - Unit tests in `tests/test_models.py`: construction with defaults, round-trip of a hand-built bundle with every new field, loading old JSON without the new fields, `Coverage` and `Verdict` round-trip, invariants `is_diff == (kind == "diff")` and `is_decoded == (kind == "decoded")`.
@@ -101,7 +101,7 @@
     - Unit tests: a fresh database reaches version 2; a version-1 database upgrades without losing rows and the old rows have `NULL` coverage; downgrade removes the column; a failing migration is rolled back and named (runner from task 1.7).
     - _Requirements: 14.5, 14.6, 21.5_
 
-  - [ ] 1.9 Checkpoint: run the whole test suite
+  - [x] 1.9 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass. Fix anything that fails before moving on.
 
 - [ ] 2. Open VSX client with a recorded fixture
@@ -343,7 +343,7 @@
 
   - [ ] 6.11 Run the static rules over text views
     - Change `static_rules.py` to iterate `view.lines` instead of splitting text. For dense JS/TS entries the signal `line_number` is the virtual line number; for other dense entries it is the physical line number. Dense signals record `{"dense": True, "physical_line", "col_start", "col_end"}` in `extra` (physical, 1-based, inclusive, computed with `to_physical`). The 200-character evidence starts at the hit column. The U+FEFF offset-0 test uses the original decoded text. Non-dense entries behave as before.
-    - Unit tests: a hit in the middle of a long minified `.js` line reports a virtual line and the correct physical columns; the same hit in a dense `.json` file reports a physical line and columns; invisible Unicode, URL and `child_process` rules all work on virtual lines; all earlier static-rule tests (tasks 6.1–6.9) still pass unchanged; a BOM at offset 0 of a dense file is still allowed.
+    - Unit tests: a hit in the middle of a long minified `.js` line reports a virtual line and the correct physical columns; the same hit in a dense `.json` file reports a physical line and columns; invisible Unicode, URL and `child_process` rules all work on virtual lines; all earlier static-rule tests (tasks 6.1â€“6.9) still pass unchanged; a BOM at offset 0 of a dense file is still allowed.
     - _Requirements: 19.6, 5.1, 5.8_
 
   - [ ] 6.10 Checkpoint: run the whole test suite
@@ -369,7 +369,7 @@
     - _Property 22_
 
   - [ ] 7.5 Implement line keys and added lines
-    - Create `gulyabani/version_diff.py` with `line_key(text)` (remove only U+0020, U+0009 and U+000D) and `compute_added_lines(target, prior)`. Count keys over all text entries of each archive (view lines; empty keys ignored). For a key with target count T above prior count P, the first T − P occurrences in file path order then line order are added. With no prior archive, the result is empty. A new file contributes only its added lines.
+    - Create `gulyabani/version_diff.py` with `line_key(text)` (remove only U+0020, U+0009 and U+000D) and `compute_added_lines(target, prior)`. Count keys over all text entries of each archive (view lines; empty keys ignored). For a key with target count T above prior count P, the first T âˆ’ P occurrences in file path order then line order are added. With no prior archive, the result is empty. A new file contributes only its added lines.
     - Unit tests: identical archives give nothing; a line moved inside a file; a line moved to another file; a renamed file; reordered lines; whitespace-only change; duplicate lines (T=3, P=1 gives the first two occurrences in path/line order); a new file whose lines already exist in the prior archive; empty-key lines never added; a minified target compared with a formatted prior that has the same statements adds only the genuinely new statements.
     - _Requirements: 20.1, 20.2_
 
@@ -513,12 +513,12 @@
     - _Requirements: 7.2, 6.4, 10.3, 10.4_
 
   - [ ] 12.2 Build code excerpts around signal locations
-    - For each signal with a location, take ±10 lines of context from the archive entry. Merge windows of signals in the same file that are within 20 lines of each other. Set `stage1_severity` to the highest severity at that location.
+    - For each signal with a location, take Â±10 lines of context from the archive entry. Merge windows of signals in the same file that are within 20 lines of each other. Set `stage1_severity` to the highest severity at that location.
     - Unit tests: single signal, two close signals merge, two distant signals stay separate, signal near file start or end.
     - _Requirements: 7.2_
 
   - [ ] 12.3 Enforce the 800-character excerpt cap
-    - Truncate any excerpt text over 800 characters to the first 800 and append the marker `[…truncated]`.
+    - Truncate any excerpt text over 800 characters to the first 800 and append the marker `[â€¦truncated]`.
     - Unit tests: exactly 800 unchanged, 801 truncated with marker.
     - _Requirements: 7.8_
 
@@ -568,8 +568,8 @@
     - _Requirements: 7.6, 21.3_
 
   - [ ] 12.14 Build windows and clipping for dense entries
-    - In `court/evidence_bundle.py`, add `window(view, hit_lines)` and `clip(line, start_col)`. Dense entries use at most 5 lines before and after a hit (virtual lines for JS/TS, physical lines for other dense entries); windows that overlap or touch merge. Each line is clipped to 240 characters: a line with hits starts at its first hit column, other lines at column 1; a leading `…` when the start column is above 1 and a trailing `…` when more characters follow. The text starts with `[dense file] physical line P, columns A-B` (first hit). Set `dense`, `physical_line`, `col_start`, `col_end`. These characters count toward the 800-character cap.
-    - Unit tests: a hit at column 5,000 of a 6,000-character line is visible and the line is clipped with both `…`; a hit in the first 240 characters has no leading `…`; context lines clip from column 1; the 5-line limit and the file start and end; two hits in one line use the first; adjacent windows merge; a dense `.json` file uses physical lines; an ordinary (non-dense) file still uses ±10 lines and the old merge rule.
+    - In `court/evidence_bundle.py`, add `window(view, hit_lines)` and `clip(line, start_col)`. Dense entries use at most 5 lines before and after a hit (virtual lines for JS/TS, physical lines for other dense entries); windows that overlap or touch merge. Each line is clipped to 240 characters: a line with hits starts at its first hit column, other lines at column 1; a leading `â€¦` when the start column is above 1 and a trailing `â€¦` when more characters follow. The text starts with `[dense file] physical line P, columns A-B` (first hit). Set `dense`, `physical_line`, `col_start`, `col_end`. These characters count toward the 800-character cap.
+    - Unit tests: a hit at column 5,000 of a 6,000-character line is visible and the line is clipped with both `â€¦`; a hit in the first 240 characters has no leading `â€¦`; context lines clip from column 1; the 5-line limit and the file start and end; two hits in one line use the first; adjacent windows merge; a dense `.json` file uses physical lines; an ordinary (non-dense) file still uses Â±10 lines and the old merge rule.
     - _Requirements: 19.7, 7.8_
 
   - [ ] 12.15 Fit context windows to the 800-character cap
@@ -598,12 +598,12 @@
     - _Requirements: 20.5_
 
   - [ ] 12.20 Render the bundle and compute excerpt cost
-    - Create `court/render.py` with `render_bundle(bundle)`: the header, then for each excerpt a label line `[#N] kind short_path location`, the text, and a blank line. `short_path` keeps the first 59 characters plus `…` when the path is longer than 60; the stored `file_path` is not changed. `location` is `metadata` for `<metadata>` and `lines S-E` otherwise. Add `excerpt_cost(excerpt, number)`.
+    - Create `court/render.py` with `render_bundle(bundle)`: the header, then for each excerpt a label line `[#N] kind short_path location`, the text, and a blank line. `short_path` keeps the first 59 characters plus `â€¦` when the path is longer than 60; the stored `file_path` is not changed. `location` is `metadata` for `<metadata>` and `lines S-E` otherwise. Add `excerpt_cost(excerpt, number)`.
     - Unit tests: exact output for a small bundle, a 60-character path unchanged and a 61-character path shortened to 60, unicode paths, cost equals the rendered length, `total_chars == len(render_bundle(bundle))`.
     - _Requirements: 21.1_
 
   - [ ] 12.21 Admit excerpts within the budget
-    - Implement the admission loop: phases in the order metadata, manifest, diff, signal excerpts (Req 7.5 sort, each followed by its decoded excerpts), sensitive lines; budget `max(0, evidence_bundle_max_chars − 1,200)`; an excerpt is admitted whole or skipped and the loop goes on; an excerpt fully inside an already admitted excerpt's shown range (same file) is not admitted and its signals count as shown; numbers are assigned in admission order. Metadata signals are ordered hard-proof first, then severity, then `signal_type`, then `evidence_text`.
+    - Implement the admission loop: phases in the order metadata, manifest, diff, signal excerpts (Req 7.5 sort, each followed by its decoded excerpts), sensitive lines; budget `max(0, evidence_bundle_max_chars âˆ’ 1,200)`; an excerpt is admitted whole or skipped and the loop goes on; an excerpt fully inside an already admitted excerpt's shown range (same file) is not admitted and its signals count as shown; numbers are assigned in admission order. Metadata signals are ordered hard-proof first, then severity, then `signal_type`, then `evidence_text`.
     - Unit tests: the limit exactly (cost equal to the remaining budget fits, one more character does not); a large excerpt is skipped and a later small one is admitted; duplicate lines (two signals on the same lines give one excerpt and both count as shown); a skipped excerpt is not cut; tiny budget gives an empty excerpt list; numbering has no gaps; phase order is respected; hard-proof metadata comes first.
     - _Requirements: 21.1, 21.2, 7.5_
 
@@ -613,7 +613,7 @@
     - _Requirements: 21.3, 20.4_
 
   - [ ] 12.23 Add sensitive-line excerpts
-    - After the signal excerpts, walk the ordered sensitive lines: skip a line already inside an admitted excerpt's shown range; otherwise build its window (task 12.14 for dense entries, ±10 lines otherwise, fitted by task 12.15) and offer it to the admission loop. Stop when no budget remains; skipped lines are not retried.
+    - After the signal excerpts, walk the ordered sensitive lines: skip a line already inside an admitted excerpt's shown range; otherwise build its window (task 12.14 for dense entries, Â±10 lines otherwise, fitted by task 12.15) and offer it to the admission loop. Stop when no budget remains; skipped lines are not retried.
     - Unit tests: entry-file lines are admitted before others; a line inside a signal excerpt is skipped; a window that covers the next sensitive lines makes them skipped; budget exhaustion; `kind == "sensitive"` and `stage1_severity` is `None` unless a signal is on the lines.
     - _Requirements: 21.3_
 
@@ -628,12 +628,12 @@
     - _Requirements: 21.1, 21.4_
 
   - [ ] 12.26 Assemble the new `build_bundle`
-    - Update `build_bundle(archive, signals, settings, *, prior_archive=None)` to run the phases of tasks 12.14–12.25 in order, number the excerpts, build the header and coverage, and set `total_chars`. The empty-evidence rule (Req 7.9) is kept and the empty bundle still carries a coverage object. Earlier tests from tasks 12.1–12.10 must pass unchanged where they do not depend on the old "drop from the end" rule; tests that did are updated to the admission rule.
+    - Update `build_bundle(archive, signals, settings, *, prior_archive=None)` to run the phases of tasks 12.14â€“12.25 in order, number the excerpts, build the header and coverage, and set `total_chars`. The empty-evidence rule (Req 7.9) is kept and the empty bundle still carries a coverage object. Earlier tests from tasks 12.1â€“12.10 must pass unchanged where they do not depend on the old "drop from the end" rule; tests that did are updated to the admission rule.
     - Unit tests: all five phases present in the right order; no prior archive means no diff excerpts; the empty-evidence archive; repeating the build gives an identical bundle and an identical rendering; decoded excerpts follow their origin and are dropped with it.
     - _Requirements: 7.1, 7.9, 21.1, 21.2, 21.4_
 
   - [ ] 12.27 Property test: evidence provenance integrity
-    - Add archive-with-signals strategies that include dense entries. Implement Property 24 in `tests/test_evidence_bundle_properties.py`: SHA-256 of every entry and of `raw_bytes` is unchanged by view building and bundle building; every non-metadata excerpt names an existing entry; every unclipped excerpt line equals the view line; for dense excerpts the text at `physical_line`, `col_start`–`col_end` in the original decoded text equals the matched text shown.
+    - Add archive-with-signals strategies that include dense entries. Implement Property 24 in `tests/test_evidence_bundle_properties.py`: SHA-256 of every entry and of `raw_bytes` is unchanged by view building and bundle building; every non-metadata excerpt names an existing entry; every unclipped excerpt line equals the view line; for dense excerpts the text at `physical_line`, `col_start`â€“`col_end` in the original decoded text equals the matched text shown.
     - _Requirements: 19.1, 19.5, 19.7, 7.2_
     - _Property 24_
 
@@ -740,7 +740,7 @@
     - _Requirements: 10.6_
 
   - [ ] 14.6 Judge: citation verification and accusation score
-    - Add `compute_weighted_score(citations, bundle, rebutted)` as a pure helper. Verify each cited number exists in the bundle and discard the rest. Partition agents by argued verdict (accusers and defenders). Unique accused excerpts count once with `weight = severity_score × reachability_score` (3/2/1/0 and 1.0/0.5/0.2). A defender citation of an accused excerpt halves its weight, except excerpts that are `reachable` with high severity or `tagged_ai_pattern`. Defender citations of non-accused excerpts have no effect.
+    - Add `compute_weighted_score(citations, bundle, rebutted)` as a pure helper. Verify each cited number exists in the bundle and discard the rest. Partition agents by argued verdict (accusers and defenders). Unique accused excerpts count once with `weight = severity_score Ã— reachability_score` (3/2/1/0 and 1.0/0.5/0.2). A defender citation of an accused excerpt halves its weight, except excerpts that are `reachable` with high severity or `tagged_ai_pattern`. Defender citations of non-accused excerpts have no effect.
     - Unit tests: nonexistent citation discarded, duplicates counted once, rebuttal halves, high-reachable not rebuttable, AI-tagged not rebuttable, defender-only citation ignored.
     - _Requirements: 8.4, 9.6, 9.7, 10.2, 10.5_
 
@@ -773,7 +773,7 @@
     - _Requirements: 10.9_
 
   - [ ] 14.12 Judge: confidence formula
-    - Implement `_confidence(score, verdict, settings)`: malicious `clamp(score / (2·T_m), 0.5, 1.0)`; suspicious `clamp(0.5 + 0.5·(score − T_s)/(T_m − T_s), 0.5, 0.95)`; clean `clamp(1 − score / T_s, 0.5, 0.8)`. Handle the degenerate cases `T_m == T_s` and `T_s == 0`.
+    - Implement `_confidence(score, verdict, settings)`: malicious `clamp(score / (2Â·T_m), 0.5, 1.0)`; suspicious `clamp(0.5 + 0.5Â·(score âˆ’ T_s)/(T_m âˆ’ T_s), 0.5, 0.95)`; clean `clamp(1 âˆ’ score / T_s, 0.5, 0.8)`. Handle the degenerate cases `T_m == T_s` and `T_s == 0`.
     - Unit tests: values at the thresholds, caps, degenerate cases.
     - _Requirements: 10.5_
 
@@ -849,7 +849,7 @@
     - _Property 17_
 
   - [ ] 15.5 Add the debate summary, AI-unavailable notice, and Stage 1 note
-    - When Stage 2 ran, add a debate summary with the Hunter's main argument and the Devil's Advocate's main counter-argument, each attributed by role name. When `ai_unavailable` is true, add the notice "AI unavailable — Stage 1 only". When `stage1_signals_note` is set, include it. With `--no-ai` the debate summary is omitted.
+    - When Stage 2 ran, add a debate summary with the Hunter's main argument and the Devil's Advocate's main counter-argument, each attributed by role name. When `ai_unavailable` is true, add the notice "AI unavailable â€” Stage 1 only". When `stage1_signals_note` is set, include it. With `--no-ai` the debate summary is omitted.
     - Unit tests: debate present, debate absent for Stage 1, notice present, Stage 1 note present.
     - _Requirements: 12.4, 8.3, 10.5, 13.8_
 
@@ -1003,7 +1003,7 @@
     - _Requirements: 7.1, 8.5, 9.4, 10.2, 12.4_
 
   - [ ] 19.5 End-to-end: AI unavailable
-    - Mark `@pytest.mark.integration`. Make `ReplayAdapter` raise a timeout and then a schema error. Assert the exit status is success, the verdict equals the Stage 1 mapping, and the card carries "AI unavailable — Stage 1 only".
+    - Mark `@pytest.mark.integration`. Make `ReplayAdapter` raise a timeout and then a schema error. Assert the exit status is success, the verdict equals the Stage 1 mapping, and the card carries "AI unavailable â€” Stage 1 only".
     - _Requirements: 8.3_
 
   - [ ] 19.6 End-to-end: persistence and cache behavior
