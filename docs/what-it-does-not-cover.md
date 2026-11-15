@@ -80,6 +80,18 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **One signal per matched value per file.** If a stored host appears on several lines of one file, only the first line is cited.
 - **Not finished in this group:** the evidence-bundle excerpt for a campaign link (Requirement 6.4, `<metadata>` excerpt) and the Judge rule that a campaign link means "confirmed malicious" (Requirement 6.5) are built in groups 12 and 14.
 
+## Group 10: Open VSX malicious list limits
+- **No list, no answer.** If the list has never been downloaded and the download fails, the check is reported as "could not be checked" for that version. It is never reported as "not on the list" or "clean".
+- **A stale copy can miss new entries.** If a refresh fails, the older saved list is used and a warning is logged. Extensions flagged by Open VSX after that copy was saved are not seen. The copy's age is not yet shown on the X-Ray Card.
+- **The list is one file on GitHub.** Gulyabani trusts the `malicious` array in `open-vsx/publish-extensions` (`extension-control/extensions.json`). If Open VSX moves or renames it, the check stops working until the address is changed in code. There is no setting for the address yet.
+- **A changed file format is refused.** If the file has no `malicious` list of strings, nothing is saved and the check counts as failed. The old saved list, if any, stays in use.
+- **Whole extensions, not versions.** A listed extension matches every version, including old versions that may have been fine.
+- **Names are compared ignoring letter case.** `Foo.Bar` and `foo.bar` count as the same extension. Open VSX treats names this way as far as we know, but this was not checked against its documentation.
+- **Only the `malicious` array is used.** Other entries in the same file (`deprecated`, `migrateToPreRelease`) are ignored on purpose.
+- **A match has no file or line.** The evidence is the list entry itself, so the signal is a metadata signal. The Judge rule that a list match is hard proof is built in group 14.
+- **Other extensions with the same code are not linked.** A copy under a different name is not on the list unless Open VSX also lists it.
+- **Not wired in yet.** The pipeline step that calls the refresh and merges the signal is built in groups 11 and later.
+
 ## What the numbers do not show
 
 - Results on the test set describe that set, not all of Open VSX.

@@ -1,0 +1,12 @@
+{
+  "malicious": [
+    "fake-publisher.evil-theme",
+    "Example-Corp.Bad-Tool"
+  ],
+  "deprecated": {
+    "old-publisher.old-ext": {"disallowInstall": true}
+  },
+  "migrateToPreRelease": {
+    "someone.some-ext": {"id": "someone.some-ext"}
+  }
+}

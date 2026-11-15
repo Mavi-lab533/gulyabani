@@ -449,25 +449,25 @@
   - [x] 9.6 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 10. Stage 1 module: Open VSX malicious list
+- [x] 10. Stage 1 module: Open VSX malicious list
 
-  - [ ] 10.1 Fetch and cache the malicious list
+  - [x] 10.1 Fetch and cache the malicious list
     - In `malicious_list.py`, fetch `https://raw.githubusercontent.com/open-vsx/publish-extensions/master/extension-control/extensions.json` through the SSRF-safe helper. Keep only the `"malicious"` array and write it to the `malicious_list_cache` singleton row with a timestamp.
     - Add a synthetic fixture `tests/fixtures/malicious_list.json` with made-up extension IDs and extra keys (`deprecated`, `migrateToPreRelease`) that must be ignored.
     - Unit tests with `MockTransport`: parse, ignore other keys, row written with timestamp.
     - _Requirements: 17.1_
 
-  - [ ] 10.2 Implement `refresh_if_stale` with fallback rules
+  - [x] 10.2 Implement `refresh_if_stale` with fallback rules
     - Refresh when the cache is older than `malicious_list_max_age_s` (default 3600). If the fetch fails and no cache exists, log a warning and report the check as skipped. If it fails and a stale cache exists, use it and log a warning.
     - Unit tests: fresh cache skips the fetch, stale cache refreshes, failure with no cache, failure with stale cache.
     - _Requirements: 17.2, 17.4, 17.5_
 
-  - [ ] 10.3 Implement `is_malicious` and the `malicious_list_match` signal
+  - [x] 10.3 Implement `is_malicious` and the `malicious_list_match` signal
     - `is_malicious(extension_id, conn)` reads the cached copy only, with no live call. A match applies to every version of the listed extension and yields a high `malicious_list_match` signal that names the list entry. A skipped check is recorded for that version. Lookups are deterministic for a given cache state.
     - Unit tests: listed ID matches for any version, unlisted ID, no network access during lookup (transport that fails the test), skipped-check note when there is no cache.
     - _Requirements: 17.3, 17.4, 17.6, 16.1_
 
-  - [ ] 10.4 Checkpoint: run the whole test suite
+  - [x] 10.4 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 11. Stage 1 coordinator and Stage 2 trigger
