@@ -10,8 +10,10 @@ import os
 from collections.abc import Mapping
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from gulyabani.constants import HEADER_MAX_CHARS
 
 SECRET_NAME_PARTS = ("KEY", "TOKEN", "SECRET", "PASSWORD")
 REDACTED = "[REDACTED]"
@@ -48,8 +50,22 @@ class Settings(BaseSettings):
     ai_response_max_chars: int = Field(default=300, ge=1, le=10000)
     hunter_max_reasons: int = 5
     hunter_max_citations: int = 10
+    # Text entries larger than this stay as bytes, are not scanned, and are
+    # reported as unread with reason "too_large" (Req 21.4).
+    max_text_file_bytes: int = Field(default=5_242_880, ge=1)
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @field_validator("evidence_bundle_max_chars")
+    @classmethod
+    def _bundle_fits_header(cls, value: int) -> int:
+        # The header reserves HEADER_MAX_CHARS, so a smaller limit could never be met.
+        if value < HEADER_MAX_CHARS:
+            raise ValueError(
+                f"EVIDENCE_BUNDLE_MAX_CHARS must be at least {HEADER_MAX_CHARS} "
+                f"(the reserved header size), but it is {value}."
+            )
+        return value
 
 
 def _secret_values(settings: Settings, environ: Mapping[str, str]) -> list[str]:

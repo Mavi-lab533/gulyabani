@@ -78,6 +78,33 @@ def test_range_edges_accepted(name: str, good: int) -> None:
     assert getattr(load(**{name: good}), name) == good
 
 
+def test_max_text_file_bytes_default_and_override(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert load().max_text_file_bytes == 5_242_880
+    monkeypatch.setenv("MAX_TEXT_FILE_BYTES", "1024")
+    assert load().max_text_file_bytes == 1024
+
+
+def test_max_text_file_bytes_zero_rejected() -> None:
+    with pytest.raises(ValidationError):
+        load(max_text_file_bytes=0)
+    assert load(max_text_file_bytes=1).max_text_file_bytes == 1
+
+
+def test_bundle_limit_below_header_rejected_with_plain_message() -> None:
+    with pytest.raises(ValidationError) as info:
+        load(evidence_bundle_max_chars=1199)
+    assert "EVIDENCE_BUNDLE_MAX_CHARS must be at least 1200" in str(info.value)
+
+
+@pytest.mark.parametrize("good", [1200, 8000])
+def test_bundle_limit_at_or_above_header_accepted(good: int) -> None:
+    assert load(evidence_bundle_max_chars=good).evidence_bundle_max_chars == good
+
+
+def test_bundle_limit_default_is_8000() -> None:
+    assert load().evidence_bundle_max_chars == 8000
+
+
 def test_env_example_lists_every_setting() -> None:
     text = ENV_EXAMPLE.read_text(encoding="utf-8")
     for name in Settings.model_fields:

@@ -21,7 +21,7 @@
 
 ## Tasks
 
-- [ ] 1. Project skeleton, models, settings, and SQLite schema
+- [x] 1. Project skeleton, models, settings, and SQLite schema
 
   - [x] 1.1 Create the project skeleton and test harness
     - Create `pyproject.toml` (Python 3.12, `uv`, pinned deps: `httpx`, `typer`, `fastapi`, `pydantic-settings`, `rapidfuzz`, `jsonschema`, `pytest`, `hypothesis`, plus the pinned LLM SDKs used by `ai_adapter.py`), `uv.lock`, a `gulyabani/` package with the module layout from the design (empty modules and `filter/`, `court/`, `db/migrations/` packages), and a console script `gulyabani`.
@@ -70,33 +70,33 @@
     - Tests: fresh database reaches the latest version; every table exists; `campaign_memory.value` is UNIQUE; `malicious_list_cache` rejects `id != 1`; downgrade removes the tables.
     - _Requirements: 3.2, 6.1, 14.1, 14.4, 17.1_
 
-  - [ ] 1.10 Add `max_text_file_bytes` to Settings
+  - [x] 1.10 Add `max_text_file_bytes` to Settings
     - Add the field to `config.py` with default 5,242,880 (5 MB) and a minimum of 1, and list it in `.env.example` with its default and a one-line description.
     - Unit tests in `tests/test_config.py`: default value, environment override, value 0 rejected, the `.env.example` completeness test from task 1.5 still passes.
     - _Requirements: 21.4, 15.1, 15.4_
 
-  - [ ] 1.11 Validate `evidence_bundle_max_chars` against the reserved header size
+  - [x] 1.11 Validate `evidence_bundle_max_chars` against the reserved header size
     - Add a Settings constraint: `evidence_bundle_max_chars` must be at least 1,200 (the reserved header size), so the budget rule `max(0, evidence_bundle_max_chars âˆ’ 1,200)` can never make the rendered bundle exceed the limit. Reject lower values with a plain message that names the variable.
     - Unit tests: 1,199 rejected, 1,200 accepted, default 8,000 accepted.
     - _Requirements: 21.1, 15.1_
 
-  - [ ] 1.12 Add `constants.py` and the empty `patterns.py`
+  - [x] 1.12 Add `constants.py` and the empty `patterns.py`
     - Create `gulyabani/constants.py` with the stated numbers: `DENSE_FIRST_LINES=50`, `DENSE_LONG_LINE=1000`, `DENSE_AVG_LINE=300`, `DENSE_WINDOW_LINES=5`, `DENSE_LINE_CLIP=240`, `MAX_DIFF_EXCERPTS=3`, `MAX_LOCATIONS_PER_CLASS=3`, `MAX_LOCATIONS_TOTAL=15`, `HEADER_MAX_CHARS=1200`, `NAME_CLIP=60`, `LARGEST_FILES_LISTED=25`, `COVERAGE_CAP_CONFIDENCE=0.5`, `NONCE_BYTES=16`. Create `gulyabani/patterns.py` as an empty module for the pattern tables added in tasks 12.16 and 12.22.
     - Unit tests in `tests/test_constants.py`: every constant equals its stated value, and `NONCE_BYTES * 8 >= 96`.
     - _Requirements: 19.2, 19.7, 20.4, 20.5, 21.1, 21.4, 21.5, 22.1_
 
-  - [ ] 1.13 Extend `models.py` for Requirements 19â€“22
+  - [x] 1.13 Extend `models.py` for Requirements 19â€“22
     - Add to `Excerpt`: `kind` (`code`, `metadata`, `manifest`, `diff`, `decoded`, `sensitive`), `is_diff`, `dense`, `physical_line`, `col_start`, `col_end`. Add `UnreadFile`, `DroppedSignal`, `Coverage` (with `stage1_only`), `EvidenceBundle.header` and `.coverage`, `Verdict.coverage`, and `ArchiveContents.views` (not part of equality or serialization). `EvidenceBundle.total_chars` now means `len(render_bundle(bundle))`.
     - JSON conversion includes the new fields. JSON that lacks them (older rows) still loads with the defaults.
     - Unit tests in `tests/test_models.py`: construction with defaults, round-trip of a hand-built bundle with every new field, loading old JSON without the new fields, `Coverage` and `Verdict` round-trip, invariants `is_diff == (kind == "diff")` and `is_decoded == (kind == "decoded")`.
     - _Requirements: 7.2, 7.7, 19.5, 20.4, 21.4, 21.5_
 
-  - [ ] 1.14 Extend the Property 3 strategy to the new fields
+  - [x] 1.14 Extend the Property 3 strategy to the new fields
     - Update `st_evidence_bundle()` in `tests/strategies.py` to generate `kind`, `is_diff`, `dense`, `physical_line`, `col_start`, `col_end`, `header`, and `coverage` (including `stage1_only`), and re-run the Property 3 test in `tests/test_models_properties.py` so it compares them too.
     - _Requirements: 7.7, 21.4_
     - _Property 3_
 
-  - [ ] 1.15 Add migration `002_coverage.py`
+  - [x] 1.15 Add migration `002_coverage.py`
     - `upgrade` runs `ALTER TABLE verdicts ADD COLUMN coverage_json TEXT` (nullable); `downgrade` drops the column. `001_initial.py` is not edited.
     - Unit tests: a fresh database reaches version 2; a version-1 database upgrades without losing rows and the old rows have `NULL` coverage; downgrade removes the column; a failing migration is rolled back and named (runner from task 1.7).
     - _Requirements: 14.5, 14.6, 21.5_

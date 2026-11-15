@@ -2,7 +2,8 @@
 
 from hypothesis import strategies as st
 
-from gulyabani.models import EvidenceBundle, Excerpt
+from gulyabani.constants import HEADER_MAX_CHARS
+from gulyabani.models import Coverage, DroppedSignal, EvidenceBundle, Excerpt, UnreadFile
 
 MAX_EXCERPT_CHARS = 800
 MAX_BUNDLE_CHARS = 8000
@@ -10,13 +11,18 @@ MAX_BUNDLE_CHARS = 8000
 _text = st.text(max_size=MAX_EXCERPT_CHARS)
 _path = st.text(min_size=1, max_size=40)
 _reach = st.sampled_from(["reachable", "not-reachable", "indeterminate", None])
-_severity = st.sampled_from(["high", "medium", "low", None])
+_severity = st.sampled_from(["high", "medium", "low"])
+_kind = st.sampled_from(["code", "metadata", "manifest", "diff", "decoded", "sensitive"])
+_line = st.integers(min_value=1, max_value=10_000)
 
 
 @st.composite
 def st_excerpt(draw, number: int, text: str) -> Excerpt:
-    start = draw(st.integers(min_value=1, max_value=10_000))
+    start = draw(_line)
     length = draw(st.integers(min_value=0, max_value=200))
+    kind = draw(_kind)
+    dense = draw(st.booleans())
+    col_start = draw(st.integers(min_value=1, max_value=5000)) if dense else None
     return Excerpt(
         number=number,
         file_path=draw(_path),
@@ -24,9 +30,43 @@ def st_excerpt(draw, number: int, text: str) -> Excerpt:
         end_line=start + length,
         text=text,
         reachability=draw(_reach),
-        stage1_severity=draw(_severity),
-        is_decoded=draw(st.booleans()),
+        stage1_severity=draw(st.one_of(st.none(), _severity)),
+        is_decoded=kind == "decoded",
         tagged_ai_pattern=draw(st.booleans()),
+        kind=kind,
+        is_diff=kind == "diff",
+        dense=dense,
+        physical_line=draw(_line) if dense else None,
+        col_start=col_start,
+        col_end=col_start + draw(st.integers(0, 500)) if col_start is not None else None,
+    )
+
+
+_dropped = st.builds(
+    DroppedSignal,
+    signal_type=st.text(min_size=1, max_size=20),
+    severity=_severity,
+    file_path=st.one_of(st.none(), _path),
+    line_number=st.one_of(st.none(), _line),
+)
+_unread = st.builds(
+    UnreadFile,
+    path=_path,
+    reason=st.sampled_from(["binary", "too_large", "undecodable"]),
+    is_entry_file=st.booleans(),
+)
+
+
+@st.composite
+def st_coverage(draw) -> Coverage:
+    total = draw(st.integers(min_value=0, max_value=1000))
+    return Coverage(
+        code_bytes_total=draw(st.integers(min_value=0, max_value=10**9)),
+        sensitive_lines_total=total,
+        sensitive_lines_shown=draw(st.integers(min_value=0, max_value=total)),
+        signals_dropped=draw(st.lists(_dropped, max_size=5)),
+        unread_files=draw(st.lists(_unread, max_size=5)),
+        stage1_only=draw(st.booleans()),
     )
 
 
@@ -42,4 +82,9 @@ def st_evidence_bundle(draw) -> EvidenceBundle:
         kept.append(text)
         total += len(text)
     excerpts = [draw(st_excerpt(i, t)) for i, t in enumerate(kept, start=1)]
-    return EvidenceBundle(excerpts=excerpts, total_chars=total)
+    return EvidenceBundle(
+        excerpts=excerpts,
+        header=draw(st.text(max_size=HEADER_MAX_CHARS)),
+        coverage=draw(st.one_of(st.none(), st_coverage())),
+        total_chars=total,
+    )

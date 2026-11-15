@@ -26,11 +26,18 @@ class ArchiveEntry:
     content: str | bytes  # str for text files, bytes for binary files
 
 
+ExcerptKind = Literal["code", "metadata", "manifest", "diff", "decoded", "sensitive"]
+
+
 @dataclass
 class ArchiveContents:
     entries: dict[str, ArchiveEntry]  # file path -> entry
     raw_bytes: bytes  # original .vsix bytes (for SHA-256 hashing)
     size_bytes: int
+    # path -> TextView (Req 19). A lazy cache built from decoded text only. It never
+    # changes entries or raw_bytes and is not part of equality or serialization.
+    # Typed as Any until text_view.py defines TextView.
+    views: dict[str, Any] = field(default_factory=dict, repr=False, compare=False)
 
 
 @dataclass
@@ -64,13 +71,89 @@ class Excerpt:
     text: str  # capped at 800 characters by the code that creates it
     reachability: Reachability | None = None
     stage1_severity: Severity | None = None
-    is_decoded: bool = False  # True if produced by the decoder tool
+    is_decoded: bool = False  # True iff kind == "decoded"
     tagged_ai_pattern: bool = False  # True if the range holds an AI-injection signal
+    # Added by Requirements 19-22. All have defaults, so older JSON still loads.
+    kind: ExcerptKind = "code"
+    is_diff: bool = False  # True iff kind == "diff" (Req 20.4)
+    dense: bool = False  # built from a dense (minified) file (Req 19.7)
+    physical_line: int | None = None  # physical line of the first hit (dense files)
+    col_start: int | None = None  # physical column, 1-based, inclusive (dense files)
+    col_end: int | None = None
+
+    def __post_init__(self) -> None:
+        """Keep `kind`, `is_decoded` and `is_diff` consistent.
+
+        `kind` is the source of truth. If `kind` is left at "code" but a flag is
+        set (as in JSON written before `kind` existed), the flag decides the kind.
+        Contradictory values raise ValueError.
+        """
+        if self.kind == "code":
+            if self.is_decoded and self.is_diff:
+                raise ValueError("An excerpt cannot be both decoded and a diff.")
+            if self.is_decoded:
+                self.kind = "decoded"
+            elif self.is_diff:
+                self.kind = "diff"
+        for flag, flag_kind in (("is_decoded", "decoded"), ("is_diff", "diff")):
+            wanted = self.kind == flag_kind
+            if getattr(self, flag) and not wanted:
+                raise ValueError(f"{flag}=True does not match kind={self.kind!r}.")
+            setattr(self, flag, wanted)
+
+
+@dataclass
+class UnreadFile:  # Req 21.4
+    path: str
+    reason: Literal["binary", "too_large", "undecodable"]
+    is_entry_file: bool  # named by main/browser or statically reachable from them
+
+
+@dataclass
+class DroppedSignal:  # Req 21.4
+    signal_type: str
+    severity: Severity
+    file_path: str | None
+    line_number: int | None
+
+
+@dataclass
+class Coverage:  # Req 21.4; stored with the Verdict
+    code_bytes_total: int  # original byte size of all executable-code files
+    sensitive_lines_total: int  # unique (file_path, line) pairs
+    sensitive_lines_shown: int  # unique pairs fully inside an admitted excerpt
+    signals_dropped: list[DroppedSignal]  # severity high->low, signal_type, path, line
+    unread_files: list[UnreadFile]  # sorted by path
+    # True when no bundle was given to AI reviewers: --no-ai, Stage 2 not run,
+    # or the AI-unavailable fallback (Req 21.4, 21.6).
+    stage1_only: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, raw: dict[str, Any]) -> Coverage:
+        return cls(
+            code_bytes_total=raw["code_bytes_total"],
+            sensitive_lines_total=raw["sensitive_lines_total"],
+            sensitive_lines_shown=raw["sensitive_lines_shown"],
+            signals_dropped=[DroppedSignal(**s) for s in raw.get("signals_dropped", [])],
+            unread_files=[UnreadFile(**u) for u in raw.get("unread_files", [])],
+            stage1_only=raw.get("stage1_only", False),
+        )
+
+
+def _coverage_or_none(raw: dict[str, Any] | None) -> Coverage | None:
+    return None if raw is None else Coverage.from_dict(raw)
 
 
 @dataclass
 class EvidenceBundle:
-    excerpts: list[Excerpt]
+    excerpts: list[Excerpt]  # numbered from 1 in the order admitted
+    header: str = ""  # rendered header, at most HEADER_MAX_CHARS (Req 21.1, 21.4)
+    coverage: Coverage | None = None
+    # len(render_bundle(self)); must stay <= evidence_bundle_max_chars.
+    # render_bundle is added in court/render.py by a later task.
     total_chars: int = 0
 
     def get(self, number: int) -> Excerpt | None:
@@ -86,8 +169,12 @@ class EvidenceBundle:
     @classmethod
     def from_json(cls, data: str) -> EvidenceBundle:
         raw = json.loads(data)
-        excerpts = [Excerpt(**item) for item in raw.get("excerpts", [])]
-        return cls(excerpts=excerpts, total_chars=raw.get("total_chars", 0))
+        return cls(
+            excerpts=[Excerpt(**item) for item in raw.get("excerpts", [])],
+            header=raw.get("header", ""),
+            coverage=_coverage_or_none(raw.get("coverage")),
+            total_chars=raw.get("total_chars", 0),
+        )
 
 
 @dataclass
@@ -106,6 +193,16 @@ class Verdict:
     citations: list[int]  # verified excerpt numbers
     stage: Literal["stage1", "stage2"]
     stage1_signals_note: str = ""  # set when Stage 2 judged Stage 1 signals benign
+    coverage: Coverage | None = None  # attached by the Judge; None for "unscanned"
+
+    def to_json(self) -> str:
+        return json.dumps(asdict(self), sort_keys=True)
+
+    @classmethod
+    def from_json(cls, data: str) -> Verdict:
+        raw = json.loads(data)
+        raw["coverage"] = _coverage_or_none(raw.get("coverage"))
+        return cls(**raw)
 
 
 @dataclass

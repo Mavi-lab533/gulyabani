@@ -203,6 +203,80 @@ def test_malicious_list_cache_is_singleton(conn: sqlite3.Connection) -> None:
         conn.execute(sql, (2,))
 
 
+# --- migration 002 (task 1.15) --------------------------------------------
+
+coverage_migration = importlib.import_module("gulyabani.db.migrations.002_coverage")
+REAL_MIGRATIONS = db.MIGRATIONS_DIR
+
+
+def verdict_columns(conn: sqlite3.Connection) -> list[str]:
+    return [r[1] for r in conn.execute("PRAGMA table_info(verdicts)")]
+
+
+def only_001(tmp_path: Path) -> Path:
+    """A migrations folder holding just the real 001, to build a version-1 database."""
+    folder = tmp_path / "v1"
+    folder.mkdir()
+    source = (REAL_MIGRATIONS / "001_initial.py").read_text(encoding="utf-8")
+    write_migration(folder, "001_initial.py", source)
+    return folder
+
+
+def insert_verdict(conn: sqlite3.Connection, version_id: str) -> None:
+    conn.execute(
+        "INSERT INTO verdicts (version_id, verdict, confidence, reasons_json, "
+        "citations_json, stage, rendered_at) VALUES (?, 'clean', 0.9, '[]', '[]', "
+        "'stage1', '2026-01-01T00:00:00Z')",
+        (version_id,),
+    )
+
+
+def test_fresh_database_reaches_version_2(conn: sqlite3.Connection) -> None:
+    assert run_migrations(conn) >= 2
+    assert "coverage_json" in verdict_columns(conn)
+
+
+def test_version_1_database_upgrades_without_losing_rows(
+    tmp_path: Path, conn: sqlite3.Connection
+) -> None:
+    assert run_migrations(conn, only_001(tmp_path)) == 1
+    insert_verdict(conn, "demo.ext@1.0.0")
+    insert_verdict(conn, "demo.ext@1.0.1")
+    assert run_migrations(conn) >= 2
+    rows = conn.execute(
+        "SELECT version_id, verdict, coverage_json FROM verdicts ORDER BY version_id"
+    ).fetchall()
+    assert rows == [("demo.ext@1.0.0", "clean", None), ("demo.ext@1.0.1", "clean", None)]
+
+
+def test_coverage_downgrade_removes_column(conn: sqlite3.Connection) -> None:
+    run_migrations(conn)
+    insert_verdict(conn, "demo.ext@1.0.0")
+    coverage_migration.downgrade(conn)
+    assert "coverage_json" not in verdict_columns(conn)
+    assert conn.execute("SELECT COUNT(*) FROM verdicts").fetchone()[0] == 1
+
+
+def test_failing_coverage_migration_is_rolled_back_and_named(
+    tmp_path: Path, conn: sqlite3.Connection
+) -> None:
+    folder = only_001(tmp_path)
+    write_migration(
+        folder,
+        "002_coverage.py",
+        "def upgrade(conn):\n"
+        "    conn.execute('ALTER TABLE verdicts ADD COLUMN coverage_json TEXT')\n"
+        "    raise RuntimeError('simulated failure')\n"
+        "def downgrade(conn):\n"
+        "    pass\n",
+    )
+    with pytest.raises(MigrationError) as info:
+        run_migrations(conn, folder)
+    assert "002_coverage.py" in str(info.value)
+    assert current_version(conn) == 1
+    assert "coverage_json" not in verdict_columns(conn)
+
+
 def test_downgrade_removes_tables(conn: sqlite3.Connection) -> None:
     run_migrations(conn)
     initial.downgrade(conn)
