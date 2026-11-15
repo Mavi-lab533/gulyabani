@@ -392,30 +392,30 @@
   - [x] 7.4 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 8. Stage 1 module: AI-injection signals
+- [x] 8. Stage 1 module: AI-injection signals
 
-  - [ ] 8.1 Implement AI-injection and AI-safe-claim scanning
+  - [x] 8.1 Implement AI-injection and AI-safe-claim scanning
     - In `filter/ai_patterns.py`, do case-insensitive substring scans over all text entries. Injection list: `ignore previous instructions`, `ignore all previous`, `as an AI` followed by a directive (a small regex for directive words), `AI reviewer`, `do not flag`. Safe-claim list: `this extension is safe`, `this code is safe`, `trust this extension`, `this extension is legitimate`. Both lists are configurable.
     - Severity: injection in `.js .mjs .cjs .ts .jsx .tsx` is high; injection in other files is medium; safe-claim is always medium. Each signal records file path, line number, and up to 200 characters of text.
     - Unit tests: each default pattern, case variations, executable versus non-executable file severity, safe-claim in code stays medium, clean text yields nothing.
     - _Requirements: 18.1, 18.2, 16.1_
 
-  - [ ] 8.2 Property test: static rule and AI-pattern evidence format
+  - [x] 8.2 Property test: static rule and AI-pattern evidence format
     - In `tests/test_static_rules_properties.py`, implement Property 13: for generated archives, every signal from `static_rules.py` and `ai_patterns.py` has `len(evidence_text) <= 200` and non-`None` `file_path` and `line_number`.
     - _Requirements: 5.8_
     - _Property 13_
 
-  - [ ] 8.4 Run AI-pattern scanning over text views
+  - [x] 8.4 Run AI-pattern scanning over text views
     - Change `ai_patterns.py` to scan `view.lines`. Signal line numbers follow the same rule as task 6.11 (virtual lines for dense JS/TS, physical lines otherwise, with `extra` columns for dense entries). Severity rules are unchanged.
     - Unit tests: an injection phrase in a minified `.js` line is found and reports a virtual line (severity high); the same phrase in a dense `.md` file reports a physical line and columns (severity medium); earlier tests from task 8.1 still pass; a phrase that the tokenizer would split across two virtual lines is documented in a test as not found.
     - _Requirements: 19.6, 18.1, 18.2_
 
-  - [ ] 8.5 Extend Property 13 to dense archives
+  - [x] 8.5 Extend Property 13 to dense archives
     - Extend the archive strategy in `tests/test_static_rules_properties.py` with dense JS/TS and dense non-JS entries and re-run Property 13: every signal still has `len(evidence_text) <= 200` and non-`None` `file_path` and `line_number`; for dense entries `extra` also holds `physical_line`, `col_start` and `col_end`.
     - _Requirements: 5.8, 19.6_
     - _Property 13_
 
-  - [ ] 8.3 Checkpoint: run the whole test suite
+  - [x] 8.3 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 9. Stage 1 module: campaign memory

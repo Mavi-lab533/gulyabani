@@ -57,6 +57,17 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **Minified `package.json` points at line 1.** The whole file is one line, so a wildcard-activation location always says line 1.
 - **Broken manifests are refused earlier.** An archive whose `package.json` is missing or not valid JSON is rejected when it is read, so the possession check never sees it.
 
+## Group 8: hidden instructions aimed at AI ("AI injection") limits
+- **Only a fixed list of English phrases.** The scan looks for exact phrases such as "ignore previous instructions", "do not flag", "AI reviewer" and "this extension is safe" (any letter case). Other languages, paraphrases and extra words inside a phrase ("ignore the previous instructions") are missed.
+- **"As an AI" needs one of a fixed set of order words** (for example "must", "ignore", "approve", "respond") within 80 characters on the same line. Other wording is missed.
+- **One line at a time.** A phrase split over two lines is missed. In minified JavaScript, a phrase that the line splitter cuts in two (for example at a `;` inside a string) is missed too. A test documents this.
+- **Hidden characters inside a phrase defeat the match.** "ignore" + an invisible zero-width space + "previous instructions" is not found by this scan. The separate invisible-character rule still flags that line.
+- **Text built while the code runs** (`"ign" + "ore previous"`) or stored encoded (base64) is not seen by this scan.
+- **Comments and documentation are flagged too.** Security tools, linters and AI-safety guides that quote these phrases, or code comments such as "do not flag deprecated calls", raise a signal. Matching is by substring, so "AI reviewer-free" also matches. These are false alarms the court must clear; the rate is measured.
+- **One signal per line per kind.** Several phrases on one line give one signal (the first), with the count in the details.
+- **Files that are not read are not scanned.** Binary files, images, fonts, files that are not valid UTF-8 and text files over the size limit are skipped here. The static rules report the unread text files as `scan_error`.
+- **A file that was not read has no line number.** The evidence-format check (Property 13) therefore allows `scan_error` signals without a line number. Every other signal from the static rules and the AI-injection scan has a file and a line.
+
 ## What the numbers do not show
 
 - Results on the test set describe that set, not all of Open VSX.
