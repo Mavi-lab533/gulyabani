@@ -3,7 +3,7 @@
 from hypothesis import strategies as st
 
 from gulyabani.constants import HEADER_MAX_CHARS
-from gulyabani.models import Coverage, DroppedSignal, EvidenceBundle, Excerpt, UnreadFile
+from gulyabani.models import Coverage, DroppedSignal, EvidenceBundle, Excerpt, Fingerprint, UnreadFile
 
 MAX_EXCERPT_CHARS = 800
 MAX_BUNDLE_CHARS = 8000
@@ -179,3 +179,79 @@ def st_evidence_bundle(draw) -> EvidenceBundle:
         coverage=draw(st.one_of(st.none(), st_coverage())),
         total_chars=total,
     )
+
+
+# --- Possession and version diff (tasks 7.3, 7.6) ---------------------------------
+
+
+@st.composite
+def st_fingerprint_pair(draw) -> tuple[Fingerprint, Fingerprint, list[str]]:
+    """(prior, target, expected gained classes) built from per-class on/off flags.
+
+    A new network host is a host in the target that is outside the allowlist and
+    absent from the prior version, so the target's host differs from the prior's.
+    """
+    from gulyabani.filter.fingerprint import CAPABILITY_CLASSES
+
+    prior_has = {c: draw(st.booleans()) for c in CAPABILITY_CLASSES}
+    target_has = {c: draw(st.booleans()) for c in CAPABILITY_CLASSES}
+    allowlisted_host = draw(st.booleans())  # an allowlisted host never counts
+    wildcard = draw(st.sampled_from(["*", "onStartupFinished"]))
+
+    def build(version: str, has: dict[str, bool], host: str) -> Fingerprint:
+        refs = ["github.com"] if allowlisted_host else []
+        if has["new_network_host"]:
+            refs.append(host)
+        events = ["onCommand:x", wildcard] if has["new_wildcard_activation"] else ["onCommand:x"]
+        return Fingerprint(
+            extension_id=f"acme.tool@{version}",
+            network_refs=sorted(refs),
+            file_path_refs=[],
+            child_process_calls=["extension/a.js:spawn"] if has["new_child_process"] else [],
+            activation_events=events,
+            has_obfuscation=has["new_obfuscation"],
+            has_native_binary=has["new_native_binary"],
+            published_with_trusted_publishing=False,
+        )
+
+    prior = build("1.0.0", prior_has, "old.example.invalid")
+    target = build("1.0.1", target_has, "new.example.invalid")
+    gained = [
+        c for c in CAPABILITY_CLASSES if target_has[c] and (c == "new_network_host" or not prior_has[c])
+    ]
+    return prior, target, gained
+
+
+_diff_line = st.text(alphabet="abcxyz019;{}() =.", min_size=0, max_size=30)
+_ws = st.text(alphabet=" \t\r", max_size=4)
+
+
+@st.composite
+def st_archive_pair(draw):
+    """(prior, variant) as ArchiveContents. The variant has the same lines as the prior,
+    permuted within and between files, with renamed files and changed spaces, tabs and
+    carriage returns. All lines are short, so no entry is dense."""
+    from gulyabani.archive_reader import read_archive
+    from tests.conftest import make_vsix
+
+    manifest = '{"name": "demo"}'
+    names = draw(st.lists(st.sampled_from(["a", "b", "c", "d"]), min_size=1, max_size=3, unique=True))
+    files = {n: draw(st.lists(_diff_line, max_size=8)) for n in names}
+    all_lines = [line for lines in files.values() for line in lines]
+    shuffled = draw(st.permutations(all_lines))
+    new_names = draw(st.lists(st.sampled_from(["p", "q", "r", "s"]), min_size=1, max_size=3, unique=True))
+    cut_points = st.integers(0, len(shuffled))
+    cuts = sorted(draw(st.lists(cut_points, min_size=len(new_names) - 1, max_size=len(new_names) - 1)))
+    bounds = [0, *cuts, len(shuffled)]
+    moved = {n: shuffled[bounds[i] : bounds[i + 1]] for i, n in enumerate(new_names)}
+
+    def respace(line: str) -> str:
+        return "".join(draw(_ws) + ch for ch in line) + draw(_ws)
+
+    def pack(layout: dict[str, list[str]], spaced: bool) -> bytes:
+        entries: dict[str, str | bytes] = {"extension/package.json": manifest}
+        for name, lines in layout.items():
+            entries[f"extension/{name}.txt"] = "\n".join(respace(x) if spaced else x for x in lines)
+        return make_vsix(entries)
+
+    return read_archive(pack(files, False)), read_archive(pack(moved, True))

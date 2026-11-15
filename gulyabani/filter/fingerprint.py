@@ -23,14 +23,19 @@ import json
 import logging
 import re
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from gulyabani.archive_reader import MANIFEST_PATH, extension_of
-from gulyabani.models import ArchiveContents, Fingerprint, GulyabaniError
+from gulyabani.config import Settings
+from gulyabani.constants import MAX_LOCATIONS_PER_CLASS, MAX_LOCATIONS_TOTAL
+from gulyabani.models import ArchiveContents, Fingerprint, GulyabaniError, Signal
+
+if TYPE_CHECKING:
+    from gulyabani.version_diff import AddedLine
 
 log = logging.getLogger(__name__)
 
@@ -407,6 +412,129 @@ def load_fingerprint(conn: sqlite3.Connection, version_id: str) -> Fingerprint |
     except (ValueError, TypeError):
         log.warning("The stored fingerprint of %s is unreadable and will be recomputed.", version_id)
         return None
+
+
+# --- Possession: capability classes (Req 3.3, 3.4, 20.5) ---------------------------
+
+CAPABILITY_CLASSES: tuple[str, ...] = (
+    "new_network_host",
+    "new_child_process",
+    "new_obfuscation",
+    "new_wildcard_activation",
+    "new_native_binary",
+)
+WILDCARD_ACTIVATION_EVENTS = frozenset({"*", "onStartupFinished"})
+
+_CLASS_PHRASES = {
+    "new_network_host": "contacts a new network host",
+    "new_child_process": "starts other programs",
+    "new_obfuscation": "hides data in encoded blobs",
+    "new_wildcard_activation": "runs at every start",
+    "new_native_binary": "ships a native binary",
+}
+
+
+def _default_allowlist() -> frozenset[str]:
+    from gulyabani.filter.static_rules import DEFAULT_URL_ALLOWLIST
+
+    return frozenset(DEFAULT_URL_ALLOWLIST)
+
+
+def _outside(hosts: Iterable[str], allowlist: Iterable[str] | None) -> set[str]:
+    allowed = _default_allowlist() if allowlist is None else {h.lower() for h in allowlist}
+    return {h for h in hosts if h.lower() not in allowed}
+
+
+def capability_classes(fp: Fingerprint, allowlist: Iterable[str] | None = None) -> frozenset[str]:
+    """The capability classes a fingerprint shows on its own, in the sense of Req 3.3.
+
+    `new_network_host` here means "has a host outside the allowlist". Whether that
+    host is new is decided by `gained_classes`. `allowlist=None` uses the default list.
+    """
+    present: set[str] = set()
+    if _outside(fp.network_refs, allowlist):
+        present.add("new_network_host")
+    if fp.child_process_calls:
+        present.add("new_child_process")
+    if fp.has_obfuscation:
+        present.add("new_obfuscation")
+    if WILDCARD_ACTIVATION_EVENTS & set(fp.activation_events):
+        present.add("new_wildcard_activation")
+    if fp.has_native_binary:
+        present.add("new_native_binary")
+    return frozenset(present)
+
+
+def gained_classes(
+    prior: Fingerprint, target: Fingerprint, allowlist: Iterable[str] | None = None
+) -> list[str]:
+    """Classes present in `target` and absent in `prior`, in the fixed class order.
+
+    A network host is new when it is outside the allowlist and not among the
+    prior version's hosts (allowlisted or not).
+    """
+    now = capability_classes(target, allowlist)
+    before = capability_classes(prior, allowlist)
+    gained = now - before
+    if _outside(target.network_refs, allowlist) - set(prior.network_refs):
+        gained = gained | {"new_network_host"}
+    else:
+        gained = gained - {"new_network_host"}
+    return [c for c in CAPABILITY_CLASSES if c in gained]
+
+
+def _possession_text(gained: list[str]) -> str:
+    phrases = ", ".join(_CLASS_PHRASES[c] for c in gained)
+    return f"New in this version, not in the previous one: {phrases}."[:200]
+
+
+def detect_possession(
+    prior_fp: Fingerprint | None,
+    target_fp: Fingerprint | None,
+    *,
+    allowlist: Iterable[str] | None = None,
+    added_lines: list[AddedLine] | None = None,
+    target_archive: ArchiveContents | None = None,
+    settings: Settings | None = None,
+) -> Signal | None:
+    """The Possession signal for a version pair, or None (Req 3.3, 3.4, 3.6, 20.5).
+
+    Skipped (None) when either fingerprint is missing. One gained class gives
+    "medium", two or more give "high", none gives no signal. The signal has no
+    file path (it is a metadata signal). `extra` holds `gained_classes`,
+    `divergence_metric` (display only, never used for severity) and
+    `locations`: `{class: [[path, line], ...]}` with at most 3 per class and 15
+    in total, from `added_lines`. A class with no introducing line gets [].
+    """
+    if prior_fp is None or target_fp is None:
+        return None
+    from gulyabani.version_diff import locate_class_lines, url_allowlist
+
+    hosts = url_allowlist(target_archive) if allowlist is None else frozenset(h.lower() for h in allowlist)
+    gained = gained_classes(prior_fp, target_fp, hosts)
+    if not gained:
+        return None
+    locations: dict[str, list[list[Any]]] = {c: [] for c in gained}
+    if added_lines and target_archive is not None:
+        active = settings or Settings()
+        budget = MAX_LOCATIONS_TOTAL
+        for cls in gained:
+            found = locate_class_lines(cls, added_lines, target_archive, prior_fp, active, allowlist=hosts)
+            chosen = found[: min(MAX_LOCATIONS_PER_CLASS, budget)]
+            locations[cls] = [[path, line] for path, line in chosen]
+            budget -= len(chosen)
+    return Signal(
+        signal_type="possession",
+        severity="medium" if len(gained) == 1 else "high",
+        file_path=None,
+        line_number=None,
+        evidence_text=_possession_text(gained),
+        extra={
+            "gained_classes": gained,
+            "divergence_metric": len(gained) / len(CAPABILITY_CLASSES),
+            "locations": locations,
+        },
+    )
 
 
 @dataclass

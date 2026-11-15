@@ -48,6 +48,15 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **Possession detection** needs a prior version to compare against. A brand-new extension has no history, so possession cannot be judged for it.
 - **Network address check (DNS rebinding).** Before each request, Gulyabani looks up the server's address and refuses private or local ones. The connection then looks the name up a second time. A hostile name server could give a public address the first time and a private one the second, and slip past the check. The risk is small for Open VSX downloads, but the check is not airtight.
 
+## Group 7: possession and "what changed" limits
+- **Copied lines point at the wrong copy.** New lines are found by counting. If a line is copied into a new file that sorts first, the report names the first copy, not the new one.
+- **Whitespace-only changes are invisible.** Spaces, tabs and carriage returns are ignored when comparing versions, so a change that only adds or removes them is never shown as new.
+- **Minified code can show extra "new" lines.** Minified files are cut into statements before comparing. If the old version was cut differently, some unchanged code can look new.
+- **Multi-line `eval` chains are not pinpointed.** The line check reads one line at a time. An `eval(eval(...))` spread over several lines is not located, though the possession warning still names it.
+- **Hosts inside comments are pinpointed too.** A web address in a code comment can be shown as the line that introduced a new host.
+- **Minified `package.json` points at line 1.** The whole file is one line, so a wildcard-activation location always says line 1.
+- **Broken manifests are refused earlier.** An archive whose `package.json` is missing or not valid JSON is rejected when it is read, so the possession check never sees it.
+
 ## What the numbers do not show
 
 - Results on the test set describe that set, not all of Open VSX.

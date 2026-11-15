@@ -349,47 +349,47 @@
   - [x] 6.10 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 7. Stage 1 module: possession
+- [x] 7. Stage 1 module: possession
 
-  - [ ] 7.1 Derive capability classes from a fingerprint pair
+  - [x] 7.1 Derive capability classes from a fingerprint pair
     - In `filter/fingerprint.py`, add `capability_classes(fp, allowlist)` and `gained_classes(prior, target)` for the five classes: `new_network_host` (host outside the allowlist that is absent from prior), `new_child_process`, `new_obfuscation`, `new_wildcard_activation` (`"*"` or `"onStartupFinished"`), `new_native_binary`.
     - Unit tests with hand-built fingerprint pairs: each class alone, none, all five, allowlisted host not counted.
     - _Requirements: 3.3_
 
-  - [ ] 7.2 Emit the Possession signal
+  - [x] 7.2 Emit the Possession signal
     - Add `detect_possession(prior_fp, target_fp, ...)`: skip if either fingerprint is missing or the target's computation failed; exactly 1 gained class gives a medium `possession` signal; 2 or more give a high signal citing all gained classes; 0 gives none. Compute a `divergence_metric` (fraction of classes gained) for display only; it never decides severity.
     - Signals are metadata signals (no file path) and become synthetic excerpts later.
     - Unit tests for 0, 1, 2, and 5 gained classes, missing prior, failed target.
     - _Requirements: 3.3, 3.4, 3.6, 16.1_
 
-  - [ ] 7.3 Property test: capability-class Possession severity
+  - [x] 7.3 Property test: capability-class Possession severity
     - Add `st_fingerprint_pair()` to `tests/strategies.py`.
     - Implement Property 22 in `tests/test_fingerprint_properties.py`: exactly one gained class gives medium; two or more give high.
     - _Requirements: 3.4_
     - _Property 22_
 
-  - [ ] 7.5 Implement line keys and added lines
+  - [x] 7.5 Implement line keys and added lines
     - Create `gulyabani/version_diff.py` with `line_key(text)` (remove only U+0020, U+0009 and U+000D) and `compute_added_lines(target, prior)`. Count keys over all text entries of each archive (view lines; empty keys ignored). For a key with target count T above prior count P, the first T âˆ’ P occurrences in file path order then line order are added. With no prior archive, the result is empty. A new file contributes only its added lines.
     - Unit tests: identical archives give nothing; a line moved inside a file; a line moved to another file; a renamed file; reordered lines; whitespace-only change; duplicate lines (T=3, P=1 gives the first two occurrences in path/line order); a new file whose lines already exist in the prior archive; empty-key lines never added; a minified target compared with a formatted prior that has the same statements adds only the genuinely new statements.
     - _Requirements: 20.1, 20.2_
 
-  - [ ] 7.6 Property test: unchanged and moved lines are not added
+  - [x] 7.6 Property test: unchanged and moved lines are not added
     - Add `st_archive_pair()` to `tests/strategies.py` (non-dense archives and variants with permuted lines, renamed files, changed spaces, tabs and carriage returns).
     - Implement Property 26 in `tests/test_version_diff_properties.py`.
     - _Requirements: 20.1, 20.2_
     - _Property 26_
 
-  - [ ] 7.7 Find the added lines that introduce each capability class
+  - [x] 7.7 Find the added lines that introduce each capability class
     - Add `locate_class_lines(cls, added, target, prior_fp, settings)` to `version_diff.py`, in file path then line order, for the five classes: new host outside the allowlist and absent from the prior fingerprint; the `child_process` rule; the blob rule or an eval chain of 2 or more levels; a `package.json` line inside the `activationEvents` array containing `"*"` or `"onStartupFinished"` (array span found by a bracket scan that skips JSON strings); `new_native_binary` never returns lines.
     - Unit tests per class with an added line and with the same line moved (not located); a wildcard string outside `activationEvents` is not located; a minified `package.json` is handled by the same bracket scan; a native binary class returns nothing.
     - _Requirements: 20.5_
 
-  - [ ] 7.8 Possession signals carry locations
+  - [x] 7.8 Possession signals carry locations
     - Extend `detect_possession(...)` to fill `extra["locations"]` as `{class: [[path, line], ...]}`: at most 3 per class, at most 15 in total, ordered by file path then line. A class with no introducing line gets an empty list. Severity (medium for 1 class, high for 2 or more) and the skip rules from task 7.2 are unchanged.
     - Unit tests: several capabilities at once (for example network, child_process and wildcard activation each with 5 candidate lines gives 3 locations each and the severity high); a class with no introducing line has an empty list; an added line versus a moved line (only the added one is located); no prior archive gives no signal; the 15-location total cap; ordering by path then line.
     - _Requirements: 20.5, 3.4_
 
-  - [ ] 7.4 Checkpoint: run the whole test suite
+  - [x] 7.4 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 8. Stage 1 module: AI-injection signals
