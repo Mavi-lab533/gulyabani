@@ -273,25 +273,25 @@
   - [x] 4.8 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 5. Stage 1 module: behavior fingerprint
+- [x] 5. Stage 1 module: behavior fingerprint
 
-  - [ ] 5.1 Extract fingerprint fields from source
+  - [x] 5.1 Extract fingerprint fields from source
     - In `filter/fingerprint.py`, compute `network_refs` (hostnames and IPs), `file_path_refs`, `child_process_calls`, `activation_events` (from `package.json`), and `published_with_trusted_publishing` (from metadata). Add the shared endpoint extractor here; campaign memory reuses it in task 9.4.
     - Unit tests on synthetic source: each field populated, empty archive, identical archive twice gives an identical result.
     - _Requirements: 3.1, 3.5_
 
-  - [ ] 5.2 Compute obfuscation and native-binary flags
+  - [x] 5.2 Compute obfuscation and native-binary flags
     - `has_obfuscation` is true for a contiguous base64 or hex string of at least 64 characters meeting the decoded-size threshold, or an eval chain of 2 or more levels. `has_native_binary` is true for `.node`, `.exe`, `.dll`, `.so`, `.dylib`, `.wasm`. Images and fonts do not count.
     - Unit tests: blob above and below thresholds, nested `eval(eval(...))`, single `eval`, each binary extension, PNG and font files ignored.
     - _Requirements: 3.1_
 
-  - [ ] 5.3 Store and reuse fingerprints in SQLite
+  - [x] 5.3 Store and reuse fingerprints in SQLite
     - Add `compute_fingerprint(...)`, `store_fingerprint(conn, version_id, fp)`, and `load_fingerprint(conn, version_id)`, keyed by `namespace.name@semver`. Ensure the `extensions` and `extension_versions` rows exist (minimal upsert). If computation fails, record an error for that version, store nothing, and mark the version as excluded from Possession scoring.
     - A stored fingerprint is reused instead of being recomputed.
     - Unit tests with a temp database: store and load, reuse without recompute (spy on the compute function), failure leaves no row.
     - _Requirements: 3.2, 3.6, 14.2_
 
-  - [ ] 5.4 Checkpoint: run the whole test suite
+  - [x] 5.4 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 6. Stage 1 module: static rules
