@@ -135,7 +135,10 @@ def metadata_sort_key(signal: Signal) -> tuple[int, int, str, str]:
 
 def metadata_excerpts(signals: Iterable[Signal], limit: int = 800) -> list[Excerpt]:
     """One synthetic `<metadata>` excerpt per signal that has no file and line (Req 7.2)."""
-    ordered = sorted((s for s in signals if is_metadata_signal(s)), key=metadata_sort_key)
+    # Hard proof always gets a citable metadata excerpt, even when it also points at a line (Req 6.4, 10.3, 10.4).
+    ordered = sorted(
+        (s for s in signals if is_metadata_signal(s) or s.signal_type in HARD_PROOF_TYPES), key=metadata_sort_key
+    )
     return [
         Excerpt(
             number=0, file_path=METADATA_PATH, start_line=0, end_line=0,

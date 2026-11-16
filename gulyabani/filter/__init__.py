@@ -191,11 +191,14 @@ class FilterRunner:
     def _possession(self, context: FilterContext) -> list[Signal]:
         result = context.result
         target_fp = self._fingerprint(context.archive, result, result.target.version, context)
-        prior_fp: Fingerprint | None = None
-        if result.prior is not None and context.prior_archive is not None:
-            prior_fp = self._fingerprint(context.prior_archive, result, result.prior.version, context)
+        if result.prior is None:
+            return []  # a first version has nothing to compare with: not a skipped check
+        if context.prior_archive is None:
+            context.notes.append("Possession check skipped: the earlier version could not be downloaded.")
+            return []
+        prior_fp = self._fingerprint(context.prior_archive, result, result.prior.version, context)
         if prior_fp is None or target_fp is None:
-            context.notes.append("Possession check skipped: no earlier version or no fingerprint to compare.")
+            context.notes.append("Possession check skipped: a fingerprint could not be computed.")
             return []
         signal = detect_possession(
             prior_fp,

@@ -711,40 +711,40 @@
   - [x] 13.9 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 14. Court: Hunter, Devil's Advocate, and deterministic Judge
+- [x] 14. Court: Hunter, Devil's Advocate, and deterministic Judge
 
-  - [ ] 14.1 Implement the Hunter
+  - [x] 14.1 Implement the Hunter
     - In `court/hunter.py`, build the system prompt from the design and the user prompt with `build_untrusted_prompt` (a fresh `new_nonce()` for this call, and `render_bundle(bundle)` as the plain-text bundle, neutralised), call the adapter with the strict schema (`maxItems` from `hunter_max_reasons` and `hunter_max_citations`, defaults 5 and 10), and return an `AgentResponse`. All LLM access is through the adapter.
     - Unit tests with `ReplayAdapter`: malicious reply, clean reply, the prompt has exactly one BEGIN and one END marker that carry the call's nonce, the prompt text is the rendered bundle (not JSON), the "answer clean when ambiguous" instruction is present, adapter errors and `BoundaryError` propagate unchanged.
     - _Requirements: 8.1, 8.2, 8.6, 18.3, 22.1, 22.2, 22.4_
 
-  - [ ] 14.2 Implement the Devil's Advocate
+  - [x] 14.2 Implement the Devil's Advocate
     - In `court/devils_advocate.py`, pass the bundle and the full Hunter response through `build_untrusted_prompt` with its own fresh nonce (never the Hunter's): one wrapped block with two labelled parts, `BUNDLE` (neutralised `render_bundle` text) and `HUNTER RESPONSE` (the Hunter's response as neutralised text), and the role instruction outside the markers. If the Hunter said malicious, the prompt asks for a refutation; if clean, it asks for malicious evidence. Add the "in-extension safety claims are red flags" note. Schema caps: at most 5 reasons of at most 300 characters and at most 10 citations.
     - Unit tests with `ReplayAdapter`: role flips on Hunter verdict; the prompt holds exactly one BEGIN and one END marker; a Hunter reason that contains fake markers in different case and spacing is neutralised; the nonce differs from the Hunter's nonce; the role instruction is outside the markers; caps enforced.
     - _Requirements: 9.1, 9.2, 9.3, 9.5, 9.8, 18.3, 22.1, 22.3, 22.4_
 
-  - [ ] 14.3 Judge: hard-proof path
+  - [x] 14.3 Judge: hard-proof path
     - In `court/judge.py`, when `hard_proof` is true return `malicious` with confidence 1.0, reasons from the campaign-link or malicious-list signals, and citations of the `<metadata>` excerpt numbers for those signals, whatever the agents said.
     - Unit tests: campaign link, malicious-list match, agents arguing clean are ignored, metadata excerpt numbers are cited.
     - _Requirements: 6.5, 10.3, 10.4_
 
-  - [ ] 14.4 Property test: hard-proof path yields malicious at 1.0
+  - [x] 14.4 Property test: hard-proof path yields malicious at 1.0
     - Add `st_agent_response()` and `st_settings()` to `tests/strategies.py`.
     - Implement Property 10 in `tests/test_judge_properties.py`.
     - _Requirements: 6.5, 10.3, 10.4_
     - _Property 10_
 
-  - [ ] 14.5 Judge: Stage 1 signal mapping
+  - [x] 14.5 Judge: Stage 1 signal mapping
     - Implement `_stage1_mapping(signals)`: hard proof gives malicious at 1.0; any other high gives suspicious at 0.8; medium without high gives suspicious at 0.7; low only gives suspicious at 0.4; no signals gives clean at 1.0. Reasons and citations come from the signals.
     - Unit tests for each severity combination.
     - _Requirements: 10.6_
 
-  - [ ] 14.6 Judge: citation verification and accusation score
+  - [x] 14.6 Judge: citation verification and accusation score
     - Add `compute_weighted_score(citations, bundle, rebutted)` as a pure helper. Verify each cited number exists in the bundle and discard the rest. Partition agents by argued verdict (accusers and defenders). Unique accused excerpts count once with `weight = severity_score Ã— reachability_score` (3/2/1/0 and 1.0/0.5/0.2). A defender citation of an accused excerpt halves its weight, except excerpts that are `reachable` with high severity or `tagged_ai_pattern`. Defender citations of non-accused excerpts have no effect.
     - Unit tests: nonexistent citation discarded, duplicates counted once, rebuttal halves, high-reachable not rebuttable, AI-tagged not rebuttable, defender-only citation ignored.
     - _Requirements: 8.4, 9.6, 9.7, 10.2, 10.5_
 
-  - [ ] 14.7 Judge: reject manifest-only accusations
+  - [x] 14.7 Judge: reject manifest-only accusations
     - Implements steering rule 5. After the existing-citation check and before scoring, discard all citations of any accuser whose verified citations point only to manifest excerpts (file path `package.json` at any depth in the archive). An accuser with no verified citations left contributes nothing to the score.
     - Two exemptions: synthetic `<metadata>` excerpts and excerpts with `tagged_ai_pattern == True` are never counted as manifest excerpts, so an accuser citing at least one of them keeps its citations. The same holds for an accuser that cites at least one non-manifest excerpt.
     - Wire the filter into the scoring path from task 14.6. It applies to accusers only; defender citations are not affected.
@@ -752,78 +752,78 @@
     - _Requirements: 10.2, 10.5_
     - _Steering: gulyabani-rules.md rule 5 (this check is not in requirements.md)_
 
-  - [ ] 14.8 Property test: accusation score deduplication
+  - [x] 14.8 Property test: accusation score deduplication
     - Implement Property 2 in `tests/test_judge_properties.py`: `compute_weighted_score(S + duplicates) == compute_weighted_score(S)`.
     - _Requirements: 10.5_
     - _Property 2_
 
-  - [ ] 14.9 Property test: AI-tagged citations are not rebuttable
+  - [x] 14.9 Property test: AI-tagged citations are not rebuttable
     - Implement Property 12: when a defender cites excerpts with `tagged_ai_pattern == True`, those excerpts are not rebutted and carry full weight.
     - _Requirements: 9.7_
     - _Property 12_
 
-  - [ ] 14.10 Judge: thresholds and Stage 2 clean outcome
+  - [x] 14.10 Judge: thresholds and Stage 2 clean outcome
     - Apply `malicious_threshold` (3.0) and `suspicious_threshold` (1.0) to the score. If no agent argued malicious, return `clean` from Stage 2 (no Stage 1 fallback) with `stage1_signals_note="Stage 1 signals reviewed and judged benign by AI agents."`, or `suspicious` if any excerpt is `reachable` with high severity. If both thresholds yield no accusation weight, fall back to the Stage 1 mapping.
     - Unit tests: score at and around each threshold, both agents clean, both agents clean with a reachable-high excerpt, zero-weight accusation falls back to Stage 1.
     - _Requirements: 10.5_
 
-  - [ ] 14.11 Judge: caps
+  - [x] 14.11 Judge: caps
     - Never output `clean` when any excerpt is `reachable` with high severity. When the Hunter said clean and only the Devil's Advocate accused, cap at `suspicious` unless an accused excerpt is `reachable` with high severity.
     - Unit tests: score below the suspicious threshold with a reachable-high excerpt gives suspicious, advocate-only accusation capped, advocate-only accusation with a reachable-high excerpt not capped.
     - _Requirements: 10.9_
 
-  - [ ] 14.12 Judge: confidence formula
+  - [x] 14.12 Judge: confidence formula
     - Implement `_confidence(score, verdict, settings)`: malicious `clamp(score / (2Â·T_m), 0.5, 1.0)`; suspicious `clamp(0.5 + 0.5Â·(score âˆ’ T_s)/(T_m âˆ’ T_s), 0.5, 0.95)`; clean `clamp(1 âˆ’ score / T_s, 0.5, 0.8)`. Handle the degenerate cases `T_m == T_s` and `T_s == 0`.
     - Unit tests: values at the thresholds, caps, degenerate cases.
     - _Requirements: 10.5_
 
-  - [ ] 14.13 Judge: injection and safe-claim handling
+  - [x] 14.13 Judge: injection and safe-claim handling
     - Include `ai_injection` signals in the reasons as corroborating red flags for suspicious or malicious verdicts. `ai_safe_claim` signals never raise a clean verdict's confidence and appear in reasons as red flags.
     - Unit tests: a clean Stage 2 verdict with and without a safe-claim signal has the same confidence, injection signal is listed in reasons.
     - _Requirements: 18.4, 18.5_
 
-  - [ ] 14.14 Property test: Judge determinism
+  - [x] 14.14 Property test: Judge determinism
     - Implement Property 1 in `tests/test_judge_properties.py` using all strategies: two calls with equal inputs return equal verdicts.
     - _Requirements: 10.7_
     - _Property 1_
 
-  - [ ] 14.15 Property test: confidence monotonicity
+  - [x] 14.15 Property test: confidence monotonicity
     - Implement Property 11: with `hard_proof=False` and at least one accuser, malicious and suspicious confidence is at least 0.5 and non-decreasing as the score increases; clean confidence is between 0.5 and 0.8.
     - _Requirements: 10.9_
     - _Property 11_
 
-  - [ ] 14.16 Property test: thresholds are monotone
+  - [x] 14.16 Property test: thresholds are monotone
     - Implement Property 21: raising `malicious_threshold` or `suspicious_threshold` never makes the verdict more severe.
     - _Requirements: 10.5_
     - _Property 21_
 
-  - [ ] 14.17 Implement Stage 2 orchestration
+  - [x] 14.17 Implement Stage 2 orchestration
     - In `court/__init__.py`, add `run_court(bundle, signals, adapter, settings)`. Skip the AI for the empty-evidence condition and for hard proof; otherwise run the Hunter, pass its response to the Devil's Advocate, and call the Judge. If the adapter raises `AIAdapterTimeoutError` or `AIAdapterSchemaError`, return a Stage 1 verdict with `ai_unavailable=True` instead of failing.
     - Unit tests with `ReplayAdapter`: full debate, hard proof skips both agents, empty evidence skips both, Hunter failure falls back, Devil's Advocate failure falls back.
     - _Requirements: 6.5, 7.9, 8.3, 8.5, 9.4, 16.3_
 
-  - [ ] 14.19 Judge: coverage cap
+  - [x] 14.19 Judge: coverage cap
     - In `court/judge.py`, rename the current logic `_judge_core` (unchanged) and make `judge(..., coverage=None)` a wrapper: `_apply_coverage_cap` turns a `"clean"` verdict into `"suspicious"` with confidence `COVERAGE_CAP_CONFIDENCE` (0.5), an empty citation list, the single reason `Some evidence was not shown to reviewers.` and an empty `stage1_signals_note`, when `hard_proof` is false and (a) `coverage.signals_dropped` has a medium or high signal, or (b) `coverage.unread_files` has an entry file. It never changes suspicious, malicious or unscanned verdicts. The wrapper always attaches `coverage` to the returned verdict.
     - Unit tests: dropped medium signal; dropped high signal; dropped low signal only (stays clean); unreadable entry file; unreadable non-entry file (stays clean); no coverage object (stays clean); Stage 1 mapping path and Stage 2 clean path both capped; hard proof with a dropped signal stays malicious at 1.0; a malicious verdict is not downgraded; a suspicious verdict is unchanged; the reason text, confidence and empty citations are exact; the coverage object is attached in every case.
     - _Requirements: 21.5, 10.9_
 
-  - [ ] 14.20 Property test: coverage invariant
+  - [x] 14.20 Property test: coverage invariant
     - Add `st_coverage()` to `tests/strategies.py`.
     - Implement Property 28 in `tests/test_judge_properties.py`: with `hard_proof=False`, a dropped medium or high signal or an unread entry file never gives `"clean"`; and for the same inputs the verdict with a coverage object is never less severe than without it (order clean < suspicious < malicious), so malicious and suspicious are never downgraded.
     - _Requirements: 21.5, 10.9_
     - _Property 28_
 
-  - [ ] 14.21 Handle `BoundaryError` and recompute coverage in the Stage 2 orchestration
+  - [x] 14.21 Handle `BoundaryError` and recompute coverage in the Stage 2 orchestration
     - In `court/__init__.py`, catch `BoundaryError` together with `AIAdapterTimeoutError` and `AIAdapterSchemaError`: fall back to the Stage 1 verdict with `ai_unavailable=True`, and call `compute_coverage` again without the bundle so the stored coverage has `stage1_only=True`. Pass the coverage object to the Judge in every path (hard proof, empty evidence, full debate, fallback).
     - Unit tests with `ReplayAdapter` and a patched neutraliser: `BoundaryError` falls back without a provider call; timeout and schema error also give `stage1_only=True`; a full debate keeps `stage1_only=False`; empty evidence and hard proof pass the coverage object to the Judge.
     - _Requirements: 8.3, 21.4, 22.4_
 
-  - [ ] 14.22 Property test: citations on dense files resolve to existing virtual lines
+  - [x] 14.22 Property test: citations on dense files resolve to existing virtual lines
     - Use the dense archive strategies. Implement Property 25 in `tests/test_judge_properties.py`: every `Signal.line_number` and every excerpt `start_line` and `end_line` for a dense JS/TS entry lies within `[1, len(view.lines)]`, and every citation the Judge verifies resolves to an excerpt whose lines exist (or to a `<metadata>` excerpt).
     - _Requirements: 19.6, 10.2_
     - _Property 25_
 
-  - [ ] 14.18 Checkpoint: run the whole test suite
+  - [x] 14.18 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 15. X-Ray Card renderer

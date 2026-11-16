@@ -105,7 +105,14 @@ def test_empty_archive_gives_no_clean_claim_and_notes(conn: sqlite3.Connection) 
     assert signals == []
     # Checks that could not run are reported, never silently dropped.
     assert any("Evil Twin check skipped" in n for n in runner.notes)
-    assert any("Possession check skipped" in n for n in runner.notes)
+    # A first version has nothing to compare with. That is not a skipped check.
+    assert not any("Possession" in n for n in runner.notes)
+
+
+def test_a_missing_earlier_archive_is_a_skipped_possession_check(conn: sqlite3.Connection) -> None:
+    runner = FilterRunner(SETTINGS, conn)
+    runner(archive_of({}), None, make_result(make_meta("1.0.0"), make_meta("0.9.0")))
+    assert any("Possession check skipped: the earlier version could not be downloaded" in n for n in runner.notes)
 
 
 def test_notes_are_reset_on_every_call(conn: sqlite3.Connection) -> None:

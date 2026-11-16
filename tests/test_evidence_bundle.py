@@ -85,6 +85,15 @@ def test_metadata_excerpt_is_capped() -> None:
     assert len(e.text) == LIMIT and e.text.endswith(TRUNCATION_MARKER)
 
 
+def test_located_hard_proof_also_gets_a_metadata_excerpt() -> None:
+    """Req 6.4, 10.3, 10.4: the Judge can cite a `<metadata>` excerpt that names the matched value."""
+    text = "Matches the network endpoint evil.example.invalid from the known campaign 'Test'."
+    located = sig("campaign_link", "high", MAIN, 5, text)
+    bundle = build({MAIN: numbered(20)}, [located])
+    assert [e.text for e in of_kind(bundle.excerpts, "metadata")] == [text]
+    assert len(code(bundle)) == 1
+
+
 # --- 12.2 code excerpts -------------------------------------------------------------------------------
 
 

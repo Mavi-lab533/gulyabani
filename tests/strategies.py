@@ -4,6 +4,7 @@ from hypothesis import strategies as st
 
 from gulyabani.constants import HEADER_MAX_CHARS
 from gulyabani.models import (
+    AgentResponse,
     Coverage,
     DroppedSignal,
     EvidenceBundle,
@@ -340,6 +341,75 @@ def st_hostile_vsix_bytes(draw) -> bytes:
         text = (" " if dense else "\n").join(parts)
         files[f"extension/{name}"] = text + ("y" * 1100 if dense else "")
     return make_vsix(files)
+
+
+# --- the Judge (tasks 14.4, 14.8 to 14.16, 14.20, 14.22) -------------------------------------
+
+_JUDGE_PATHS = ["extension/src/a.js", "extension/src/b.js", "extension/package.json", "<metadata>"]
+
+
+@st.composite
+def st_judge_bundle(draw) -> EvidenceBundle:
+    """A bundle of 1 to 8 excerpts with quotable text and random severity, reachability and tags."""
+    count = draw(st.integers(1, 8))
+    excerpts = []
+    for number in range(1, count + 1):
+        path = draw(st.sampled_from(_JUDGE_PATHS))
+        excerpts.append(
+            Excerpt(
+                number=number, file_path=path, start_line=1 if path != "<metadata>" else 0,
+                end_line=1 if path != "<metadata>" else 0,
+                text=f"fetch(url{number}); // excerpt number {number}",
+                reachability=None if path == "<metadata>" else draw(_reach),
+                stage1_severity=draw(st.one_of(st.none(), _severity)),
+                tagged_ai_pattern=draw(st.booleans()),
+                kind="metadata" if path == "<metadata>" else "code",
+            )
+        )
+    return EvidenceBundle(excerpts=excerpts)
+
+
+@st.composite
+def st_agent_response(draw, max_number: int = 12) -> AgentResponse:
+    """Any agent answer: verdict, confidence, reasons (quoted or not) and citations (some missing)."""
+    return AgentResponse(
+        verdict=draw(st.sampled_from(["malicious", "clean"])),
+        confidence=draw(st.floats(0.0, 1.0, allow_nan=False)),
+        reasons=draw(st.lists(st.text(max_size=60), max_size=5)),
+        citations=draw(st.lists(st.integers(-2, max_number), max_size=10)),
+    )
+
+
+@st.composite
+def st_quoting_agent(draw, bundle: EvidenceBundle) -> AgentResponse:
+    """An agent that cites some excerpts (and sometimes a missing one) and quotes the excerpts it cites."""
+    numbers = [e.number for e in bundle.excerpts]
+    cites = draw(st.lists(st.sampled_from([*numbers, 99]), max_size=6))
+    quoted = draw(st.booleans())
+    reasons = []
+    for number in cites:
+        excerpt = bundle.get(number)
+        if excerpt is not None and quoted:
+            reasons.append(f"It shows `{excerpt.text[:14].strip()}` here.")
+    return AgentResponse(draw(st.sampled_from(["malicious", "clean"])), 0.8, reasons or ["No reason."], cites)
+
+
+@st.composite
+def st_judge_settings(draw):
+    """Settings with random thresholds: suspicious below malicious."""
+    from gulyabani.config import Settings
+
+    suspicious = draw(st.floats(0.1, 4.0, allow_nan=False))
+    malicious = suspicious + draw(st.floats(0.1, 6.0, allow_nan=False))
+    return Settings(_env_file=None, suspicious_threshold=suspicious, malicious_threshold=malicious)
+
+
+@st.composite
+def st_judge_inputs(draw):
+    """(bundle, hunter, advocate, signals): agents may be missing, quoting or not."""
+    bundle = draw(st_judge_bundle())
+    agent_or_none = st.one_of(st.none(), st_quoting_agent(bundle), st_agent_response())
+    return bundle, draw(agent_or_none), draw(agent_or_none), draw(st_signal_list())
 
 
 # --- untrusted-data boundary (task 13.13) ---------------------------------------------

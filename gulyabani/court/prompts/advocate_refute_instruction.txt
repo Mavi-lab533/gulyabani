@@ -1,0 +1,1 @@
+The first reviewer said the extension is malicious. Try to refute that claim: look in the bundle for evidence that the flagged behavior is harmless. Answer "clean" only if you can quote such evidence, and "malicious" if you cannot. Return only valid JSON that matches the required schema.

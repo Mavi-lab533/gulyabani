@@ -1,0 +1,1 @@
+Analyze the extension data above and return only valid JSON that matches the required schema.

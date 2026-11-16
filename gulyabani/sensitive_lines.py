@@ -17,7 +17,7 @@ Known limits (also listed in docs/what-it-does-not-cover.md):
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
 
 from gulyabani.archive_reader import PACKAGING_FILES, entry_size, extension_of, unread_reason
@@ -136,6 +136,15 @@ def signal_is_shown(signal: Signal, bundle: EvidenceBundle, excerpt_max_chars: i
         e.file_path == METADATA_PATH and e.text == wanted and e.stage1_severity == signal.severity
         for e in bundle.excerpts
     )
+
+
+def without_bundle(coverage: Coverage) -> Coverage:
+    """The same coverage as `compute_coverage` gives without a bundle.
+
+    Used when no bundle reached an AI reviewer (Stage 2 skipped, or the AI step failed).
+    Totals and unread files stay; nothing counts as shown; `stage1_only` is True (Req 21.4).
+    """
+    return replace(coverage, sensitive_lines_shown=0, signals_dropped=[], stage1_only=True)
 
 
 def unread_files(archive: ArchiveContents, settings: Settings, reachable: set[str]) -> list[UnreadFile]:
