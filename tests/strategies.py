@@ -3,7 +3,15 @@
 from hypothesis import strategies as st
 
 from gulyabani.constants import HEADER_MAX_CHARS
-from gulyabani.models import Coverage, DroppedSignal, EvidenceBundle, Excerpt, Fingerprint, UnreadFile
+from gulyabani.models import (
+    Coverage,
+    DroppedSignal,
+    EvidenceBundle,
+    Excerpt,
+    Fingerprint,
+    Signal,
+    UnreadFile,
+)
 
 MAX_EXCERPT_CHARS = 800
 MAX_BUNDLE_CHARS = 8000
@@ -255,6 +263,34 @@ def st_archive_pair(draw):
         return make_vsix(entries)
 
     return read_archive(pack(files, False)), read_archive(pack(moved, True))
+
+
+# --- signal lists (tasks 11.5, 12.11) ---------------------------------------------
+
+SIGNAL_TYPES = [
+    "campaign_link", "malicious_list_match", "possession", "evil_twin", "publisher_change",
+    "trusted_publishing_dropped", "github_owner_mismatch", "name_collision", "low_version_number",
+    "invisible_unicode", "encoded_blob", "external_url", "raw_ip", "tunnel_service",
+    "credential_path", "child_process", "theme_with_code", "ai_injection", "ai_safe_claim",
+    "scan_error",
+]
+
+
+@st.composite
+def st_signal(draw) -> Signal:
+    located = draw(st.booleans())
+    return Signal(
+        signal_type=draw(st.sampled_from(SIGNAL_TYPES)),
+        severity=draw(_severity),
+        file_path=f"extension/{draw(_entry_name)}.js" if located else None,
+        line_number=draw(st.integers(1, 200)) if located else None,
+        evidence_text=draw(st.text(max_size=200)),
+    )
+
+
+def st_signal_list() -> st.SearchStrategy[list[Signal]]:
+    """Lists of signals of any type and severity, with or without a location."""
+    return st.lists(st_signal(), max_size=12)
 
 
 # --- campaign memory (tasks 9.2, 9.3, 9.5) ----------------------------------------

@@ -92,6 +92,17 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **Other extensions with the same code are not linked.** A copy under a different name is not on the list unless Open VSX also lists it.
 - **Not wired in yet.** The pipeline step that calls the refresh and merges the signal is built in groups 11 and later.
 
+## Group 11: Stage 1 coordinator and Stage 2 trigger limits
+- **A check that crashes leaves only a low signal.** The coordinator turns a failed check into a low `scan_error` signal that says which check failed (`could_not_be_checked`). Under Requirement 16.4, low signals alone do not start the AI court. If every check fails, no medium or high signal exists, so the AI court never runs. That scan must be shown as "could not be checked", never as clean. The Judge (group 14) has to honor this.
+- **Skipped checks are notes, not signals.** When the Evil Twin check, the popular-extensions list, or the Possession comparison cannot run (no network client, Marketplace down, no earlier version, no fingerprint), the reason is kept in `FilterRunner.notes`. The pipeline must pass these notes to the X-Ray Card. Until then, they are visible only in code.
+- **Network checks need an HTTP client.** The coordinator runs the Evil Twin check and refreshes the popular list only when it is given an HTTP client. Without one it skips them, and uses only the saved popular list (empty on first use).
+- **Low-severity signals alone never reach the AI court.** A version with only low signals (for example a theme that ships code but makes no network calls) is judged by Stage 1 only.
+- **Hard proof stops the AI court.** A campaign link or a malicious-list match skips Stage 2 on purpose, so the AI cannot argue it away.
+- **A failed version diff removes line locations.** If comparing two versions fails, the Possession warning still appears, but without lines that point at the new code. A low `scan_error` records the failure.
+- **The malicious-list check is not run by the coordinator.** The pipeline must run it and merge its signal (built in a later group).
+- **`github_owner_mismatch` severity conflicts in the spec.** Requirement 16.1 lists it as medium. Requirement 4.4 says low. The code uses low. This needs a decision by the maintainer.
+- **The coordinator takes the ingest result, not a dictionary.** The design says `extension_meta: dict`. The code passes the typed `IngestResult`, because the identity checks need both versions' publishers.
+
 ## What the numbers do not show
 
 - Results on the test set describe that set, not all of Open VSX.

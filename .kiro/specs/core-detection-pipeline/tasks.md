@@ -470,39 +470,39 @@
   - [x] 10.4 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 11. Stage 1 coordinator and Stage 2 trigger
+- [x] 11. Stage 1 coordinator and Stage 2 trigger
 
-  - [ ] 11.1 Implement `FilterRunner`
+  - [x] 11.1 Implement `FilterRunner`
     - In `filter/__init__.py`, `FilterRunner.__call__(archive, prior_archive, extension_meta)` runs identity, fingerprint and possession, static rules, AI patterns, and campaign memory in order, then returns one flat `list[Signal]`. The malicious-list check is run by the pipeline through `malicious_list.py` and merged into the same list. A sub-check that raises is caught and recorded as a low `scan_error` signal; the remaining checks still run.
     - Unit tests: all checks contribute, an injected failing check yields `scan_error` and the others still run, empty archive.
     - _Requirements: 3.3, 4.1, 5.10, 6.2, 16.1_
 
-  - [ ] 11.2 Property test: Stage 1 filter determinism
+  - [x] 11.2 Property test: Stage 1 filter determinism
     - Implement Property 6 in `tests/test_filter_properties.py`: two runs on the same `ArchiveContents`, prior, and config return signals with identical types, severities, file paths, and evidence texts.
     - _Requirements: 3.5, 5.9_
     - _Property 6_
 
-  - [ ] 11.3 Severity classification conformance test
+  - [x] 11.3 Severity classification conformance test
     - In `tests/test_severity_table.py`, build one signal of each type through the real modules and assert it matches the Requirement 16.1 table (high, medium, low) for every signal type, including theme-with-code with and without network calls and AI-injection in code versus non-code files.
     - _Requirements: 16.1_
 
-  - [ ] 11.4 Implement `should_trigger_stage2`
+  - [x] 11.4 Implement `should_trigger_stage2`
     - In `pipeline.py`, add `should_trigger_stage2(signals, no_ai)`. It is true only when at least one medium or high signal exists, no hard proof (campaign-link or malicious-list match) exists, and `no_ai` is false. Low-only signals and hard proof skip Stage 2.
     - Unit tests: every combination of low, medium, high, hard proof, and `no_ai`.
     - _Requirements: 16.2, 16.3, 16.4, 13.8, 15.3_
 
-  - [ ] 11.5 Property test: Stage 2 trigger determinism
+  - [x] 11.5 Property test: Stage 2 trigger determinism
     - Add `st_signal_list()` to `tests/strategies.py`.
     - Implement Property 18 in `tests/test_pipeline_properties.py`.
     - _Requirements: 16.5_
     - _Property 18_
 
-  - [ ] 11.7 `FilterRunner` computes added lines once and passes them on
+  - [x] 11.7 `FilterRunner` computes added lines once and passes them on
     - In `filter/__init__.py`, call `compute_added_lines(archive, prior_archive)` once and pass the result to `detect_possession`. If the diff computation raises, record a low `scan_error` signal; Possession is still emitted, with empty location lists, so its classes stay metadata signals.
     - Unit tests: Possession signal carries locations when a prior archive exists; no prior archive gives no added lines and no Possession; a patched failing diff gives `scan_error` and a Possession signal without locations; the other checks still run.
     - _Requirements: 20.2, 20.5, 5.10_
 
-  - [ ] 11.6 Checkpoint: run the whole test suite
+  - [x] 11.6 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 12. Evidence bundle builder and its tools
