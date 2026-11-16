@@ -243,21 +243,77 @@ class Verdict:
         return json.dumps(asdict(self), sort_keys=True)
 
     @classmethod
+    def from_dict(cls, raw: dict[str, Any]) -> Verdict:
+        data = dict(raw)
+        data["coverage"] = _coverage_or_none(data.get("coverage"))
+        return cls(**data)
+
+    @classmethod
     def from_json(cls, data: str) -> Verdict:
-        raw = json.loads(data)
-        raw["coverage"] = _coverage_or_none(raw.get("coverage"))
-        return cls(**raw)
+        return cls.from_dict(json.loads(data))
+
+
+@dataclass
+class Finding:
+    """One finding shown on the X-Ray Card. It always carries evidence: a place and a quote.
+
+    `file_path` is `<metadata>` (lines 0 to 0) for facts from the registry, such as the publisher.
+    """
+
+    file_path: str
+    start_line: int
+    end_line: int
+    quote: str  # verbatim text from the evidence; never empty
+    severity: Severity | None
+    phrase: str  # what it does, in everyday words
+    technical: str  # the technical name, shown after the everyday words
+    excerpt_number: int | None = None
+
+
+@dataclass
+class MaliciousListInfo:
+    """Result of the Open VSX malicious-list check, with where it came from and how old it is."""
+
+    status: Literal["listed", "not_listed", "not_checked"]
+    source: str | None = None  # address of the list file
+    fetched_at: str | None = None  # ISO time the saved copy was downloaded
+    age_seconds: int | None = None  # age of that copy when the card was made
+    stale: bool = False  # True when the copy is older than the allowed age
+    entry: str | None = None  # the matching list entry, when listed
+    note: str | None = None  # plain-language reason, when not checked
 
 
 @dataclass
 class XRayCard:
-    """Fields only. Text and JSON conversion are added in task 15.5."""
+    """The plain-language safety label of one extension version."""
 
     extension_id: str
     display_name: str
     version: str
     verdict: Verdict
     plain_summary: str
-    what_to_do: str | None  # present when the verdict is not "clean"
+    what_to_do: str | None  # present when the verdict is malicious or suspicious
     debate_summary: str | None  # present when Stage 2 ran
     ai_unavailable: bool = False  # True when Stage 2 was tried but the AI failed
+    findings: list[Finding] = field(default_factory=list)  # cited evidence only
+    unproven_claims: list[str] = field(default_factory=list)  # claims dropped for lack of evidence
+    skipped_checks: list[str] = field(default_factory=list)  # checks that did not run, and why
+    malicious_list: MaliciousListInfo | None = None  # None: the check was not run
+    notes: list[str] = field(default_factory=list)
+
+    def to_json(self) -> str:
+        return json.dumps(asdict(self), sort_keys=True)
+
+    @classmethod
+    def from_json(cls, data: str) -> XRayCard:
+        raw = json.loads(data)
+        raw["verdict"] = Verdict.from_dict(raw["verdict"])
+        raw["findings"] = [Finding(**f) for f in raw.get("findings", [])]
+        listed = raw.get("malicious_list")
+        raw["malicious_list"] = MaliciousListInfo(**listed) if listed else None
+        return cls(**raw)
+
+    def to_text(self) -> str:
+        from gulyabani.xray_card import card_to_text
+
+        return card_to_text(self)

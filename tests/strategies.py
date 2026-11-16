@@ -9,9 +9,13 @@ from gulyabani.models import (
     DroppedSignal,
     EvidenceBundle,
     Excerpt,
+    Finding,
     Fingerprint,
+    MaliciousListInfo,
     Signal,
     UnreadFile,
+    Verdict,
+    XRayCard,
 )
 
 MAX_EXCERPT_CHARS = 800
@@ -410,6 +414,74 @@ def st_judge_inputs(draw):
     bundle = draw(st_judge_bundle())
     agent_or_none = st.one_of(st.none(), st_quoting_agent(bundle), st_agent_response())
     return bundle, draw(agent_or_none), draw(agent_or_none), draw(st_signal_list())
+
+
+# --- the X-Ray Card (tasks 15.4, 15.7, 15.11) -----------------------------------------------
+
+_card_text = st.text(min_size=1, max_size=80)
+
+
+@st.composite
+def st_verdict(draw, kinds=("clean", "suspicious", "malicious", "unscanned")) -> Verdict:
+    return Verdict(
+        verdict=draw(st.sampled_from(list(kinds))),
+        confidence=draw(st.floats(0.0, 1.0, allow_nan=False)),
+        reasons=draw(st.lists(_card_text, max_size=5)),
+        citations=draw(st.lists(st.integers(1, 12), max_size=5)),
+        stage=draw(st.sampled_from(["stage1", "stage2"])),
+        stage1_signals_note=draw(st.one_of(st.just(""), _card_text)),
+        coverage=draw(st.one_of(st.none(), st_coverage())),
+    )
+
+
+@st.composite
+def st_finding(draw) -> Finding:
+    metadata = draw(st.booleans())
+    start = 0 if metadata else draw(_line)
+    return Finding(
+        file_path="<metadata>" if metadata else draw(_path),
+        start_line=start,
+        end_line=start if metadata else start + draw(st.integers(0, 20)),
+        quote=draw(_card_text),
+        severity=draw(st.one_of(st.none(), _severity)),
+        phrase=draw(_card_text),
+        technical=draw(_card_text),
+        excerpt_number=draw(st.one_of(st.none(), st.integers(1, 12))),
+    )
+
+
+@st.composite
+def st_malicious_list_info(draw) -> MaliciousListInfo:
+    status = draw(st.sampled_from(["listed", "not_listed", "not_checked"]))
+    return MaliciousListInfo(
+        status=status,
+        source=draw(st.one_of(st.none(), _card_text)),
+        fetched_at=draw(st.one_of(st.none(), _card_text)),
+        age_seconds=draw(st.one_of(st.none(), st.integers(0, 10**7))),
+        stale=draw(st.booleans()),
+        entry=draw(st.one_of(st.none(), _card_text)) if status == "listed" else None,
+        note=draw(st.one_of(st.none(), _card_text)),
+    )
+
+
+@st.composite
+def st_xray_card(draw) -> XRayCard:
+    """Cards with every optional part present or absent, including coverage objects."""
+    return XRayCard(
+        extension_id=draw(_card_text),
+        display_name=draw(_card_text),
+        version=draw(_card_text),
+        verdict=draw(st_verdict()),
+        plain_summary=draw(_card_text),
+        what_to_do=draw(st.one_of(st.none(), _card_text)),
+        debate_summary=draw(st.one_of(st.none(), _card_text)),
+        ai_unavailable=draw(st.booleans()),
+        findings=draw(st.lists(st_finding(), max_size=4)),
+        unproven_claims=draw(st.lists(_card_text, max_size=3)),
+        skipped_checks=draw(st.lists(_card_text, max_size=3)),
+        malicious_list=draw(st.one_of(st.none(), st_malicious_list_info())),
+        notes=draw(st.lists(_card_text, max_size=3)),
+    )
 
 
 # --- untrusted-data boundary (task 13.13) ---------------------------------------------

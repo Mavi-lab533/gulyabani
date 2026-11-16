@@ -19,7 +19,7 @@ from typing import Any, Literal
 
 from gulyabani.config import Settings
 from gulyabani.ingester import IngestError, SafeHttp
-from gulyabani.models import Signal
+from gulyabani.models import MaliciousListInfo, Signal
 
 log = logging.getLogger(__name__)
 
@@ -163,3 +163,35 @@ def check_extension(extension_id: str, version: str, conn: sqlite3.Connection) -
         extra={"list_entry": entry, "source": MALICIOUS_LIST_URL},
     )
     return MaliciousListCheck("listed", [signal])
+
+
+def malicious_list_info(
+    extension_id: str,
+    version: str,
+    conn: sqlite3.Connection,
+    settings: Settings,
+    now: datetime | None = None,
+) -> MaliciousListInfo:
+    """The malicious-list result in the form the X-Ray Card shows: status, source and age of the copy.
+
+    Reads the cache only (no network). With no cached copy the status is "not_checked" and the note
+    says so; it is never "not_listed". `stale` is True when the copy is older than
+    `malicious_list_max_age_s`, which happens when a refresh failed and the old copy was used.
+    The pipeline calls `refresh_if_stale` first, then this function (group 16).
+    """
+    moment = now or _now()
+    check = check_extension(extension_id, version, conn)
+    cached = load_cached(conn)
+    if cached is None:
+        return MaliciousListInfo("not_checked", MALICIOUS_LIST_URL, None, None, False, None, check.note)
+    age = max(0, int((moment - cached[1]).total_seconds()))
+    entry = check.signals[0].extra.get("list_entry") if check.signals else None
+    return MaliciousListInfo(
+        status=check.status,
+        source=MALICIOUS_LIST_URL,
+        fetched_at=cached[1].isoformat(),
+        age_seconds=age,
+        stale=age >= settings.malicious_list_max_age_s,
+        entry=entry,
+        note=check.note,
+    )

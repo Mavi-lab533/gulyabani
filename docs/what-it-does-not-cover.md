@@ -157,6 +157,21 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **The Devil's Advocate role depends only on the Hunter's verdict.** Whether the Hunter's claim was proven does not change the instruction.
 - **Verdict "stage".** Stage 1 fallbacks inside a Stage 2 run are labelled `stage1`.
 
+## Group 15: X-Ray Card limits
+- **"Could not be checked" has no label of its own.** The card prints "Could not be checked (unscanned)" for the `unscanned` verdict. The JSON still says `unscanned`.
+- **A card shows only evidence-backed findings.** A finding needs a place and a quote. A signal with an empty quote, an excerpt with no code line, or a citation of an excerpt that does not exist is left out, and a note says how many. The Judge's free-text reasons are not printed as findings, because they carry no place; only the notes the Judge adds on purpose (coverage cap, AI-injection cap) appear as notes.
+- **A code quote is one line, and may be cut.** The quote of a cited excerpt is its first code line, at most 160 characters, with `…` at the end when cut. A cut or multi-line quote is no longer exactly verbatim. Line breaks inside a quote are shown as spaces. The first line is not always the line that matched; the place (file and line range) is.
+- **The place of an excerpt finding is the excerpt's line range**, not the single matching line. A finding from a located signal shows the exact line.
+- **Everyday wording covers only the known signal types.** An unknown type is shown as "was flagged as <type>". A cited excerpt that no signal explains is described as "has code that was flagged for review".
+- **At most 10 findings are printed.** The text says how many more exist; the JSON keeps all of them.
+- **The summary names at most two kinds of behavior.** More are in the findings list.
+- **The debate summary shows only quoted arguments.** A Hunter or Devil's Advocate reason counts only if it quotes an excerpt that agent cited. Without a bundle, every argument is shown as "unproven". The summary uses the first backed reason; the others are not shown.
+- **Checks that did not run are listed, and block "clean".** The caller passes them as `skipped_checks`. A clean verdict with any skipped check, or with no malicious-list result, is printed as "could not be checked". Unread files that are not entry files do not block "clean" (the Judge's rule); they are listed in "Files not read".
+- **A missing malicious-list result is "could not be checked".** `render_card` treats `malicious_list=None` as "the check was not run", so every card needs the pipeline to run the malicious-list check and pass its result. The pipeline (group 16) does not do this yet. Until it does, every card built without it is "could not be checked".
+- **`malicious_list_info` reads the saved copy only.** Its age is the age of the saved copy at card time. A refresh that failed shows as an old copy, marked "out of date" when it is older than `MALICIOUS_LIST_MAX_AGE_S`. The card does not say why the refresh failed.
+- **An `unscanned` card prints coverage lines when the verdict has a coverage object.** The spec says an unscanned card has none, which is true for archives that could not be read. A verdict that the Judge made `unscanned` ("could not be checked") keeps its coverage object, so the card shows how much was covered.
+- **The plain text is English only**, and the "AI unavailable — Stage 1 only" notice uses an em dash that some terminals may not show.
+
 ## What the numbers do not show
 
 - Results on the test set describe that set, not all of Open VSX.

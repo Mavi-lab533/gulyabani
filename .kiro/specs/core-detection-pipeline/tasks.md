@@ -826,66 +826,66 @@
   - [x] 14.18 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 15. X-Ray Card renderer
+- [x] 15. X-Ray Card renderer
 
-  - [ ] 15.1 Render the card core: identity, label, summary, and reasons
+  - [x] 15.1 Render the card core: identity, label, summary, and reasons
     - In `xray_card.py`, `render_card(...)` fills display name, identifier, analyzed version, verdict label in plain English, a one-to-three sentence summary, and the reasons with cited line references. The summary describes flagged behavior in everyday words first (for example "sends data to an external server") and names the technical detail afterwards. Use a signal-type to plain-language phrase table.
     - Unit tests: each verdict label, summary length of 1 to 3 sentences, everyday phrase appears before the technical term, line references listed.
     - _Requirements: 12.1, 12.2_
 
-  - [ ] 15.2 Render "unscanned" cards
+  - [x] 15.2 Render "unscanned" cards
     - For `unscanned`, the summary states why: too large, could not be read, or no readable source files, and says to treat the extension as untrusted until a human reviews it. Never produce clean, suspicious, or malicious for these cases.
     - Unit tests for the three reasons.
     - _Requirements: 1.9, 2.6, 12.1_
 
-  - [ ] 15.3 Add the "What to do" section
+  - [x] 15.3 Add the "What to do" section
     - Present for malicious and suspicious verdicts with a plain recommendation ("Do not install this extension" or "Proceed with caution and review the flagged lines"). It is `None` for clean and unscanned cards.
     - Unit tests per verdict.
     - _Requirements: 12.3_
 
-  - [ ] 15.4 Property test: What-To-Do present for non-clean verdicts
+  - [x] 15.4 Property test: What-To-Do present for non-clean verdicts
     - Implement Property 17 in `tests/test_xray_card_properties.py`: for malicious or suspicious verdicts, `what_to_do` is not `None` and not empty.
     - _Requirements: 12.3_
     - _Property 17_
 
-  - [ ] 15.5 Add the debate summary, AI-unavailable notice, and Stage 1 note
+  - [x] 15.5 Add the debate summary, AI-unavailable notice, and Stage 1 note
     - When Stage 2 ran, add a debate summary with the Hunter's main argument and the Devil's Advocate's main counter-argument, each attributed by role name. When `ai_unavailable` is true, add the notice "AI unavailable â€” Stage 1 only". When `stage1_signals_note` is set, include it. With `--no-ai` the debate summary is omitted.
     - Unit tests: debate present, debate absent for Stage 1, notice present, Stage 1 note present.
     - _Requirements: 12.4, 8.3, 10.5, 13.8_
 
-  - [ ] 15.6 Implement card JSON serialization
+  - [x] 15.6 Implement card JSON serialization
     - Add `XRayCard.to_json()` and `from_json()` covering the nested `Verdict`, and the structured JSON output for programmatic use.
     - Unit tests: round-trip on hand-built cards for each verdict.
     - _Requirements: 12.5, 12.6_
 
-  - [ ] 15.7 Property test: X-Ray Card JSON round-trip
+  - [x] 15.7 Property test: X-Ray Card JSON round-trip
     - Add a card strategy to `tests/strategies.py`.
     - Implement Property 16: `from_json(to_json(card))` equals the original.
     - _Requirements: 12.6_
     - _Property 16_
 
-  - [ ] 15.8 Implement plain-text rendering
+  - [x] 15.8 Implement plain-text rendering
     - `XRayCard.to_text()` prints each top-level field on its own labeled line (name, id, version, verdict, summary, reasons, what to do, debate summary where present).
     - Unit tests: every labeled line present, one field per line, debate section omitted when absent.
     - _Requirements: 12.5, 13.2_
 
-  - [ ] 15.10 Print the evidence-coverage and unread-files lines
+  - [x] 15.10 Print the evidence-coverage and unread-files lines
     - In `xray_card.py`, read `verdict.coverage`. Print `Evidence coverage: X of Y sensitive lines shown` (X = `sensitive_lines_shown`, Y = `sensitive_lines_total`); when `coverage.stage1_only` is true (`--no-ai`, Stage 2 not executed, or AI unavailable fallback) print `Evidence coverage: not applicable (Stage 1 only)` and do not print Y in the text. Print `Files not read:` with every unread file sorted by path, names shortened to 60 characters, each with a plain reason (`binary file`, `too large to read`, `could not be decoded`) joined with `; `, or `none`. A card for an `unscanned` verdict has no coverage object and prints neither line.
     - Unit tests: zero coverage (`0 of 0`); partial coverage (`3 of 12`); full coverage; `0 of 5` with a bundle built; `stage1_only` prints the not-applicable text for a `--no-ai` card; unread files with each reason, sorted, with a long name shortened; no unread files prints `none`; `unscanned` card has neither line.
     - _Requirements: 21.6_
 
-  - [ ] 15.11 Keep the coverage object in the card JSON
+  - [x] 15.11 Keep the coverage object in the card JSON
     - Make sure `to_json`/`from_json` carry `verdict.coverage` in full, including `sensitive_lines_total` and `stage1_only`, so a `stage1_only` card still holds Y in its JSON. Extend the card strategy in `tests/strategies.py` with coverage objects and re-run Property 16.
     - Unit tests: a `--no-ai` card text omits Y while its JSON contains `sensitive_lines_total`; round-trip of a card with and without coverage.
     - _Requirements: 21.6, 12.6_
     - _Property 16_
 
-  - [ ] 15.12 Explain the coverage cap in plain words
+  - [x] 15.12 Explain the coverage cap in plain words
     - When the verdict's reason is `Some evidence was not shown to reviewers.`, the summary says in everyday words that some parts of the extension could not be shown to the reviewers, so it cannot be called clean. The card has the "What to do" text as for any suspicious verdict.
     - Unit tests: the summary text and `what_to_do` for a capped verdict; the reason line is listed; a normal suspicious card is unchanged.
     - _Requirements: 21.5, 12.2, 12.3_
 
-  - [ ] 15.9 Checkpoint: run the whole test suite
+  - [x] 15.9 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 16. Pipeline orchestrator, persistence, and cache
