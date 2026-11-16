@@ -933,39 +933,39 @@
   - [x] 16.7 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 17. Typer CLI
+- [x] 17. Typer CLI
 
-  - [ ] 17.1 Validate the extension ID and print usage on bad input
+  - [x] 17.1 Validate the extension ID and print usage on bad input
     - In `cli.py`, add the `scan` command with the regex `^[A-Za-z0-9_-]{1,128}\.[A-Za-z0-9_-]{1,128}$`. A missing or malformed ID prints a usage message to stderr and exits 1.
     - Unit tests with `CliRunner`: valid ID, missing ID, no dot, too long segment, illegal characters.
     - _Requirements: 13.1, 13.6_
 
-  - [ ] 17.2 Wire `scan` to the pipeline with text output
+  - [x] 17.2 Wire `scan` to the pipeline with text output
     - Call `run_scan` and print `card.to_text()` to stdout; exit 0 on success.
     - Unit tests with a stub pipeline: stdout has the labeled lines, exit code 0.
     - _Requirements: 13.2_
 
-  - [ ] 17.3 Add `--output json`
+  - [x] 17.3 Add `--output json`
     - With `--output json`, print the card as a JSON object. Reject values other than `text` and `json` with a usage error and exit 1.
     - Unit tests: JSON parses and equals the card, bad value rejected.
     - _Requirements: 13.4_
 
-  - [ ] 17.4 Add `--version`
+  - [x] 17.4 Add `--version`
     - Validate the semver string, pass it to the pipeline, and print a plain error to stderr with exit 1 for an invalid string or a version that does not exist.
     - Unit tests: valid version passed through, invalid string, unknown version.
     - _Requirements: 13.5, 13.7_
 
-  - [ ] 17.5 Add `--no-ai`
+  - [x] 17.5 Add `--no-ai`
     - Pass `no_ai=True` to the pipeline; the card omits the debate summary and no LLM variables are required.
     - Unit tests: flag passed through, run succeeds with an empty environment.
     - _Requirements: 13.8, 15.3_
 
-  - [ ] 17.6 Handle errors with plain messages and exit 1
+  - [x] 17.6 Handle errors with plain messages and exit 1
     - Catch `PipelineError` and print its message to stderr with exit code 1. Never show a stack trace and never print secret values.
     - Unit tests: each error kind produces a readable stderr line and exit 1; a fake API key in the environment never appears in any output.
     - _Requirements: 13.3, 14.6, 14.7, 15.5, 15.6_
 
-  - [ ] 17.7 Checkpoint: run the whole test suite
+  - [x] 17.7 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 18. FastAPI endpoint

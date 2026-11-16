@@ -67,7 +67,7 @@ if TYPE_CHECKING:
 # Req 16.2, 16.3: these signals are hard proof. The AI may not overturn them.
 HARD_PROOF_SIGNAL_TYPES = frozenset({"campaign_link", "malicious_list_match"})
 STAGE2_SEVERITIES = frozenset({"medium", "high"})
-EXTENSION_ID = re.compile(r"^([A-Za-z0-9_-]{1,128})\.([A-Za-z0-9_-]{1,128})$")
+EXTENSION_ID = re.compile(r"^([A-Za-z0-9_-]{1,128})\.([A-Za-z0-9_-]{1,128})\Z")  # \Z: `$` would allow a trailing newline
 MEGABYTE = 1024 * 1024
 
 __all__ = [

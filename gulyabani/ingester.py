@@ -271,7 +271,7 @@ def _read_limited(response: httpx.Response, url: str, max_bytes: int | None) -> 
 
 # --- Extension metadata (task 2.4) ----------------------------------------
 
-_ID_PART = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-]*$")
+_ID_PART = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-]*\Z")  # \Z: `$` would allow a trailing newline
 
 
 @dataclass

@@ -190,6 +190,17 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **The pipeline does not lock the database.** Two scans at the same time rely on SQLite's own locking and may fail with a database error.
 - **No progress output.** A scan with Stage 2 can take a while and prints nothing until it is done.
 
+## Group 17: command line limits
+- **Exit code 0 does not mean "safe".** The command exits 0 whenever the scan finished, including for `malicious`, `suspicious` and `could not be checked`. Read the verdict line, or the JSON, to decide. Exit code 1 means the scan itself failed.
+- **Secret masking is by value, and short values are not masked.** Everything printed is scrubbed of the LLM key and of every environment variable whose name contains KEY, TOKEN, SECRET or PASSWORD, but only values of 8 or more characters (a shorter value would also hide ordinary text). A secret that is stored under another variable name is not known to the scrubber.
+- **An unexpected error shows only its type.** A bug prints "The scan failed unexpectedly (TypeName)" and nothing else, so the cause has to be found by rerunning in a debugger. This is deliberate: a message from inside the program could carry a value.
+- **A bad setting shows its name and the rule, not its value.**
+- **Wrong options exit with code 2.** An unknown option (such as `--bogus`) is reported by Typer itself, not by the plain-language handler. Problems with the extension ID, `--output` and `--version` exit with 1.
+- **The extension ID you typed is printed back in the error message.** Control characters in it are not filtered.
+- **The command changes the encoding of its own output to UTF-8** (with replacement characters for anything unprintable), so the card prints on narrow consoles. A terminal that cannot show the characters will still show boxes or question marks.
+- **The scan prints nothing until it finishes.** There is no progress line.
+- **A trailing newline in an extension ID was accepted by an earlier check** (`$` matches before a final newline). The ID rules now use `\Z`, in both the pipeline and the ingester, and a test covers it.
+
 ## What the numbers do not show
 
 - Results on the test set describe that set, not all of Open VSX.

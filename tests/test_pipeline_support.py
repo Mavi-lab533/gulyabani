@@ -191,3 +191,8 @@ def test_a_bad_extension_id_is_refused_in_plain_words(bad: str) -> None:
 
 def test_a_good_extension_id_is_split() -> None:
     assert split_extension_id("redhat.vscode-yaml") == ("redhat", "vscode-yaml")
+
+
+def test_a_trailing_newline_is_not_part_of_a_valid_id() -> None:
+    with pytest.raises(InvalidExtensionId):
+        split_extension_id("a.b\n")
