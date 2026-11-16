@@ -60,6 +60,10 @@ class BlockedAddressError(IngestError):
     """A URL points at a private, loopback or link-local address."""
 
 
+class ChecksumMismatchError(IngestError):
+    """The downloaded archive does not match its published SHA-256 (Req 1.10)."""
+
+
 # --- SSRF address check (task 2.1) ----------------------------------------
 
 BLOCKED_NETWORKS = [
@@ -483,7 +487,7 @@ def verify_archive(raw_bytes: bytes, expected_sha256: str) -> None:
     """Raise IngestError if the archive's SHA-256 does not match the expected digest."""
     actual = hashlib.sha256(raw_bytes).hexdigest()
     if not hmac.compare_digest(actual, expected_sha256.lower()):
-        raise IngestError(
+        raise ChecksumMismatchError(
             f"Archive hash mismatch: expected {expected_sha256}, got {actual}. "
             "The download may be corrupted or tampered with; stopping."
         )

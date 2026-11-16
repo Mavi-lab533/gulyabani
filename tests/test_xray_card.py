@@ -167,6 +167,23 @@ def test_build_findings_for_an_unscanned_verdict_is_empty() -> None:
     assert build_findings(verdict("unscanned"), None, [RAW_IP]) == ([], 0)
 
 
+def test_a_cut_quote_always_ends_with_an_ellipsis() -> None:
+    long_line = "x" * 300
+    multi = sig("raw_ip", MEDIUM, A_JS, 4, "first line\nsecond line")
+    short = sig("raw_ip", MEDIUM, A_JS, 5, "whole line")
+    exact = sig("raw_ip", MEDIUM, A_JS, 6, "y" * 160)
+    c = card(verdict("suspicious"), signals=[sig("raw_ip", MEDIUM, A_JS, 3, long_line), multi, short, exact])
+    quotes = {f.start_line: f.quote for f in c.findings}
+    assert quotes[3] == "x" * 159 + "\u2026" and len(quotes[3]) == 160
+    assert quotes[4] == "first line\u2026" and quotes[5] == "whole line" and quotes[6] == "y" * 160
+
+
+def test_a_cut_excerpt_quote_is_marked_too() -> None:
+    bundle = bundle_of(ex(1, path=A_JS, text="z" * 400 + "\nsecond", severity=MEDIUM))
+    quote = card(verdict("suspicious", citations=[1]), bundle=bundle).findings[0].quote
+    assert quote.endswith("\u2026") and len(quote) == 160
+
+
 # --- 15.2 unscanned ---------------------------------------------------------------------------------------------------
 
 

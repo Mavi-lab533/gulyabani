@@ -109,8 +109,18 @@ def one_line(text: str) -> str:
 
 
 def _clip_quote(text: str) -> str:
-    text = one_line(text).strip()
-    return text if len(text) <= MAX_QUOTE_CHARS else text[: MAX_QUOTE_CHARS - 1] + "\u2026"
+    """One line of evidence. Anything left out is marked with `…`, so a cut quote never looks complete.
+
+    A multi-line text keeps its first line and ends with `…`. A line longer than MAX_QUOTE_CHARS is cut and
+    ends with `…`.
+    """
+    lines = text.strip().splitlines()
+    if not lines:
+        return ""
+    first, more = lines[0].strip(), len(lines) > 1
+    if len(first) > MAX_QUOTE_CHARS:
+        return first[: MAX_QUOTE_CHARS - 1] + "\u2026"
+    return first + "\u2026" if more else first
 
 
 def _is_failure(signal: Signal) -> bool:

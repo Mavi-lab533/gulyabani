@@ -888,49 +888,49 @@
   - [x] 15.9 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 16. Pipeline orchestrator, persistence, and cache
+- [x] 16. Pipeline orchestrator, persistence, and cache
 
-  - [ ] 16.1 Persist and load pipeline outputs
+  - [x] 16.1 Persist and load pipeline outputs
     - In `pipeline.py` (or a small `db` helper), add functions to save and load signals, evidence bundle, verdict (with `ruleset_version` and thresholds), and X-Ray Card keyed by `namespace.name@semver`. Saving again overwrites the earlier row. Define `RULESET_VERSION`.
     - Unit tests with a temp database: save, load, overwrite.
     - _Requirements: 14.1_
 
-  - [ ] 16.2 Implement the cache decision
+  - [x] 16.2 Implement the cache decision
     - A cached verdict and card are reused only when the archive SHA-256, `ruleset_version`, and both thresholds are unchanged. The malicious-list and campaign-memory checks always run against current state. If either now produces a hard-proof signal that the cached verdict lacked, discard the cache and re-run the Judge with it.
     - Unit tests: all unchanged (reuse), changed SHA, changed ruleset, changed threshold, new hard proof overrides the cache.
     - _Requirements: 14.2, 14.3_
 
-  - [ ] 16.3 Orchestrate the Stage 1 flow (including `--no-ai`)
+  - [x] 16.3 Orchestrate the Stage 1 flow (including `--no-ai`)
     - `run_scan(extension_id, version, no_ai, settings)`: open the database and migrate, refresh the malicious list, ingest, read archives, route unscanned cases straight to an `unscanned` verdict, run `FilterRunner`, add malicious-list signals, decide the Stage 2 trigger, call the Judge with the Stage 1 mapping, render the card, persist. With `no_ai` no adapter object is created and no LLM variables are read.
     - Unit tests with fakes for ingest: benign archive gives clean, medium signal gives suspicious, hard proof gives malicious, oversized and malformed archives give unscanned, `--no-ai` never touches the adapter.
     - _Requirements: 1.9, 2.6, 15.1, 15.3, 16.3, 16.4_
 
-  - [ ] 16.4 Integrate Stage 2 into the orchestrator
+  - [x] 16.4 Integrate Stage 2 into the orchestrator
     - When the trigger is true: validate the LLM variables, build the bundle, call `run_court`, then render the card with the debate summary. On AI failure fall back to the Stage 1 verdict with `ai_unavailable=True` and do not exit non-zero.
     - Unit tests with `ReplayAdapter`: debate path, AI failure path, hard proof skips Stage 2.
     - _Requirements: 8.3, 8.5, 9.4, 16.2_
 
-  - [ ] 16.5 Validate required LLM variables at Stage 2 entry
+  - [x] 16.5 Validate required LLM variables at Stage 2 entry
     - Before any adapter is created for Stage 2, check `llm_provider`, `llm_api_key`, and `llm_model`. If one is missing, raise `ConfigError` naming the variable (never printing a secret value).
     - Unit tests: each variable missing, all present, `--no-ai` skips the check.
     - _Requirements: 15.2, 15.5, 15.6_
 
-  - [ ] 16.6 Map pipeline failures to plain-language errors
+  - [x] 16.6 Map pipeline failures to plain-language errors
     - Define one `PipelineError` family so the CLI and API can print a readable message: network or HTTP error, extension not found, SHA-256 mismatch, database error, migration failure, missing environment variable, invalid or missing version. No stack traces in messages.
     - Unit tests: message text for each case, no traceback text.
     - _Requirements: 1.4, 1.5, 1.10, 14.6, 14.7, 15.5, 13.3_
 
-  - [ ] 16.8 Compute coverage on every path and pass the prior archive to the bundle builder
+  - [x] 16.8 Compute coverage on every path and pass the prior archive to the bundle builder
     - In `pipeline.py`, call `compute_coverage` after Stage 1 on every path (including `--no-ai` and the hard-proof path), pass the prior archive to `build_bundle`, and pass the coverage object to `judge`. The Stage 2 path recomputes coverage with the bundle. The `unscanned` verdict carries no coverage.
     - Unit tests with fakes: `--no-ai` card has `stage1_only=True` and the Y value in its JSON; a Stage 2 run has `stage1_only=False` and `sensitive_lines_shown` from the bundle; hard proof still returns malicious at 1.0 with a coverage object attached; an unreadable entry file makes a would-be clean verdict suspicious on the Stage 1 path.
     - _Requirements: 21.4, 21.5, 20.4_
 
-  - [ ] 16.9 Persist coverage and raise the ruleset version
+  - [x] 16.9 Persist coverage and raise the ruleset version
     - Save and load `Verdict.coverage` through `verdicts.coverage_json` (migration 002); `NULL` loads as `None`. Set `RULESET_VERSION = "2"` so cached cards from the old rules are not reused (Req 14.3). The stored bundle JSON and card JSON already hold the new fields.
     - Unit tests with a temp database: save and load a verdict with and without coverage; a cached row with ruleset version `"1"` is not reused; the cache tests from task 16.2 still pass.
     - _Requirements: 21.5, 14.1, 14.3_
 
-  - [ ] 16.7 Checkpoint: run the whole test suite
+  - [x] 16.7 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 17. Typer CLI

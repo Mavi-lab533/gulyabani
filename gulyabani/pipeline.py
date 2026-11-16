@@ -1,17 +1,79 @@
-"""Pipeline orchestration. For now: the Stage 2 trigger rule (Req 16.2 to 16.5).
+"""The pipeline: one scan from an extension ID to an X-Ray Card (Requirements 13 to 17, 21).
 
-Later tasks add the rest of the orchestrator here.
+`run_scan` opens the database, refreshes the malicious list, fetches the extension, reads the
+archives, runs Stage 1, decides whether Stage 2 runs, calls the Judge, renders the card and saves
+everything. The rules it keeps:
+
+- The malicious-list check is run here (not in the Stage 1 coordinator), and its result, with its
+  source and the age of the saved copy, goes to the card.
+- Every check that did not run is carried forward as a skipped check. A skipped or failed check
+  can never end in "clean": the answer is "could not be checked".
+- With `--no-ai` no adapter is created and no LLM setting is read.
+- A hard-proof match is confirmed by the Judge without the AI.
+- An AI failure falls back to Stage 1; it does not stop the scan.
+
+Imports of the court and the card are inside functions on purpose: the Judge imports this module
+for the hard-proof rule, so importing the Judge here at the top would create a cycle.
+
+Known limits (also listed in docs/what-it-does-not-cover.md):
+- The archives are always downloaded; the cache saves analysis and AI calls, not the download.
+- A version whose archive cannot be read gets only the malicious-list check, not the campaign check.
+- Hunter and Devil's Advocate answers are not stored, so a reused card keeps its stored debate text.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import re
+import sqlite3
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
-from gulyabani.models import Signal
+from gulyabani import ingester
+from gulyabani.ai_adapter import AIAdapterConfigError
+from gulyabani.archive_reader import ArchiveReadError, read_archive, unscanned_reason
+from gulyabani.config import Settings
+from gulyabani.constants import RULESET_VERSION
+from gulyabani.db import DatabaseError, MigrationError, open_db, run_migrations
+from gulyabani.filter import FilterRunner
+from gulyabani.filter.campaign_memory import find_campaign_links
+from gulyabani.ingester import (
+    BlockedAddressError,
+    ChecksumMismatchError,
+    ExtensionNotFoundError,
+    IngestError,
+    IngestResult,
+    InvalidVersionError,
+    SafeHttp,
+    VersionNotFoundError,
+)
+from gulyabani.malicious_list import check_extension, malicious_list_info, refresh_if_stale
+from gulyabani.models import (
+    ArchiveContents,
+    EvidenceBundle,
+    GulyabaniError,
+    MaliciousListInfo,
+    Signal,
+    Verdict,
+    XRayCard,
+)
+from gulyabani.sensitive_lines import compute_coverage
+from gulyabani import store
+
+if TYPE_CHECKING:
+    from gulyabani.court.agent_schema import ModelAdapter
 
 # Req 16.2, 16.3: these signals are hard proof. The AI may not overturn them.
 HARD_PROOF_SIGNAL_TYPES = frozenset({"campaign_link", "malicious_list_match"})
 STAGE2_SEVERITIES = frozenset({"medium", "high"})
+EXTENSION_ID = re.compile(r"^([A-Za-z0-9_-]{1,128})\.([A-Za-z0-9_-]{1,128})$")
+MEGABYTE = 1024 * 1024
+
+__all__ = [
+    "RULESET_VERSION", "CacheDecision", "PipelineDeps", "PipelineError", "decide_cache", "has_hard_proof",
+    "map_exception", "run_scan", "should_trigger_stage2", "validate_llm_settings",
+]
 
 
 def has_hard_proof(signals: Iterable[Signal]) -> bool:
@@ -33,3 +95,369 @@ def should_trigger_stage2(signals: Iterable[Signal], no_ai: bool) -> bool:
     if has_hard_proof(items):
         return False
     return any(s.severity in STAGE2_SEVERITIES for s in items)
+
+
+# --- errors in plain language (task 16.6) ---------------------------------------------------------------------
+
+
+class PipelineError(GulyabaniError):
+    """A scan could not finish. The message is plain English and holds no stack trace."""
+
+
+class InvalidExtensionId(PipelineError):
+    """The extension ID is not `<namespace>.<name>`."""
+
+
+class NetworkProblem(PipelineError):
+    """Open VSX could not be reached, or answered with an error."""
+
+
+class ExtensionNotFound(PipelineError):
+    """Open VSX has no such extension."""
+
+
+class VersionProblem(PipelineError):
+    """The requested version is not valid semver or is not published."""
+
+
+class ChecksumMismatch(PipelineError):
+    """The downloaded archive does not match its published hash."""
+
+
+class DatabaseFailure(PipelineError):
+    """The database could not be opened or written."""
+
+
+class MigrationFailure(PipelineError):
+    """A database migration failed."""
+
+
+class ConfigError(PipelineError):
+    """A required setting is missing. The message names the variable, never its value."""
+
+
+def map_exception(exc: Exception) -> PipelineError:
+    """Turn a low-level error into a PipelineError with a message a person can act on."""
+    if isinstance(exc, PipelineError):
+        return exc
+    text = str(exc).strip()
+    if isinstance(exc, ExtensionNotFoundError):
+        return ExtensionNotFound(f"{text} Check the spelling of the extension ID (namespace.name).")
+    if isinstance(exc, (VersionNotFoundError, InvalidVersionError)):
+        return VersionProblem(f"{text} Use --version with a published version such as 1.2.3.")
+    if isinstance(exc, ChecksumMismatchError):
+        return ChecksumMismatch(f"{text} Nothing was analyzed. Try again later.")
+    if isinstance(exc, (BlockedAddressError, IngestError)):
+        return NetworkProblem(f"Could not get the extension from Open VSX: {text} Check your internet connection and try again.")
+    if isinstance(exc, DatabaseError):
+        return DatabaseFailure(text)
+    if isinstance(exc, MigrationError):
+        return MigrationFailure(f"{text} The scan was not run.")
+    if isinstance(exc, sqlite3.Error):
+        return DatabaseFailure(f"The database failed: {text}. Check that you can write to DATABASE_PATH.")
+    if isinstance(exc, AIAdapterConfigError):
+        return ConfigError(text)
+    return PipelineError(text or "The scan failed.")
+
+
+def validate_llm_settings(settings: Settings) -> None:
+    """Check the three LLM variables before Stage 2 starts (Req 15.2, 15.5).
+
+    Raises ConfigError naming every missing variable. A value is never printed.
+    """
+    missing = [
+        name
+        for name, value in (
+            ("LLM_PROVIDER", settings.llm_provider.strip()),
+            ("LLM_API_KEY", settings.llm_api_key.get_secret_value().strip()),
+            ("LLM_MODEL", settings.llm_model.strip()),
+        )
+        if not value
+    ]
+    if missing:
+        names = ", ".join(missing)
+        verb = "is" if len(missing) == 1 else "are"
+        raise ConfigError(f"{names} {verb} not set. Set {'it' if len(missing) == 1 else 'them'} to use the AI review, or run with --no-ai.")
+
+
+# --- cache decision (task 16.2) ----------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class CacheDecision:
+    """Whether a stored verdict may be reused, and why or why not."""
+
+    reuse: bool
+    reason: str
+    stored: store.StoredVerdict | None = None
+    card: XRayCard | None = None
+
+
+def decide_cache(
+    conn: sqlite3.Connection, vid: str, archive_sha256: str, settings: Settings, *, hard_proof_now: bool
+) -> CacheDecision:
+    """Reuse a stored verdict only if nothing it depends on has changed (Req 14.3).
+
+    It is reused only when the archive SHA-256, the ruleset version and both thresholds are the same,
+    the stored card exists, and the stored result was fully checked (not "could not be checked", no
+    skipped check, no AI failure). A hard-proof signal that the stored verdict lacked discards it.
+    """
+    stored = store.load_verdict(conn, vid)
+    if stored is None:
+        return CacheDecision(False, "nothing is stored for this version")
+    if store.load_archive_hash(conn, vid) != archive_sha256:
+        return CacheDecision(False, "the archive changed")
+    if stored.ruleset_version != RULESET_VERSION:
+        return CacheDecision(False, "the rules changed")
+    if (stored.malicious_threshold, stored.suspicious_threshold) != (settings.malicious_threshold, settings.suspicious_threshold):
+        return CacheDecision(False, "the thresholds changed")
+    card = store.load_card(conn, vid)
+    if card is None:
+        return CacheDecision(False, "the stored card is missing")
+    if stored.verdict.verdict == "unscanned" or card.skipped_checks or card.ai_unavailable:
+        return CacheDecision(False, "the stored result was not fully checked")
+    had_hard_proof = stored.verdict.verdict == "malicious" and stored.verdict.confidence == 1.0
+    if hard_proof_now and not had_hard_proof:
+        return CacheDecision(False, "new hard proof was found")
+    return CacheDecision(True, "nothing changed", stored, card)
+
+
+# --- the scan -------------------------------------------------------------------------------------------------------
+
+
+class _NoAdapter:
+    """Stands in for the AI when it must not be used. Calling it is a bug."""
+
+    def call(self, *args: object, **kwargs: object) -> dict[str, object]:
+        raise PipelineError("The AI was called on a path that must not use it.")
+
+
+def _default_adapter(settings: Settings) -> ModelAdapter:
+    from gulyabani.ai_adapter import AIAdapter
+
+    return AIAdapter(settings)
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+@dataclass
+class PipelineDeps:
+    """Things a test can replace. The defaults are the real ones."""
+
+    ingest: Callable[..., IngestResult] = ingester.ingest
+    http_factory: Callable[[Settings], SafeHttp] = SafeHttp
+    adapter_factory: Callable[[Settings], ModelAdapter] = _default_adapter
+    now: Callable[[], datetime] = field(default=_utc_now)
+
+
+def split_extension_id(extension_id: str) -> tuple[str, str]:
+    match = EXTENSION_ID.match(extension_id or "")
+    if match is None:
+        raise InvalidExtensionId(f"'{extension_id}' is not a valid extension ID. Use <namespace>.<name>, for example redhat.vscode-yaml.")
+    return match.group(1), match.group(2)
+
+
+def _read_archive(raw: bytes, settings: Settings) -> ArchiveContents:
+    return read_archive(
+        raw, max_text_file_bytes=settings.max_text_file_bytes, max_unpacked_bytes=settings.max_unpacked_size_mb * MEGABYTE
+    )
+
+
+def read_target(result: IngestResult, settings: Settings) -> tuple[ArchiveContents | None, str | None]:
+    """(archive, None) or (None, plain reason why it cannot be judged) (Req 1.9, 2.6)."""
+    record = result.target
+    if record.unscanned_too_large:
+        return None, unscanned_reason(True, None, None, max_archive_size_mb=settings.max_archive_size_mb)
+    if record.raw_bytes is None:
+        return None, unscanned_reason(False, None, None)
+    try:
+        archive = _read_archive(record.raw_bytes, settings)
+    except ArchiveReadError as error:
+        return None, unscanned_reason(False, error, None, max_archive_size_mb=settings.max_archive_size_mb)
+    reason = unscanned_reason(False, None, archive, max_archive_size_mb=settings.max_archive_size_mb)
+    return (None, reason) if reason else (archive, None)
+
+
+def read_prior(result: IngestResult, settings: Settings) -> ArchiveContents | None:
+    """The earlier version's archive, or None when there is none or it cannot be read."""
+    if result.prior is None or result.prior.raw_bytes is None:
+        return None
+    try:
+        return _read_archive(result.prior.raw_bytes, settings)
+    except ArchiveReadError:
+        return None
+
+
+def _open_database(settings: Settings) -> sqlite3.Connection:
+    conn = open_db(settings.database_path)
+    try:
+        run_migrations(conn)
+    except Exception:
+        conn.close()
+        raise
+    return conn
+
+
+def run_scan(
+    extension_id: str,
+    version: str | None,
+    no_ai: bool,
+    settings: Settings,
+    *,
+    deps: PipelineDeps | None = None,
+) -> XRayCard:
+    """Scan one extension version and return its X-Ray Card.
+
+    Raises a PipelineError (a plain-language message, no stack trace) when the scan cannot finish.
+    An AI failure is not an error: the card says "AI unavailable" and uses the Stage 1 result.
+    """
+    namespace, name = split_extension_id(extension_id)
+    active = deps or PipelineDeps()
+    try:
+        conn = _open_database(settings)
+        try:
+            http = active.http_factory(settings)
+            try:
+                return _scan(conn, http, namespace, name, version, no_ai, settings, active)
+            finally:
+                http.close()
+        finally:
+            conn.close()
+    except PipelineError:
+        raise
+    except (GulyabaniError, sqlite3.Error) as error:
+        raise map_exception(error) from None
+
+
+@dataclass
+class _Context:
+    conn: sqlite3.Connection
+    settings: Settings
+    extension_id: str
+    display_name: str
+    version: str
+    vid: str
+    info: MaliciousListInfo
+    ml_signals: list[Signal]
+    sha256: str | None
+
+
+def _scan(
+    conn: sqlite3.Connection, http: SafeHttp, namespace: str, name: str, version: str | None, no_ai: bool,
+    settings: Settings, deps: PipelineDeps,
+) -> XRayCard:
+    now = deps.now()
+    refresh_if_stale(conn, settings, http, now)
+    result = deps.ingest(namespace, name, version, settings, http)
+    extension_id, target_version = f"{namespace}.{name}", result.target.version
+    check = check_extension(extension_id, target_version, conn)
+    ctx = _Context(
+        conn, settings, extension_id, result.meta.display_name or name, target_version,
+        store.version_id(namespace, name, target_version),
+        malicious_list_info(extension_id, target_version, conn, settings, now), list(check.signals),
+        result.target.expected_sha256,
+    )
+    archive, reason = read_target(result, settings)
+    if archive is None:
+        return _unscanned_card(ctx, reason or "Archive could not be read")
+    prior = read_prior(result, settings)
+    cached = _try_cache(ctx, archive)
+    if cached is not None:
+        return cached
+    return _analyze(ctx, result, archive, prior, http, no_ai, deps)
+
+
+def _try_cache(ctx: _Context, archive: ArchiveContents) -> XRayCard | None:
+    """Return a card made from stored results, or None when the scan must run (Req 14.3)."""
+    if ctx.sha256 is None:
+        return None
+    hard_now = has_hard_proof([*ctx.ml_signals, *find_campaign_links(ctx.conn, archive)])
+    decision = decide_cache(ctx.conn, ctx.vid, ctx.sha256, ctx.settings, hard_proof_now=hard_now)
+    if not decision.reuse or decision.stored is None or decision.card is None:
+        return None
+    from gulyabani.xray_card import render_card
+
+    card = render_card(
+        ctx.extension_id, ctx.display_name, ctx.version, decision.stored.verdict,
+        bundle=store.load_bundle(ctx.conn, ctx.vid), signals=store.load_signals(ctx.conn, ctx.vid),
+        malicious_list=ctx.info,
+    )
+    return replace(card, debate_summary=decision.card.debate_summary, ai_unavailable=decision.card.ai_unavailable)
+
+
+def _unscanned_card(ctx: _Context, reason: str) -> XRayCard:
+    """The archive cannot be judged. Hard proof from the malicious list still counts."""
+    from gulyabani.court.evidence_bundle import metadata_excerpts
+    from gulyabani.court.judge import judge
+    from gulyabani.xray_card import malicious_list_skip_line, render_card
+
+    skipped: list[str] = []
+    line = malicious_list_skip_line(ctx.info)
+    if line:
+        skipped.append(line)
+    if has_hard_proof(ctx.ml_signals):
+        excerpts = metadata_excerpts(ctx.ml_signals, ctx.settings.excerpt_max_chars)
+        for number, excerpt in enumerate(excerpts, 1):
+            excerpt.number = number
+        bundle = EvidenceBundle(excerpts=excerpts)
+        verdict = judge(bundle, None, None, ctx.ml_signals, hard_proof=True, settings=ctx.settings, skipped_checks=skipped)
+    else:
+        bundle = None
+        verdict = Verdict("unscanned", 0.0, [reason], [], "stage1")
+    card = render_card(
+        ctx.extension_id, ctx.display_name, ctx.version, verdict, bundle=bundle, signals=ctx.ml_signals,
+        skipped_checks=skipped, malicious_list=ctx.info, unscanned_reason=reason,
+    )
+    _save(ctx, card, ctx.ml_signals, bundle)
+    return card
+
+
+def _analyze(
+    ctx: _Context, result: IngestResult, archive: ArchiveContents, prior: ArchiveContents | None,
+    http: SafeHttp, no_ai: bool, deps: PipelineDeps,
+) -> XRayCard:
+    from gulyabani.court import run_court
+    from gulyabani.court.evidence_bundle import build_bundle
+    from gulyabani.court.judge import judge
+    from gulyabani.xray_card import malicious_list_skip_line, render_card
+
+    runner = FilterRunner(ctx.settings, ctx.conn, http=http)
+    signals = [*runner(archive, prior, result), *ctx.ml_signals]
+    skipped = [*runner.notes]
+    line = malicious_list_skip_line(ctx.info)
+    if line:
+        skipped.append(line)
+    hard = has_hard_proof(signals)
+    bundle: EvidenceBundle | None = None
+    hunter = advocate = None
+    ai_unavailable = False
+    if hard or should_trigger_stage2(signals, no_ai):
+        if not hard:
+            validate_llm_settings(ctx.settings)
+        bundle = build_bundle(archive, signals, ctx.settings, prior_archive=prior)
+        adapter = _NoAdapter() if hard else deps.adapter_factory(ctx.settings)
+        court = run_court(bundle, signals, adapter, ctx.settings, skipped_checks=skipped)
+        verdict, hunter, advocate, ai_unavailable = court.verdict, court.hunter, court.advocate, court.ai_unavailable
+    else:
+        coverage = compute_coverage(archive, signals, ctx.settings, None)
+        verdict = judge(EvidenceBundle(excerpts=[]), None, None, signals, hard_proof=False, settings=ctx.settings,
+                        coverage=coverage, skipped_checks=skipped)
+    card = render_card(
+        ctx.extension_id, ctx.display_name, ctx.version, verdict, hunter, advocate, ai_unavailable,
+        bundle=bundle, signals=signals, skipped_checks=skipped, malicious_list=ctx.info,
+    )
+    _save(ctx, card, signals, bundle)
+    return card
+
+
+def _save(ctx: _Context, card: XRayCard, signals: list[Signal], bundle: EvidenceBundle | None) -> None:
+    """Persist everything for this version. Saving again overwrites the earlier rows."""
+    if ctx.sha256:
+        store.save_archive_hash(ctx.conn, ctx.vid, ctx.sha256)
+    store.save_signals(ctx.conn, ctx.vid, signals)
+    if bundle is not None:
+        store.save_bundle(ctx.conn, ctx.vid, bundle)
+    store.save_verdict(ctx.conn, ctx.vid, card.verdict, ctx.settings)
+    store.save_card(ctx.conn, ctx.vid, card)
