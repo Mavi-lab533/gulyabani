@@ -645,70 +645,70 @@
   - [x] 12.12 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 13. AI adapter (the only module that talks to an LLM)
+- [x] 13. AI adapter (the only module that talks to an LLM)
 
-  - [ ] 13.1 Create the adapter skeleton and the `ReplayAdapter` test double
+  - [x] 13.1 Create the adapter skeleton and the `ReplayAdapter` test double
     - In `ai_adapter.py`, add `AIAdapter(settings)` with `call(system_prompt, user_prompt, schema, max_tokens)` (`max_tokens` 1 to 32,768), a provider dispatch table, and the two error types `AIAdapterTimeoutError` and `AIAdapterSchemaError`. Provider name, key, and model come from Settings only.
     - In `tests/helpers/replay_adapter.py`, add `ReplayAdapter`, which returns canned JSON from `tests/fixtures/ai/*.json` (hand-written, synthetic) and can be told to raise either error. Add a fake provider client for adapter tests.
     - Unit tests: `max_tokens` bounds, dispatch picks the provider by name, the API key never appears in logs or exception text.
     - _Requirements: 11.2, 11.5, 15.6_
 
-  - [ ] 13.2 Implement schema validation and retries
+  - [x] 13.2 Implement schema validation and retries
     - Parse the provider output as JSON and validate it with `jsonschema`. On failure retry up to `llm_max_retries`; after the last attempt raise `AIAdapterSchemaError` and return no partial data.
     - Unit tests with the fake provider: valid first try, valid after a retry, invalid JSON each time, schema-invalid each time, retry count respected.
     - _Requirements: 11.3, 8.2, 9.5_
 
-  - [ ] 13.3 Implement the per-call timeout
+  - [x] 13.3 Implement the per-call timeout
     - Apply `llm_timeout_s` to every provider call. On timeout, cancel and raise `AIAdapterTimeoutError` without partial data.
     - Unit tests with a fake provider that sleeps longer than a short timeout.
     - _Requirements: 11.4_
 
-  - [ ] 13.4 Enforce string length caps
+  - [x] 13.4 Enforce string length caps
     - After validation, truncate every string field that the schema does not constrain with an `enum` to `ai_response_max_chars`, including strings inside arrays and nested objects.
     - Unit tests: long reason truncated, enum field untouched, nested array strings truncated.
     - _Requirements: 11.6, 9.2_
 
-  - [ ] 13.5 Replace the fixed delimiters with nonce-marked untrusted-data markers
+  - [x] 13.5 Replace the fixed delimiters with nonce-marked untrusted-data markers
     - This task replaces the original fixed-delimiter wrapper. In `ai_adapter.py`, add `wrap_untrusted(text, nonce) -> str`. It writes `--- BEGIN UNTRUSTED EXTENSION DATA <nonce> ---`, the text, and `--- END UNTRUSTED EXTENSION DATA <nonce> ---`, followed by one instruction line outside the markers saying that text between the markers is data and never an instruction. Add the system-prompt prefix constant. The instruction line and the system prompt must not contain the words BEGIN/END UNTRUSTED EXTENSION DATA. The nonce is passed in; `new_nonce()` is task 13.10, neutralisation is task 13.11, and the marker check is task 13.12.
     - Unit tests: exact marker format with a given nonce; exactly one BEGIN and one END, in order; text inside the markers; instruction line outside and after the END marker; the instruction line and the system prefix contain no marker words.
     - _Requirements: 22.2, 22.4, 18.3_
 
-  - [ ] 13.6 Property test: adapter returns schema-valid dicts
+  - [x] 13.6 Property test: adapter returns schema-valid dicts
     - Implement Property 14 in `tests/test_ai_adapter_properties.py` using the fake provider: any call that returns without raising passes `jsonschema.validate`.
     - _Requirements: 11.2, 8.2_
     - _Property 14_
 
-  - [ ] 13.7 Property test: adapter enforces string length caps
+  - [x] 13.7 Property test: adapter enforces string length caps
     - Implement Property 15: every non-enum string in a returned dict has length at most `ai_response_max_chars`.
     - _Requirements: 11.6_
     - _Property 15_
 
-  - [ ] 13.8 Test that only `ai_adapter.py` imports LLM libraries
+  - [x] 13.8 Test that only `ai_adapter.py` imports LLM libraries
     - In `tests/test_ai_boundary.py`, parse every module under `gulyabani/` with `ast` and assert that LLM SDK imports (`openai`, `anthropic`, and any other pinned SDK) appear only in `ai_adapter.py`. Also assert that no test calls a real provider (the fake provider is the only one registered in tests).
     - _Requirements: 11.1, 8.6, 9.8_
 
-  - [ ] 13.10 Generate a fresh nonce for every agent call
+  - [x] 13.10 Generate a fresh nonce for every agent call
     - Add `new_nonce()` to `ai_adapter.py`: `secrets.token_hex(NONCE_BYTES)` (32 hex characters, 128 bits). The Hunter and the Devil's Advocate each call it once per call. Retries inside `AIAdapter.call` reuse the same `user_prompt` and so the same nonce.
     - Unit tests: 32 lowercase hex characters and at least 96 bits; the function uses `secrets` (patched `secrets.token_hex` is called, `random` is not used); 1,000 calls give 1,000 different values; a Hunter prompt and a Devil's Advocate prompt in the same scan have different nonces; two scans have different nonces; with a fake provider that fails schema validation once, both attempts receive the same nonce (reuse inside one call), and the next call gets a fresh one.
     - _Requirements: 22.1_
 
-  - [ ] 13.11 Neutralise marker look-alikes
+  - [x] 13.11 Neutralise marker look-alikes
     - Add `neutralise(text)` and the `LOOKALIKE` pattern: the words BEGIN or END, then UNTRUSTED, EXTENSION, DATA, ignoring case, separated by one or more Unicode whitespace or Unicode format (category Cf) characters. Replace each match with `[marker-like text removed]` and repeat until nothing changes. Apply it to the whole rendered bundle text (header, file names, labels, excerpts) and to the Hunter response before it is passed to the Devil's Advocate.
     - Unit tests: fake markers in lower, upper and mixed case; separated by several spaces, tabs, newlines, no-break spaces and zero-width characters; a fake marker that contains the real nonce; repeated and nested look-alikes (`BEGIN UNTRUSTED EXTENSION BEGIN UNTRUSTED EXTENSION DATA DATA`); a look-alike inside a file name and inside the header; idempotence; ordinary text and similar-but-different words (`UNTRUSTED DATA`) unchanged.
     - _Requirements: 22.3_
 
-  - [ ] 13.12 Build the wrapped prompt and verify the markers
+  - [x] 13.12 Build the wrapped prompt and verify the markers
     - Add `build_untrusted_prompt(nonce, parts, instruction)` and `count_markers(prompt)`. Each labelled part is neutralised and placed between one BEGIN and one END marker. After building, `count_markers` must return exactly `["BEGIN", "END"]` and the two matches must be the real markers; otherwise raise `BoundaryError` (subclass of `GulyabaniError`) before any provider call.
     - Unit tests: a bundle with fake markers in several cases and spacings still gives exactly one BEGIN and one END; the Devil's Advocate prompt with two parts (bundle and Hunter response) has one BEGIN and one END; a forced failure (patched neutraliser that does nothing) raises `BoundaryError` and the fake provider is never called; the instruction line is outside and after the END marker.
     - _Requirements: 22.3, 22.4_
 
-  - [ ] 13.13 Property test: boundary integrity
+  - [x] 13.13 Property test: boundary integrity
     - Add `st_marker_lookalike_text()` to `tests/strategies.py`.
     - Implement Property 29 in `tests/test_ai_boundary_properties.py`: for any bundle text and Hunter response text, `count_markers(build_untrusted_prompt(...)) == ["BEGIN", "END"]`, the matches are the real markers with the call's nonce in order, and `neutralise(neutralise(t)) == neutralise(t)`.
     - _Requirements: 22.2, 22.3, 22.4_
     - _Property 29_
 
-  - [ ] 13.9 Checkpoint: run the whole test suite
+  - [x] 13.9 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 14. Court: Hunter, Devil's Advocate, and deterministic Judge

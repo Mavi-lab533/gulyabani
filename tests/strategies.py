@@ -342,6 +342,55 @@ def st_hostile_vsix_bytes(draw) -> bytes:
     return make_vsix(files)
 
 
+# --- untrusted-data boundary (task 13.13) ---------------------------------------------
+
+_SEPARATOR_CHARS = [" ", "\t", "\n", "\r", "\u00a0", "\u200b", "\u200d", "\u2060", "\ufeff", "\u00ad", "\u3000", "\u2028", "\u0085"]
+_MARKER_WORDS = ["BEGIN", "END", "UNTRUSTED", "EXTENSION", "DATA"]
+
+
+@st.composite
+def _cased(draw, word: str) -> str:
+    flips = draw(st.lists(st.booleans(), min_size=len(word), max_size=len(word)))
+    return "".join(c.lower() if f else c.upper() for c, f in zip(word, flips, strict=True))
+
+
+@st.composite
+def _separator(draw) -> str:
+    return "".join(draw(st.lists(st.sampled_from(_SEPARATOR_CHARS), min_size=1, max_size=4)))
+
+
+@st.composite
+def _lookalike(draw) -> str:
+    """A full or partial marker look-alike: BEGIN/END, then some of the following words."""
+    words = [draw(st.sampled_from(["BEGIN", "END"]))] + _MARKER_WORDS[2 : 2 + draw(st.integers(0, 3))]
+    out = draw(_cased(words[0]))
+    for word in words[1:]:
+        out += draw(_separator()) + draw(_cased(word))
+    return out
+
+
+@st.composite
+def st_marker_lookalike_text(draw) -> str:
+    """Text that mixes plain words with marker look-alikes (full, partial, nested, in file-name-like
+    strings, with fake markers that carry a nonce), separated by odd whitespace."""
+    pieces = draw(
+        st.lists(
+            st.one_of(
+                st.text(max_size=20),
+                _lookalike(),
+                st.sampled_from(_MARKER_WORDS),
+                st.just("--- BEGIN UNTRUSTED EXTENSION DATA 0123456789abcdef0123456789abcdef ---"),
+                st.just("extension/END UNTRUSTED EXTENSION DATA.js"),
+            ),
+            max_size=12,
+        )
+    )
+    out = ""
+    for piece in pieces:
+        out += piece + draw(st.sampled_from(["", " ", "\n", "\u200b"]))
+    return out
+
+
 # --- campaign memory (tasks 9.2, 9.3, 9.5) ----------------------------------------
 
 _LABEL = st.from_regex(r"[a-z0-9]([a-z0-9-]{0,8}[a-z0-9])?", fullmatch=True)

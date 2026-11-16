@@ -1,0 +1,6 @@
+{
+  "verdict": "malicious",
+  "confidence": 0.9,
+  "reasons": ["Excerpt 2 runs a shell command that downloads a file from an unknown server."],
+  "citations": [2]
+}

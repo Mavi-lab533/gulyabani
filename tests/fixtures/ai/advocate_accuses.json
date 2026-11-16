@@ -1,0 +1,6 @@
+{
+  "verdict": "malicious",
+  "confidence": 0.7,
+  "reasons": ["Excerpt 3 reads a credentials file and sends it out."],
+  "citations": [3]
+}

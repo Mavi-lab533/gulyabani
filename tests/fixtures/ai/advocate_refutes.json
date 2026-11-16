@@ -1,0 +1,6 @@
+{
+  "verdict": "clean",
+  "confidence": 0.5,
+  "reasons": ["The host in excerpt 2 belongs to the extension's own documentation site."],
+  "citations": [2]
+}

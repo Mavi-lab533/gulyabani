@@ -1,0 +1,6 @@
+{
+  "verdict": "clean",
+  "confidence": 0.6,
+  "reasons": ["The flagged lines only read the extension's own settings."],
+  "citations": []
+}

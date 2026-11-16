@@ -126,6 +126,19 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **A metadata excerpt has no file.** A signal with a file but no line number (for example `scan_error` for an unreadable file) is shown only as text. The path is in the header's unread-files list, not in the excerpt.
 - **Not finished in this group.** The Judge rule that caps `clean` when coverage is incomplete (Requirement 21.5) and the X-Ray Card lines "Evidence coverage" and "Files not read" are built in later groups. The untrusted-data boundary with a random nonce (Requirement 22) is built in group 13. This group sends nothing to an AI.
 
+## Group 13: AI adapter and data boundary limits
+- **The real AI wrappers are untested against a live service.** The OpenAI and Anthropic wrappers in `ai_adapter.py` are short, and the tests only use a fake provider (a rule: no real key, no network in tests). They were checked only against the installed library code, not by a real call. The first live run may need a fix.
+- **A timed-out call is abandoned, not killed.** The adapter stops waiting after `LLM_TIMEOUT_S` seconds and raises a timeout error. The background call ends when the provider library's own timeout (set to the same value) fires, so one thread can live a little longer.
+- **A timeout is not retried.** Only replies that fail the format check are retried. `LLM_MAX_RETRIES` counts retries after the first attempt, so one call makes at most `LLM_MAX_RETRIES + 1` attempts.
+- **Provider failures raise their own error.** A network, login or quota failure raises `AIAdapterProviderError`, which is not one of the three errors the design lists for the fallback. The court (group 14) must catch `AIAdapterError` (the parent of all adapter errors) together with `BoundaryError`, or such a failure would stop the scan with exit code 1 instead of falling back to Stage 1.
+- **Provider and model must be set.** An empty `LLM_PROVIDER` or `LLM_MODEL` raises a plain error that names the variable. The check for a missing API key happens only when a real provider is used.
+- **Length caps cut by characters.** A cut can end in the middle of a word. Property names are never cut. A string that the schema fixes with `enum` or `const` is never cut, even if it is longer than the cap.
+- **JSON in a code fence is accepted, other wrapping is not.** A reply with explanation text around the JSON fails the format check and is retried.
+- **The marker check is a look-alike pattern, not a parser.** The words BEGIN or END, then UNTRUSTED, EXTENSION, DATA, separated by whitespace or invisible format characters, are replaced in all untrusted text. Other tricks (words spelled with look-alike letters from other alphabets, or split by other punctuation) are not caught. The prompt would still have exactly one real BEGIN and one real END marker, and the deterministic Judge decides the verdict, but a model could still be confused by such text.
+- **The nonce protects the markers only.** It stops hostile text from forging the real markers. It does not stop a model from following hostile instructions that are inside the data; the Judge and the citation checks are the protection for that.
+- **A failed boundary check stops the AI step.** If the prompt does not hold exactly one BEGIN and one END marker, a `BoundaryError` is raised before any model call. The court must treat it like other AI failures and fall back to Stage 1, and the card must then say the AI was not used.
+- **The "answer clean when unsure" rule is not here yet.** The agent prompts and the verbatim-quote check are built in group 14. This group only provides the safe wrapper and the system-prompt prefix.
+
 ## What the numbers do not show
 
 - Results on the test set describe that set, not all of Open VSX.
