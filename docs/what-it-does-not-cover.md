@@ -103,6 +103,29 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **`github_owner_mismatch` severity conflicts in the spec.** Requirement 16.1 lists it as medium. Requirement 4.4 says low. The code uses low. This needs a decision by the maintainer.
 - **The coordinator takes the ingest result, not a dictionary.** The design says `extension_meta: dict`. The code passes the typed `IngestResult`, because the identity checks need both versions' publishers.
 
+## Group 12: evidence bundle limits
+- **The AI sees only a small slice.** The bundle is capped at 8,000 characters of rendered text (1,200 of them reserved for the header). Large extensions are never shown in full. What was left out is counted in the coverage report ("X of Y sensitive lines shown", signals not shown, files not read). A reviewer cannot clear code it was not shown.
+- **Whole excerpts only.** An excerpt that does not fit is skipped, never shortened to fit. A very small budget gives an empty bundle.
+- **The 800-character cap includes the cut marker.** A longer excerpt is cut so that text plus the `[…truncated]` marker is 800 characters. The spec says "first 800 characters and a marker", which would exceed its own 800 limit. The line that was cut counts as not shown.
+- **Long merged windows lose their later hits.** Hits that are far apart but chained by the merge rule can make one very long window. Its text is cut at 800 characters, so later hits are not shown. Coverage reports those signals as not shown.
+- **Unreadable files cannot be shown.** A signal on a missing file, a file kept as bytes, or a line outside the file gets no excerpt. Coverage lists it as not shown.
+- **Sensitive lines are found by plain substrings.** `exec` also matches `execute`, `http` matches inside any word or comment, `fork` matches `forked`. Comment text is not excluded. Only executable-code files (`.js .mjs .cjs .ts .jsx .tsx .py .sh .ps1`) are scanned, so risky code in JSON or Markdown is not a sensitive line.
+- **Own-folder exemption is blunt.** A file write or read on a line that also names `__dirname`, `extensionPath` or `extensionUri` is not sensitive, even if the same line also writes somewhere else.
+- **Decoder covers a few encodings only.** It decodes base64, hex, `\xNN`, `\uNNNN`, `String.fromCharCode(...)` and number arrays. rot13, XOR, gzip and multi-step chains are not decoded. Passes (b) and (c) report a result only if it holds a URL, an IPv4 address, a dotted host name or one of `bash sh cmd powershell exec eval wget curl`. A payload without those words stays hidden.
+- **At most 5 decoded results per excerpt.** More are dropped.
+- **Decoded text is shown with dots.** Bytes that are not printable text become `.`. Decoded excerpts take the Stage 1 severity of the excerpt they came from. They are made for signal and sensitive-line excerpts only, not for diff or manifest excerpts.
+- **Reachability follows string literals only.** `require(variable)` and template-literal requires make the answer "indeterminate" for every file outside the traced set. Bare module names are looked up only as `extension/node_modules/<name>`; a package's own `main` field is not read. The walk stops at depth 10 and then reports "indeterminate".
+- **No entry point means nothing is known.** When `main` and `browser` name no file in the archive, every file is "indeterminate", not "not reachable".
+- **Files loaded in other ways are missed.** Code that VS Code starts through a declarative manifest entry, but that no imported file reaches, is reported as not reachable.
+- **Manifest excerpt is short.** It shows the key line of each manifest-level field and at most 8 lines of its value. Deeper content is cut. Manifest lines are never counted as "shown" for coverage, so a signal on a manifest line needs its own excerpt.
+- **Version-diff excerpts show only the 3 best runs.** Runs are ranked by how many risk categories they match. A harmful run that matches no keyword ranks last and may not be shown. Only executable-code files are eligible.
+- **A changed header list hides items.** Header lists (unread files, new files, largest files) show whole leading items that fit in 1,200 characters, then `(+N more)`. Later sections keep room for their shortest form, so an early long list cannot push out a later one.
+- **Packaging files are not "unread".** `extension.vsixmanifest` and `[Content_Types].xml` are added by the VSIX tool and are left off the unread-files list.
+- **Dense non-JS files cite a column range.** For minified JSON or Python the excerpt starts at the first match column and is clipped to 240 characters. Anything else on the line is not shown, and a second match on the same line is not marked.
+- **Empty evidence skips the AI.** An archive with no source files and none of `main`, `browser`, `activationEvents`, `contributes`, `extensionDependencies`, `extensionPack`, `scripts` gets an empty bundle and Stage 1 coverage (`stage1_only`). Its Stage 1 signals still reach the Judge. Use `empty_evidence(archive)` to detect this case.
+- **A metadata excerpt has no file.** A signal with a file but no line number (for example `scan_error` for an unreadable file) is shown only as text. The path is in the header's unread-files list, not in the excerpt.
+- **Not finished in this group.** The Judge rule that caps `clean` when coverage is incomplete (Requirement 21.5) and the X-Ray Card lines "Evidence coverage" and "Files not read" are built in later groups. The untrusted-data boundary with a random nonce (Requirement 22) is built in group 13. This group sends nothing to an AI.
+
 ## What the numbers do not show
 
 - Results on the test set describe that set, not all of Open VSX.

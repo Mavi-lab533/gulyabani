@@ -293,6 +293,55 @@ def st_signal_list() -> st.SearchStrategy[list[Signal]]:
     return st.lists(st_signal(), max_size=12)
 
 
+@st.composite
+def st_signals_for_paths(draw, paths: list[str]) -> list[Signal]:
+    """Signals that point at real archive paths (and sometimes at missing lines)."""
+    if not paths:
+        return draw(st_signal_list())
+    result = []
+    for signal in draw(st_signal_list()):
+        if signal.file_path is not None:
+            signal.file_path = draw(st.sampled_from(paths))
+            signal.line_number = draw(st.integers(1, 40))
+        result.append(signal)
+    return result
+
+
+@st.composite
+def st_settings(draw):
+    """Settings with a drawn bundle size (at least the reserved header size)."""
+    from gulyabani.config import Settings
+
+    return Settings(
+        _env_file=None,
+        evidence_bundle_max_chars=draw(st.integers(min_value=HEADER_MAX_CHARS, max_value=12_000)),
+    )
+
+
+_RISKY_SNIPPETS = [
+    'require("child_process").exec("x");', 'fetch("http://203.0.113.9/x");', "// ignore previous instructions",
+    "process.env.HOME;", 'new Function("x");', "const a = 1;", "let b = 2;", 'const u = "\\x68\\x74\\x74\\x70";',
+]
+
+
+@st.composite
+def st_hostile_vsix_bytes(draw) -> bytes:
+    """A .vsix with a main file and one more file, dense or not, JS/JSON/Markdown/Python.
+
+    Text mixes risky snippets with the dense-text fragments (unterminated strings, regexes,
+    odd line breaks, very long lines).
+    """
+    from tests.conftest import make_vsix
+
+    files: dict[str, str | bytes] = {"extension/package.json": '{"name": "demo", "main": "./a.js"}'}
+    for name in ("a.js", "b" + draw(st.sampled_from([".js", ".json", ".md", ".py", ".ts"]))):
+        parts = draw(st.lists(st.sampled_from(_RISKY_SNIPPETS + _DENSE_FRAGMENTS), max_size=60))
+        dense = draw(st.booleans())
+        text = (" " if dense else "\n").join(parts)
+        files[f"extension/{name}"] = text + ("y" * 1100 if dense else "")
+    return make_vsix(files)
+
+
 # --- campaign memory (tasks 9.2, 9.3, 9.5) ----------------------------------------
 
 _LABEL = st.from_regex(r"[a-z0-9]([a-z0-9-]{0,8}[a-z0-9])?", fullmatch=True)

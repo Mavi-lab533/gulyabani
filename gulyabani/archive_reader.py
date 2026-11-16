@@ -145,6 +145,11 @@ def unread_reason(
     return "binary"
 
 
+def entry_size(entry: ArchiveEntry) -> int:
+    """Original size of an entry in bytes (a decoded text entry is encoded back to UTF-8)."""
+    return len(entry.content.encode("utf-8")) if isinstance(entry.content, str) else len(entry.content)
+
+
 def _has_readable_source(archive: ArchiveContents) -> bool:
     for path, entry in archive.entries.items():
         if entry.is_text and path != MANIFEST_PATH and PurePosixPath(path).name not in PACKAGING_FILES:

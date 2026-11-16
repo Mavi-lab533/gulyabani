@@ -505,144 +505,144 @@
   - [x] 11.6 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 12. Evidence bundle builder and its tools
+- [x] 12. Evidence bundle builder and its tools
 
-  - [ ] 12.1 Create synthetic metadata excerpts
+  - [x] 12.1 Create synthetic metadata excerpts
     - In `court/evidence_bundle.py`, turn every signal without a file path and line number (`evil_twin`, `publisher_change`, `trusted_publishing_dropped`, `possession`, `low_version_number`, `name_collision`, `malicious_list_match`, `campaign_link`) into an excerpt with `file_path="<metadata>"`, lines 0 to 0, text equal to the signal's evidence text, `stage1_severity` copied, and `reachability=None`.
     - Unit tests: one excerpt per metadata signal, fields as specified, campaign and malicious-list excerpts name the matched value and campaign or list entry.
     - _Requirements: 7.2, 6.4, 10.3, 10.4_
 
-  - [ ] 12.2 Build code excerpts around signal locations
+  - [x] 12.2 Build code excerpts around signal locations
     - For each signal with a location, take Â±10 lines of context from the archive entry. Merge windows of signals in the same file that are within 20 lines of each other. Set `stage1_severity` to the highest severity at that location.
     - Unit tests: single signal, two close signals merge, two distant signals stay separate, signal near file start or end.
     - _Requirements: 7.2_
 
-  - [ ] 12.3 Enforce the 800-character excerpt cap
+  - [x] 12.3 Enforce the 800-character excerpt cap
     - Truncate any excerpt text over 800 characters to the first 800 and append the marker `[â€¦truncated]`.
     - Unit tests: exactly 800 unchanged, 801 truncated with marker.
     - _Requirements: 7.8_
 
-  - [ ] 12.4 Set the `tagged_ai_pattern` flag precisely
+  - [x] 12.4 Set the `tagged_ai_pattern` flag precisely
     - Tag an excerpt only when its line range contains the exact line that matched an AI-injection or AI-safe-claim pattern. Other excerpts from the same file stay `False`.
     - Unit tests: matching line inside the range, matching line outside the range in the same file, no AI signals.
     - _Requirements: 7.2, 9.7, 18.1_
 
-  - [ ] 12.5 Decoder_Tool pass (a): large encoded blobs
+  - [x] 12.5 Decoder_Tool pass (a): large encoded blobs
     - Decode base64 or hex strings of at least 64 characters whose decoded length exceeds `min_blob_decoded_bytes`. Append a decoded excerpt labeled `[DECODED BLOB]` with `is_decoded=True`, inheriting file path and line range from the origin. Decoding is text conversion only and never runs anything.
     - Unit tests: base64 blob, hex blob, blob under the threshold skipped, invalid base64 skipped without error.
     - _Requirements: 7.4_
 
-  - [ ] 12.6 Decoder_Tool pass (b): short encoded strings with a payload
+  - [x] 12.6 Decoder_Tool pass (b): short encoded strings with a payload
     - Decode base64 or hex strings of 16 or more characters whose decoded bytes are all printable ASCII and contain a URL, IP, hostname, or shell keyword (`bash`, `sh`, `cmd`, `powershell`, `exec`, `eval`, `wget`, `curl`). Label `[DECODED STRING]`.
     - Unit tests: encoded URL, encoded `curl` command, harmless encoded text skipped, binary decode skipped.
     - _Requirements: 7.4_
 
-  - [ ] 12.7 Decoder_Tool pass (c): escape sequences and char-code arrays
+  - [x] 12.7 Decoder_Tool pass (c): escape sequences and char-code arrays
     - Reconstruct `\xNN` and `\uNNNN` escapes, numeric char-code arrays, and `String.fromCharCode(...)` calls. Append only when the reconstructed text contains a URL, IP, hostname, or shell keyword. Label `[DECODED ESCAPE]` or `[DECODED CHARCODE]`.
     - Unit tests: escaped URL, char-code array for a `curl` command, harmless reconstruction skipped.
     - _Requirements: 7.4_
 
-  - [ ] 12.8 Implement the Reachability_Tracer
+  - [x] 12.8 Implement the Reachability_Tracer
     - Find the entry point from `main` or `browser` in `package.json`. Walk the static `import`/`require` graph to depth 10 with a visited set. Annotate excerpts: `reachable` if the file is in the set, `indeterminate` if the graph cannot be resolved (dynamic require with a variable, minified bundle), `not-reachable` otherwise. Metadata excerpts stay `None`.
     - Unit tests: direct entry file, two-hop import, cycle, dynamic require, unreferenced file, missing entry point.
     - _Requirements: 7.6_
 
-  - [ ] 12.9 Enforce the 8,000-character bundle cap and number excerpts
+  - [x] 12.9 Enforce the 8,000-character bundle cap and number excerpts
     - If total text exceeds 8,000 characters, keep metadata excerpts first, sort the rest by `stage1_severity` desc, `reachability` desc, Stage 1 match count desc, file path asc, start line asc, then drop from the end until the total is at most 8,000. Number the final list sequentially from 1 and set `total_chars`.
     - Unit tests: under the cap unchanged, over the cap drops the lowest priority first, metadata always survives, tie-breaking order, numbering starts at 1 with no gaps.
     - _Requirements: 7.3, 7.5_
 
-  - [ ] 12.10 Assemble `build_bundle` with the empty-evidence rule
+  - [x] 12.10 Assemble `build_bundle` with the empty-evidence rule
     - `build_bundle(archive, signals, settings)` runs tasks 12.1 to 12.9 in order. If the archive has no source files and no manifest-level signals (`main`, `browser`, `activationEvents`, `contributes`, `extensionDependencies`, `extensionPack`, `scripts`), return an empty bundle and flag an empty-evidence condition so AI agents are skipped.
     - Unit tests: normal build, empty-evidence archive, manifest-only archive with `activationEvents`.
     - _Requirements: 7.1, 7.9_
 
-  - [ ] 12.11 Property test: excerpt size invariants
+  - [x] 12.11 Property test: excerpt size invariants
     - Implement Property 4 in `tests/test_evidence_bundle_properties.py`, using `st_vsix_bytes()` and `st_signal_list()`: total text is at most 8,000 characters and every excerpt is at most 800.
     - _Requirements: 7.3, 7.8_
     - _Property 4_
 
-  - [ ] 12.13 Return a `ReachabilityResult` from the Reachability_Tracer
+  - [x] 12.13 Return a `ReachabilityResult` from the Reachability_Tracer
     - Change the tracer (task 12.8) to return `ReachabilityResult(reachable: set[str], unresolved: bool)`. `reachable` holds the files named by `main` and `browser` and the files reached by static imports (depth 10), including binary files that a `require` resolves to (leaves; only text files are parsed). A named entry that does not resolve to an archive entry is ignored. Per-excerpt annotation (reachable, indeterminate, not-reachable) is unchanged.
     - Unit tests: entry plus imports, a `require` of a `.node` file is in the set, a missing `main` target is ignored, a dynamic require sets `unresolved`, cycles, earlier tests from task 12.8 still pass.
     - _Requirements: 7.6, 21.3_
 
-  - [ ] 12.14 Build windows and clipping for dense entries
+  - [x] 12.14 Build windows and clipping for dense entries
     - In `court/evidence_bundle.py`, add `window(view, hit_lines)` and `clip(line, start_col)`. Dense entries use at most 5 lines before and after a hit (virtual lines for JS/TS, physical lines for other dense entries); windows that overlap or touch merge. Each line is clipped to 240 characters: a line with hits starts at its first hit column, other lines at column 1; a leading `â€¦` when the start column is above 1 and a trailing `â€¦` when more characters follow. The text starts with `[dense file] physical line P, columns A-B` (first hit). Set `dense`, `physical_line`, `col_start`, `col_end`. These characters count toward the 800-character cap.
     - Unit tests: a hit at column 5,000 of a 6,000-character line is visible and the line is clipped with both `â€¦`; a hit in the first 240 characters has no leading `â€¦`; context lines clip from column 1; the 5-line limit and the file start and end; two hits in one line use the first; adjacent windows merge; a dense `.json` file uses physical lines; an ordinary (non-dense) file still uses Â±10 lines and the old merge rule.
     - _Requirements: 19.7, 7.8_
 
-  - [ ] 12.15 Fit context windows to the 800-character cap
+  - [x] 12.15 Fit context windows to the 800-character cap
     - Add the fitting step: when the window text is longer than 800 characters, remove context lines one at a time from the side that still has more context lines (the earlier side when equal) until the text fits or only the hit lines remain; the 800-character truncation of task 12.3 applies after that. Record the "shown range" (lines still fully inside the text).
     - Unit tests: hit stays visible after fitting; equal sides remove the earlier side first; unequal sides remove the larger side first; only hit lines remain and are then truncated; a window that already fits is unchanged; the shown range excludes a line cut by truncation.
     - _Requirements: 21.2, 7.8_
 
-  - [ ] 12.16 Rank added runs
+  - [x] 12.16 Rank added runs
     - In `patterns.py`, add `RISK_CATEGORIES` (network, child_process, file-system writes, `process.env`, eval/Function, decoding, new module loading, with the default patterns from Req 20.3). In `version_diff.py`, add `added_runs(added)` (maximal runs of consecutive added lines in one file) and `rank_runs(runs, archive)`: only runs in executable-code files (Req 5.3 types), ordered by number of distinct matched categories descending, then run length in code points ascending, then file path ascending, then start line ascending.
     - Unit tests: runs split at a gap; a category counted once however many lines match; ordering by score; equal score ordered by shorter length; equal score and length ordered by path, then by start line within one file; a run without keywords ranks last but stays eligible; a run in `README.md` or `package.json` is not eligible; the ranking is identical on repeated calls.
     - _Requirements: 20.3_
 
-  - [ ] 12.17 Build diff excerpts and the new-file list
+  - [x] 12.17 Build diff excerpts and the new-file list
     - Take the first 3 ranked runs and create excerpts with `kind="diff"`, `is_diff=True`, text beginning with the line `added in this version`, the run's lines (clipped as in task 12.14 for dense entries), `stage1_severity` equal to the highest severity of any signal on those lines (or `None`), and the 800-character cap. Add `new_files(target, prior)` returning (path, size) for text and binary entries absent from the prior archive, sorted by size descending then path ascending. With no prior archive: no diff excerpts and an empty new-file list.
     - Unit tests: at most 3 excerpts when 5 runs exist; fewer when fewer runs exist; the note line; severity taken from a signal on the run; an overlong run is truncated with the marker; a dense run is clipped; no prior archive; new files sorted with ties by path.
     - _Requirements: 20.3, 20.4_
 
-  - [ ] 12.18 Build the manifest excerpt
+  - [x] 12.18 Build the manifest excerpt
     - Create one excerpt (`kind="manifest"`, file path of the target `package.json`) from the manifest lines that hold `main`, `browser`, `activationEvents`, `contributes`, `extensionDependencies`, `extensionPack` or `scripts`. Omit it when none of those fields exists. `stage1_severity` is the highest severity of any signal on those lines, or `None`.
     - Unit tests: all fields present, one field present, no field (no excerpt), a minified single-line manifest, a signal on a manifest line sets the severity, the 800-character cap.
     - _Requirements: 20.4, 7.9_
 
-  - [ ] 12.19 Build excerpts for Possession locations
+  - [x] 12.19 Build excerpts for Possession locations
     - For every `[path, line]` in a Possession signal's `extra["locations"]`, create a code excerpt window with `stage1_severity` equal to the Possession signal's severity. The signal keeps its `<metadata>` excerpt. A class with an empty location list is represented only by that metadata excerpt.
     - Unit tests: several classes at once give one window per distinct location; two classes on the same line give one excerpt (windows merge); a location in a dense JS file uses a virtual line and the dense window rules; an empty location list adds nothing; severity follows the signal (medium for 1 class, high for 2 or more).
     - _Requirements: 20.5_
 
-  - [ ] 12.20 Render the bundle and compute excerpt cost
+  - [x] 12.20 Render the bundle and compute excerpt cost
     - Create `court/render.py` with `render_bundle(bundle)`: the header, then for each excerpt a label line `[#N] kind short_path location`, the text, and a blank line. `short_path` keeps the first 59 characters plus `â€¦` when the path is longer than 60; the stored `file_path` is not changed. `location` is `metadata` for `<metadata>` and `lines S-E` otherwise. Add `excerpt_cost(excerpt, number)`.
     - Unit tests: exact output for a small bundle, a 60-character path unchanged and a 61-character path shortened to 60, unicode paths, cost equals the rendered length, `total_chars == len(render_bundle(bundle))`.
     - _Requirements: 21.1_
 
-  - [ ] 12.21 Admit excerpts within the budget
+  - [x] 12.21 Admit excerpts within the budget
     - Implement the admission loop: phases in the order metadata, manifest, diff, signal excerpts (Req 7.5 sort, each followed by its decoded excerpts), sensitive lines; budget `max(0, evidence_bundle_max_chars âˆ’ 1,200)`; an excerpt is admitted whole or skipped and the loop goes on; an excerpt fully inside an already admitted excerpt's shown range (same file) is not admitted and its signals count as shown; numbers are assigned in admission order. Metadata signals are ordered hard-proof first, then severity, then `signal_type`, then `evidence_text`.
     - Unit tests: the limit exactly (cost equal to the remaining budget fits, one more character does not); a large excerpt is skipped and a later small one is admitted; duplicate lines (two signals on the same lines give one excerpt and both count as shown); a skipped excerpt is not cut; tiny budget gives an empty excerpt list; numbering has no gaps; phase order is respected; hard-proof metadata comes first.
     - _Requirements: 21.1, 21.2, 7.5_
 
-  - [ ] 12.22 Scan for sensitive lines
+  - [x] 12.22 Scan for sensitive lines
     - Create `gulyabani/sensitive_lines.py` and add `SENSITIVE_TIERS` and the file-system exemption markers (`__dirname`, `extensionPath`, `extensionUri`) to `patterns.py`. `scan(archive, signals, reachable)` returns unique `(path, line, tier, is_entry_file)` records for executable-code files (including new files), using view lines; a line takes the lowest matching tier; lines carrying a Stage 1 signal location are included as tier 4. Order: entry files first, then tier, then path, then line.
     - Unit tests: each tier's patterns; a line matching tiers 2 and 3 gets tier 2; the file-system exemption (a write on a line with `extensionPath` is not sensitive, a network call on that line still is); comment text is not excluded; a dense file uses virtual lines; a line with two signals is listed once; ordering with ties (same tier, different paths; same path, different lines); a code file that no static rule flagged is still scanned; a new file is scanned.
     - _Requirements: 21.3, 20.4_
 
-  - [ ] 12.23 Add sensitive-line excerpts
+  - [x] 12.23 Add sensitive-line excerpts
     - After the signal excerpts, walk the ordered sensitive lines: skip a line already inside an admitted excerpt's shown range; otherwise build its window (task 12.14 for dense entries, Â±10 lines otherwise, fitted by task 12.15) and offer it to the admission loop. Stop when no budget remains; skipped lines are not retried.
     - Unit tests: entry-file lines are admitted before others; a line inside a signal excerpt is skipped; a window that covers the next sensitive lines makes them skipped; budget exhaustion; `kind == "sensitive"` and `stage1_severity` is `None` unless a signal is on the lines.
     - _Requirements: 21.3_
 
-  - [ ] 12.24 Compute the coverage object
+  - [x] 12.24 Compute the coverage object
     - Create `compute_coverage(archive, signals, settings, bundle=None)` in `sensitive_lines.py`. It returns `code_bytes_total` (original bytes of executable-code files), `sensitive_lines_total`, `sensitive_lines_shown` (pairs whose whole line is inside an admitted excerpt's shown range, counting each pair once), `signals_dropped` (not-shown signals, metadata signals by their `<metadata>` excerpt; sorted by severity, `signal_type`, path, line), `unread_files` (from task 3.7, sorted by path, `is_entry_file` from the tracer's `reachable` set) and `stage1_only`. Without a bundle it returns `stage1_only=True`, shown 0 and no dropped signals, and still fills the totals and unread files.
     - Unit tests: a line belonging to two signals counted once; a line cut by the 800-character truncation not counted as shown; a dropped medium signal listed; a metadata signal without an admitted excerpt listed; unread files with reasons and the entry-file flag; with and without a bundle; zero sensitive lines.
     - _Requirements: 21.4_
 
-  - [ ] 12.25 Build the bundle header
+  - [x] 12.25 Build the bundle header
     - Add the header builder: one line per section in this order: coverage values, unread files, new files, the 25 largest files (size descending then path ascending); names shortened to 60 characters; each list shows the largest number of leading whole items such that the line plus `(+N more)` fits in the remaining part of 1,200 characters. The header always ends with a newline and is at most 1,200 characters.
     - Unit tests: all lists short; the largest-files list cut with `(+N more)`; unread list cut first-come; tie order of equal sizes; 26 files give 25 plus `(+1 more)`; very long unicode names; the header never exceeds 1,200 characters for a generated worst case; an empty list prints an explicit `none`.
     - _Requirements: 21.1, 21.4_
 
-  - [ ] 12.26 Assemble the new `build_bundle`
+  - [x] 12.26 Assemble the new `build_bundle`
     - Update `build_bundle(archive, signals, settings, *, prior_archive=None)` to run the phases of tasks 12.14â€“12.25 in order, number the excerpts, build the header and coverage, and set `total_chars`. The empty-evidence rule (Req 7.9) is kept and the empty bundle still carries a coverage object. Earlier tests from tasks 12.1â€“12.10 must pass unchanged where they do not depend on the old "drop from the end" rule; tests that did are updated to the admission rule.
     - Unit tests: all five phases present in the right order; no prior archive means no diff excerpts; the empty-evidence archive; repeating the build gives an identical bundle and an identical rendering; decoded excerpts follow their origin and are dropped with it.
     - _Requirements: 7.1, 7.9, 21.1, 21.2, 21.4_
 
-  - [ ] 12.27 Property test: evidence provenance integrity
+  - [x] 12.27 Property test: evidence provenance integrity
     - Add archive-with-signals strategies that include dense entries. Implement Property 24 in `tests/test_evidence_bundle_properties.py`: SHA-256 of every entry and of `raw_bytes` is unchanged by view building and bundle building; every non-metadata excerpt names an existing entry; every unclipped excerpt line equals the view line; for dense excerpts the text at `physical_line`, `col_start`â€“`col_end` in the original decoded text equals the matched text shown.
     - _Requirements: 19.1, 19.5, 19.7, 7.2_
     - _Property 24_
 
-  - [ ] 12.28 Property test: evidence budget integrity
+  - [x] 12.28 Property test: evidence budget integrity
     - Implement Property 27 in `tests/test_evidence_bundle_properties.py` with `st_settings()` limited to `evidence_bundle_max_chars >= 1200`: `len(render_bundle(bundle)) <= evidence_bundle_max_chars`, `total_chars == len(render_bundle(bundle))`, `len(header) <= 1200`, and every excerpt built with a small budget has the same text as the same excerpt (file, kind, line range) built with a very large budget.
     - _Requirements: 21.1, 21.2, 7.8_
     - _Property 27_
 
-  - [ ] 12.12 Checkpoint: run the whole test suite
+  - [x] 12.12 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 13. AI adapter (the only module that talks to an LLM)

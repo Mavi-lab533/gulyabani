@@ -30,7 +30,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from gulyabani.archive_reader import MANIFEST_PATH, extension_of
+from gulyabani.archive_reader import MANIFEST_PATH, entry_size, extension_of
 from gulyabani.config import Settings
 from gulyabani.filter.fingerprint import (
     EXECUTABLE_EXTENSIONS,
@@ -40,6 +40,7 @@ from gulyabani.filter.fingerprint import (
 )
 from gulyabani.filter.static_rules import DEFAULT_URL_ALLOWLIST, manifest_hosts, scan_archive
 from gulyabani.models import ArchiveContents, Fingerprint
+from gulyabani.patterns import RISK_CATEGORIES
 
 _KEY_REMOVED = str.maketrans("", "", " \t\r")
 
@@ -96,6 +97,74 @@ def compute_added_lines(target: ArchiveContents, prior: ArchiveContents | None) 
             remaining[key] -= 1
             added.append(AddedLine(path, number, text))
     return added
+
+
+# --- added runs, ranking, new files (Req 20.3, 20.4) ---------------------------------
+
+
+@dataclass(frozen=True)
+class AddedRun:
+    """Added lines with consecutive line numbers in one file."""
+
+    path: str
+    start_line: int
+    end_line: int
+    lines: tuple[AddedLine, ...]
+
+    @property
+    def length(self) -> int:
+        """Total length of the run's lines in code points."""
+        return sum(len(line.text) for line in self.lines)
+
+
+def added_runs(added: Iterable[AddedLine]) -> list[AddedRun]:
+    """Maximal runs of consecutive added lines in one file, sorted by path then start line."""
+    runs: list[list[AddedLine]] = []
+    for line in sorted(added, key=lambda a: (a.path, a.line_number)):
+        last = runs[-1][-1] if runs else None
+        if last and last.path == line.path and line.line_number == last.line_number + 1:
+            runs[-1].append(line)
+        elif not (last and last.path == line.path and line.line_number == last.line_number):
+            runs.append([line])
+    return [AddedRun(r[0].path, r[0].line_number, r[-1].line_number, tuple(r)) for r in runs]
+
+
+def run_categories(run: AddedRun, categories: dict[str, tuple[str, ...]] | None = None) -> set[str]:
+    """Risk categories matched by any line of the run (a category counts once)."""
+    table = RISK_CATEGORIES if categories is None else categories
+    return {
+        name
+        for name, patterns in table.items()
+        if any(pattern in line.text for line in run.lines for pattern in patterns)
+    }
+
+
+def rank_runs(
+    runs: Iterable[AddedRun],
+    archive: ArchiveContents,
+    categories: dict[str, tuple[str, ...]] | None = None,
+) -> list[AddedRun]:
+    """Runs in executable-code files, best first (Req 20.3).
+
+    Order: more distinct risk categories, then shorter total length, then file
+    path, then start line. A run without any keyword is still eligible and ranks last.
+    """
+    eligible = [r for r in runs if r.path in archive.entries and _is_code(r.path)]
+    return sorted(
+        eligible,
+        key=lambda r: (-len(run_categories(r, categories)), r.length, r.path, r.start_line),
+    )
+
+
+def new_files(target: ArchiveContents, prior: ArchiveContents | None) -> list[tuple[str, int]]:
+    """(path, size in bytes) of entries absent from the prior archive: largest first, then path.
+
+    Text and binary entries both count. Without a prior archive the list is empty.
+    """
+    if prior is None:
+        return []
+    found = [(path, entry_size(entry)) for path, entry in target.entries.items() if path not in prior.entries]
+    return sorted(found, key=lambda item: (-item[1], item[0]))
 
 
 # --- URL allowlist ----------------------------------------------------------------
