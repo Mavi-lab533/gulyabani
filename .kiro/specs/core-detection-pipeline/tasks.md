@@ -968,18 +968,18 @@
   - [x] 17.7 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 18. FastAPI endpoint
+- [x] 18. FastAPI endpoint
 
-  - [ ] 18.1 Add a minimal scan endpoint
+  - [x] 18.1 Add a minimal scan endpoint
     - In `gulyabani/api.py`, add `POST /scan` with a body `{extension_id, version?, no_ai?}`. It applies the same ID and version validation as the CLI, calls `run_scan`, and returns the X-Ray Card JSON. Validation errors return HTTP 422, `PipelineError` returns a plain-language JSON error with a matching 4xx or 5xx status. This is a thin wrapper and adds no detection logic.
     - Note: the brief and tech steering name FastAPI, but the requirements and design do not describe an endpoint, so this task stays minimal and is traced to the programmatic-JSON requirement.
     - _Requirements: 12.5, 13.1_
 
-  - [ ] 18.2 Test the endpoint
+  - [x] 18.2 Test the endpoint
     - Unit tests with FastAPI `TestClient` and a stub pipeline: success returns card JSON equal to `to_json`, invalid ID gives 422, unknown extension gives a readable error, `no_ai` passed through, no secrets in responses.
     - _Requirements: 12.5, 13.1, 15.6_
 
-  - [ ] 18.3 Checkpoint: run the whole test suite
+  - [x] 18.3 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
 - [ ] 19. End-to-end run on fixtures

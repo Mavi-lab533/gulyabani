@@ -13,39 +13,22 @@ Known limits (also listed in docs/what-it-does-not-cover.md):
 
 from __future__ import annotations
 
-import os
 import sys
-from collections.abc import Mapping
 from typing import Annotated
 
 import typer
 from pydantic import ValidationError
 
-from gulyabani.config import SECRET_NAME_PARTS, Settings
+from gulyabani.config import Settings
 from gulyabani.ingester import parse_semver
 from gulyabani.models import GulyabaniError
 from gulyabani.pipeline import EXTENSION_ID, PipelineError, map_exception, run_scan
+from gulyabani.scrub import scrub
 
 app = typer.Typer(help="Gulyabani: guards AI code editors from bad extensions.", add_completion=False)
 
 USAGE = "Usage: gulyabani scan <namespace>.<name> [--version <semver>] [--output text|json] [--no-ai]"
 OUTPUT_CHOICES = ("text", "json")
-MIN_SECRET_CHARS = 8
-REDACTED = "[REDACTED]"
-
-
-def secret_values(settings: Settings | None, environ: Mapping[str, str]) -> list[str]:
-    """Values to mask in output: the LLM key and secret-looking environment values (longest first)."""
-    values = [settings.llm_api_key.get_secret_value()] if settings is not None else []
-    values += [v for k, v in environ.items() if any(p in k.upper() for p in SECRET_NAME_PARTS)]
-    return sorted({v for v in values if len(v) >= MIN_SECRET_CHARS}, key=len, reverse=True)
-
-
-def scrub(text: str, settings: Settings | None = None, environ: Mapping[str, str] | None = None) -> str:
-    """Replace secret values with [REDACTED]."""
-    for value in secret_values(settings, os.environ if environ is None else environ):
-        text = text.replace(value, REDACTED)
-    return text
 
 
 def _use_utf8() -> None:

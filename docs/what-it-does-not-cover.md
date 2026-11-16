@@ -201,6 +201,17 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **The scan prints nothing until it finishes.** There is no progress line.
 - **A trailing newline in an extension ID was accepted by an earlier check** (`$` matches before a final newline). The ID rules now use `\Z`, in both the pipeline and the ingester, and a test covers it.
 
+## Group 18: HTTP endpoint limits
+- **No login, no rate limit, no queue.** `POST /scan` lets anyone who can reach it start a scan. A scan makes outgoing requests and can spend AI credits. Run it only on a machine you control, on localhost or a private network, and never expose it to the internet as it is.
+- **No server program is installed.** The project depends on FastAPI but not on a server such as Uvicorn, so `gulyabani.api:app` cannot be started yet. Adding one is a new dependency and needs your decision.
+- **A scan holds one worker until it ends.** With the AI review on, this can take a while, and several scans at the same time share one SQLite database file, which may fail with a database error.
+- **Status codes are my choice.** The spec names none. Bad request: 422. Extension or version not found: 404. A missing setting (`ConfigError`): 400. Open VSX or hash problems: 502. Database or migration problems and unexpected errors: 500. A finished scan is always 200, including for `malicious`, `suspicious` and `could not be checked`; read the verdict in the JSON.
+- **Validation errors name the field and the rule, never the value sent.** The default FastAPI 422 body repeats the input, which could echo a secret, so it is replaced.
+- **Everything returned is scrubbed of secret values** by the same rule as the command line: the LLM key and secret-looking environment variables, values of 8 or more characters only.
+- **Settings are read on every request.** A changed environment is picked up without a restart, and a bad setting makes the request fail with 500.
+- **No CORS setup.** A web page on another origin cannot call the endpoint from a browser.
+- **The API imports the command line module** (for `load_settings`), so it needs Typer installed.
+
 ## What the numbers do not show
 
 - Results on the test set describe that set, not all of Open VSX.
