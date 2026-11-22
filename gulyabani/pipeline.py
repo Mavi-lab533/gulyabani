@@ -9,6 +9,9 @@ everything. The rules it keeps:
 - Every check that did not run is carried forward as a skipped check. A skipped or failed check
   can never end in "clean": the answer is "could not be checked".
 - With `--no-ai` no adapter is created and no LLM setting is read.
+- A "not on the malicious list" answer from an out-of-date saved copy is a skipped check, so it
+  cannot end in "clean". A match found in an old copy still counts. A text file that could not be
+  read is a skipped check too (listed as "could not be read"); findings from other files decide as before.
 - A hard-proof match is confirmed by the Judge without the AI.
 - An AI failure falls back to Stage 1; it does not stop the scan.
 

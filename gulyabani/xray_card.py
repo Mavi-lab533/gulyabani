@@ -7,7 +7,9 @@ The card is built from the Judge's verdict and shows only what it can back up:
 - A claim the Judge dropped for lack of evidence is shown as "unproven", never as a finding.
 - A check that did not run is listed as "could not be checked". A card never says "clean" when
   a check was skipped: such a card is shown as "could not be checked".
-- The Open VSX malicious-list result is shown with its source and the age of the saved copy.
+- The Open VSX malicious-list result is shown with its source and the age of the saved copy. A
+  "not on the list" answer from an out-of-date copy is a skipped check ("could not be checked"); a
+  match found in an old copy still counts.
 
 Everything here is pure text work. Nothing is executed and nothing touches the network.
 
@@ -47,6 +49,7 @@ from gulyabani.models import (
     XRayCard,
 )
 
+STALE_LIST_LINE = "Open VSX malicious list: the malicious list copy is out of date."
 AI_UNAVAILABLE_NOTICE = "AI unavailable \u2014 Stage 1 only"
 UNTRUSTED_ADVICE = "Treat this extension as untrusted until a human reviews it."
 MAX_FINDINGS_SHOWN = 10
@@ -218,6 +221,10 @@ def malicious_list_skip_line(info: MaliciousListInfo | None) -> str | None:
         return "Open VSX malicious list: the check was not run."
     if info.status == "not_checked":
         return "Open VSX malicious list: " + (info.note or "the check could not be completed.")
+    if info.status == "not_listed" and info.stale:
+        # A "not on the list" answer from an out-of-date copy is not a clean answer. A match in an old
+        # copy is still a finding, so "listed" is not affected. (Deliberate deviation from Req 17.5.)
+        return STALE_LIST_LINE
     return None
 
 
@@ -233,7 +240,7 @@ def _skipped_from_reasons(reasons: Iterable[str]) -> list[str]:
 
 
 def _guard(verdict: Verdict, skipped: Sequence[str]) -> Verdict:
-    """Never print "clean" when a check was skipped: show "could not be checked" instead."""
+    """Never print "clean" when a check was skipped or degraded: show "could not be checked" instead."""
     if verdict.verdict != "clean" or not skipped:
         return verdict
     return replace(verdict, verdict="unscanned", confidence=0.0, reasons=[UNCHECKED_REASON, *verdict.reasons],
@@ -275,8 +282,11 @@ def build_summary(
     kind = verdict.verdict
     if kind == "unscanned":
         why = unscanned_reason
+        first = verdict.reasons[0] if verdict.reasons else UNCHECKED_REASON
+        if not why and first == UNCHECKED_REASON and skipped:
+            # The general sentence says nothing useful. Name the first check that did not run.
+            why = skipped[0].removeprefix("Open VSX malicious list: ")
         if not why:
-            first = verdict.reasons[0] if verdict.reasons else UNCHECKED_REASON
             why = first[len(COULD_NOT_BE_CHECKED):] if first.startswith(COULD_NOT_BE_CHECKED) else first
         if not why.strip():
             why = "some checks could not be completed"

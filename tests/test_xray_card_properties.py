@@ -65,7 +65,8 @@ def test_rendered_card_round_trip(v, signals, info) -> None:  # type: ignore[no-
 )
 def test_a_card_is_never_clean_when_a_check_did_not_run(v, skipped, info) -> None:  # type: ignore[no-untyped-def]
     card = render_card("a.b", "A", "1.0.0", v, skipped_checks=skipped, malicious_list=info)
-    did_not_run = bool(skipped) or info is None or info.status == "not_checked"
+    out_of_date = info is not None and info.status == "not_listed" and info.stale
+    did_not_run = bool(skipped) or info is None or info.status == "not_checked" or out_of_date
     if did_not_run:
         assert card.verdict.verdict == "unscanned"
         assert "Verdict: Clean" not in card.to_text() and card.skipped_checks

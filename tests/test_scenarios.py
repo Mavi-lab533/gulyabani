@@ -106,7 +106,11 @@ def test_the_coverage_scenario_has_the_pieces_the_task_asks_for() -> None:
     assert not archive.entries["extension/addon.node"].is_text
     assert sum(1 for p in archive.entries if p.startswith("extension/lib/part")) == 5
     clean = read_archive(SCENARIOS["coverage_clean"].builder()[1], max_text_file_bytes=4096)
-    assert "extension/lib/huge.js" not in clean.entries and "extension/lib/run.js" not in clean.entries
+    assert not clean.entries["extension/lib/huge.js"].is_text  # the oversized file is part of this scenario too
+    assert "extension/lib/run.js" not in clean.entries  # but nothing that fires a rule
+    entry_only = read_archive(SCENARIOS["coverage_entry_unread"].builder()[1], max_text_file_bytes=4096)
+    assert "extension/lib/huge.js" not in entry_only.entries and "extension/lib/run.js" not in entry_only.entries
+    assert not entry_only.entries["extension/addon.node"].is_text
 
 
 def test_the_hostile_scenario_has_look_alikes_in_a_file_name_and_in_source() -> None:

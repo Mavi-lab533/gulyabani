@@ -323,15 +323,69 @@ def test_a_failed_fetch_with_no_cache_is_a_recorded_skipped_check(tmp_path: Path
     assert "Malicious list: could not be checked" in card.to_text()
 
 
-def test_a_failed_fetch_with_a_stale_cache_uses_it_and_says_so(tmp_path: Path) -> None:
+def test_a_failed_fetch_with_a_stale_cache_uses_it_but_is_could_not_be_checked(tmp_path: Path) -> None:
     run = prepare(tmp_path, "benign")
-    run.scan()
+    assert run.scan().verdict.verdict == "clean"
     age_the_list(run)
     run.server.list_status = 500
     card = run.scan()
     assert run.server.count(LIST_FRAGMENT) >= 2
     assert card.malicious_list is not None and card.malicious_list.status == "not_listed" and card.malicious_list.stale is True
-    assert "the copy is out of date" in card.to_text()
+    assert card.verdict.verdict == "unscanned" and "Verdict: Could not be checked (unscanned)" in card.to_text()
+    assert "Open VSX malicious list: the malicious list copy is out of date." in card.skipped_checks
+    assert "the malicious list copy is out of date" in card.plain_summary and "the copy is out of date" in card.to_text()
+
+
+def test_a_match_in_a_stale_copy_is_still_malicious(tmp_path: Path) -> None:
+    run = prepare(tmp_path, "benign")
+    run.server.malicious = ["Example-Corp.Calm-Notes"]
+    assert run.scan().verdict.verdict == "malicious"
+    age_the_list(run)
+    run.server.list_status = 500
+    card = run.scan()
+    assert card.malicious_list is not None and card.malicious_list.status == "listed" and card.malicious_list.stale is True
+    assert (card.verdict.verdict, card.verdict.confidence) == ("malicious", 1.0)
+
+
+def test_an_old_copy_beside_a_real_finding_keeps_the_finding_as_the_verdict(tmp_path: Path) -> None:
+    run = prepare(tmp_path, "possessed")
+    run.scan()
+    age_the_list(run)
+    run.server.list_status = 500
+    card = run.scan()
+    assert (card.verdict.verdict, card.verdict.confidence) == ("suspicious", 0.8)
+    assert "Open VSX malicious list: the malicious list copy is out of date." in card.skipped_checks
+
+
+# --- a text file that cannot be read ---------------------------------------------------------------------------------------------------------
+
+
+def test_an_unreadable_text_file_alone_is_could_not_be_checked_not_suspicious(tmp_path: Path) -> None:
+    run = prepare(tmp_path, "unreadable_text")
+    card = run.scan(no_ai=True)
+    assert card.verdict.verdict == "unscanned" and card.what_to_do is None and card.findings == []
+    text = card.to_text()
+    assert "Verdict: Could not be checked (unscanned)" in text and "Verdict: Suspicious" not in text
+    assert "extension/legacy.js could not be read: it is not valid UTF-8 text." in card.skipped_checks
+    assert "Files not read: extension/legacy.js (could not be decoded)" in text
+    (error,) = signals_of(run, "scan_error")
+    assert error.extra["could_not_be_checked"] is True and error.file_path == "extension/legacy.js"
+
+
+def test_an_unreadable_text_file_beside_other_findings_leaves_the_findings_in_charge(tmp_path: Path) -> None:
+    run = prepare(tmp_path, "unreadable_text_with_finding")
+    card = run.scan(no_ai=True)
+    assert (card.verdict.verdict, card.verdict.confidence) == ("suspicious", 0.7)
+    assert [f.technical for f in card.findings] == ["child process"]
+    assert "extension/legacy.js could not be read: it is not valid UTF-8 text." in card.skipped_checks
+    assert "Files not read: extension/legacy.js (could not be decoded)" in card.to_text()
+
+
+def test_an_unreadable_text_file_result_is_not_reused_from_the_cache(tmp_path: Path, runs: list[int]) -> None:
+    run = prepare(tmp_path, "unreadable_text")
+    run.scan()
+    run.scan()
+    assert len(runs) == 2
 
 
 def test_an_extension_on_the_list_is_malicious_for_any_version(tmp_path: Path) -> None:

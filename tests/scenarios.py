@@ -254,6 +254,28 @@ def coverage_budget(*, oversized_text: bool = True, with_signal: bool = True) ->
     return make_metadata(ns, name, "1.0.0"), package(files, package_json), None
 
 
+# --- a text file that cannot be decoded ------------------------------------------------------------------------------------------------
+
+UNDECODABLE = b"var a = 1;\n\xff\xfe\x00 not utf-8 \x80\x81\n"
+
+
+def unreadable_text() -> Scenario:
+    """Harmless code plus one `.js` file that is not valid UTF-8, and nothing else suspicious."""
+    ns, name = "example-corp", "odd-encoding"
+    files: dict[str, str | bytes] = {"extension/main.js": "console.log('hello');\n", "extension/legacy.js": UNDECODABLE}
+    return make_metadata(ns, name, "1.0.0"), package(files, manifest(ns, name, "1.0.0")), None
+
+
+def unreadable_text_with_finding() -> Scenario:
+    """The same, but another file has a real finding (a `child_process` call)."""
+    ns, name = "example-corp", "odd-encoding-risky"
+    files: dict[str, str | bytes] = {
+        "extension/main.js": 'require("child_process").exec(userInput);\n',
+        "extension/legacy.js": UNDECODABLE,
+    }
+    return make_metadata(ns, name, "1.0.0"), package(files, manifest(ns, name, "1.0.0")), None
+
+
 # --- task 19.13: marker look-alikes in a file name and in source -----------------------------------------------------------------------
 
 HOSTILE_MAIN = (
@@ -300,8 +322,13 @@ SCENARIOS: dict[str, ScenarioInfo] = {
     "binary_only": ScenarioInfo(binary_only),
     "minified_possessed": ScenarioInfo(minified_possessed),
     "coverage_budget": ScenarioInfo(coverage_budget, settings={"max_text_file_bytes": MAX_TEXT_BYTES}),
-    "coverage_clean": ScenarioInfo(
+    # Nothing fires a rule. An unread entry file AND an oversized text file (a skipped check).
+    "coverage_clean": ScenarioInfo(lambda: coverage_budget(with_signal=False), settings={"max_text_file_bytes": MAX_TEXT_BYTES}),
+    # Nothing fires a rule and no check is skipped: only the entry file is unread (the coverage cap).
+    "coverage_entry_unread": ScenarioInfo(
         lambda: coverage_budget(oversized_text=False, with_signal=False), settings={"max_text_file_bytes": MAX_TEXT_BYTES}
     ),
+    "unreadable_text": ScenarioInfo(unreadable_text),
+    "unreadable_text_with_finding": ScenarioInfo(unreadable_text_with_finding),
     "hostile_markers": ScenarioInfo(hostile_markers),
 }

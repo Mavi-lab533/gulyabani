@@ -64,8 +64,22 @@ def test_the_minified_possessed_update(tmp_path: Path) -> None:
 # --- 19.12 coverage and budget -----------------------------------------------------------------------------------------------------------
 
 
-def test_a_would_be_clean_verdict_with_an_unread_entry_file_is_suspicious_with_the_note(tmp_path: Path) -> None:
+def test_an_unread_entry_file_and_an_oversized_text_file_together_are_could_not_be_checked(tmp_path: Path) -> None:
+    """The oversized text file is a skipped check, so the answer is "could not be checked", not "suspicious"."""
     run = prepare(tmp_path, "coverage_clean")
+    card = run.scan(no_ai=True)
+    assert (card.verdict.verdict, card.verdict.confidence) == ("unscanned", 0.0)
+    assert "extension/lib/huge.js could not be read: it is larger than 4096 bytes." in card.skipped_checks
+    text = card.to_text()
+    assert "Verdict: Could not be checked (unscanned)" in text and "Verdict: Suspicious" not in text
+    assert "Files not read: extension/addon.node (binary file); extension/lib/huge.js (too large to read)" in text
+    stored = json.loads(card.to_json())["verdict"]["coverage"]
+    assert stored["sensitive_lines_total"] == LIB_FILES * LINES_PER_FILE and stored["stage1_only"] is True
+    assert [u["path"] for u in stored["unread_files"]] == ["extension/addon.node", "extension/lib/huge.js"]
+
+
+def test_a_would_be_clean_verdict_with_an_unread_entry_file_is_suspicious_with_the_note(tmp_path: Path) -> None:
+    run = prepare(tmp_path, "coverage_entry_unread")
     card = run.scan(no_ai=True)
     assert (card.verdict.verdict, card.verdict.confidence) == ("suspicious", 0.5)
     assert card.verdict.reasons[0] == NOT_SHOWN_NOTE and NOT_SHOWN_NOTE in card.notes

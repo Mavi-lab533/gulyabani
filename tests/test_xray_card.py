@@ -259,6 +259,38 @@ def test_a_clean_verdict_with_a_skipped_check_is_shown_as_could_not_be_checked()
     assert c.what_to_do is None and UNTRUSTED_ADVICE in c.plain_summary
 
 
+STALE = MaliciousListInfo("not_listed", SOURCE, "t", 7200, True)
+STALE_LINE = "Open VSX malicious list: the malicious list copy is out of date."
+
+
+def test_a_not_listed_answer_from_an_out_of_date_copy_is_could_not_be_checked() -> None:
+    c = card(verdict("clean"), malicious_list=STALE)
+    assert c.verdict.verdict == "unscanned" and c.verdict.confidence == 0.0
+    assert c.skipped_checks == [STALE_LINE]
+    assert "the malicious list copy is out of date" in c.plain_summary and UNTRUSTED_ADVICE in c.plain_summary
+    text = c.to_text()
+    assert "Verdict: Could not be checked (unscanned)" in text and "Verdict: Clean" not in text
+    assert f"  - {STALE_LINE}" in text and "the copy is out of date" in text  # the list line and the reason
+    assert c.what_to_do is None and c.findings == []
+
+
+def test_a_fresh_copy_is_still_clean() -> None:
+    fresh = MaliciousListInfo("not_listed", SOURCE, "t", 7200, False)
+    assert card(verdict("clean"), malicious_list=fresh).verdict.verdict == "clean"
+
+
+def test_a_match_found_in_an_old_copy_still_counts() -> None:
+    old_match = MaliciousListInfo("listed", SOURCE, "t", 7200, True, entry="acme.tool")
+    c = card(verdict("malicious", ["Open VSX malicious list entry"]), malicious_list=old_match)
+    assert c.verdict.verdict == "malicious" and c.skipped_checks == []
+    assert 'on the Open VSX malicious list (entry "acme.tool")' in c.to_text()
+
+
+def test_an_out_of_date_copy_beside_real_findings_is_listed_and_does_not_change_the_verdict() -> None:
+    c = card(verdict("suspicious"), signals=[CHILD], malicious_list=STALE)
+    assert c.verdict.verdict == "suspicious" and c.skipped_checks == [STALE_LINE]
+
+
 def test_skipped_checks_are_listed_on_non_clean_cards_too() -> None:
     c = card(verdict("suspicious"), signals=[CHILD], skipped_checks=["Name collision check skipped."])
     assert c.verdict.verdict == "suspicious" and c.skipped_checks == ["Name collision check skipped."]

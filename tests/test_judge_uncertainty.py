@@ -172,6 +172,17 @@ def test_a_skipped_check_makes_an_otherwise_clean_scan_could_not_be_checked() ->
     assert COULD_NOT_BE_CHECKED + "Evil Twin check skipped: the Marketplace could not be reached." in v.reasons
 
 
+def test_a_file_that_could_not_be_read_is_a_skipped_check_not_a_low_finding() -> None:
+    unreadable = sig("scan_error", LOW, "extension/legacy.js", None, "extension/legacy.js could not be read: it is not valid UTF-8 text.",
+                     reason="undecodable", could_not_be_checked=True)
+    alone = run(bundle_of(), signals=[unreadable])
+    assert (alone.verdict, alone.confidence) == ("unscanned", 0.0) and alone.reasons[0] == UNCHECKED_REASON
+    assert COULD_NOT_BE_CHECKED + unreadable.evidence_text in alone.reasons
+    beside = run(bundle_of(), signals=[unreadable, sig("child_process", MEDIUM, None, None, "cp.exec")])
+    assert (beside.verdict, beside.confidence) == ("suspicious", 0.7)  # the finding decides, as before
+    assert COULD_NOT_BE_CHECKED + unreadable.evidence_text in beside.reasons
+
+
 def test_a_skipped_check_also_stops_a_stage_two_clean() -> None:
     bundle = bundle_of(ex(1, severity=MEDIUM, reach="reachable"))
     agents = (agent("clean", bundle, [1]), agent("clean", bundle, [1]))

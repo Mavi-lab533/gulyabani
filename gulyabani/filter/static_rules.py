@@ -436,11 +436,18 @@ def _child_process_signals(file: _File) -> list[Signal]:
 
 
 def _scan_error(path: str, reason: str, max_bytes: int) -> Signal:
+    """A skipped check for one file, not a finding: the file could not be read.
+
+    The signal is marked `could_not_be_checked`, so the Judge lists it as a check that did not run
+    and never turns it into a verdict by itself. Findings from other files decide as before.
+    """
     if reason == "too_large":
-        text = f"This file is larger than {max_bytes} bytes, so it was not scanned."
+        why = f"it is larger than {max_bytes} bytes"
     else:
-        text = "This file is not valid UTF-8 text, so it was not scanned."
-    return Signal("scan_error", "low", path, None, text[:EVIDENCE_MAX_CHARS], {"reason": reason})
+        why = "it is not valid UTF-8 text"
+    text = f"{path} could not be read: {why}."
+    extra = {"reason": reason, "could_not_be_checked": True}
+    return Signal("scan_error", "low", path, None, text[:EVIDENCE_MAX_CHARS], extra)
 
 
 def _first_activation(files: list[_File]) -> tuple[_File, int, int] | None:
@@ -492,8 +499,9 @@ def scan_archive(
     """Run every static rule over every entry of `archive`.
 
     Entries are read in path order. An entry that is kept as bytes because it
-    is not valid UTF-8 (or is over the size limit) gives a low `scan_error`
-    signal with no line number, and scanning goes on with the other entries.
+    is not valid UTF-8 (or is over the size limit) gives a `scan_error` signal
+    with no line number, marked as a skipped check ("could not be read"), and
+    scanning goes on with the other entries.
     """
     manifest = _manifest_dict(archive)
     allowed = frozenset(

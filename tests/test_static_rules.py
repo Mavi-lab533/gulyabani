@@ -54,19 +54,21 @@ def test_signal_has_path_line_type_and_severity() -> None:
     assert signal.evidence_text == EVIL + '";'  # from the hit column to the end of the line
 
 
-def test_undecodable_file_gives_scan_error_and_scanning_continues() -> None:
+def test_undecodable_file_gives_a_skipped_check_and_scanning_continues() -> None:
     signals = scan({"extension/bad.js": b"var a;\xff\xfe", JS: f'var u = "{EVIL}";'})
     (error,) = of_type(signals, "scan_error")
     assert (error.severity, error.file_path, error.line_number) == ("low", "extension/bad.js", None)
-    assert "UTF-8" in error.evidence_text
+    assert error.evidence_text == "extension/bad.js could not be read: it is not valid UTF-8 text."
+    assert error.extra == {"reason": "undecodable", "could_not_be_checked": True}  # a skipped check, not a finding
     assert len(of_type(signals, "external_url")) == 1  # the other file was still scanned
 
 
-def test_oversized_text_file_gives_scan_error() -> None:
+def test_oversized_text_file_gives_a_skipped_check() -> None:
     small = Settings(_env_file=None, max_text_file_bytes=50)
     signals = scan({JS: "a" * 200}, settings=small)
     (error,) = of_type(signals, "scan_error")
-    assert error.extra["reason"] == "too_large"
+    assert error.extra["reason"] == "too_large" and error.extra["could_not_be_checked"] is True
+    assert error.evidence_text == f"{JS} could not be read: it is larger than 50 bytes."
 
 
 def test_binary_and_image_files_give_no_scan_error() -> None:
