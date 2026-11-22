@@ -17,7 +17,7 @@ Gulyabani is a ghoul that guards your AI code editor. It catches malicious, impe
 Hobbyist and professional developers using Kiro or any Open VSX–based editor, and small teams without a security department.
 
 ## Core principles
-1. **AI interprets, code decides.** The Judge is deterministic code. Every verdict must cite lines that exist in the evidence bundle.
+1. **AI interprets, code decides.** The Judge is deterministic code. Every verdict must cite lines that exist in the GulyabaniGrimoire.
 2. **Never execute extension code** outside an isolated cloud sandbox.
 3. **Honest measurement.** Every number is reproducible by a script; misses are reported as clearly as catches.
 4. **Gulyabani warns; the user decides.** A "malicious" verdict proves the code has the *capability* to cause harm, line by line — not that it has harmed anyone.
@@ -26,7 +26,7 @@ Hobbyist and professional developers using Kiro or any Open VSX–based editor, 
 ## Architecture (funnel: cheap first, expensive last)
 Inputs: Open VSX API, VS Code Marketplace + GitHub (identity), the user's installed extensions and `mcp.json`.
 Stage 1 (no AI): identity check, version-diff fingerprint, static rules, campaign memory, Open VSX malicious list.
-Stage 2 (AI court, only when needed): evidence bundle built by code tools → Hunter → Gulyabani (devil's advocate) → deterministic Judge.
+Stage 2 (AI court, only when needed): GulyabaniGrimoire built by code tools → Hunter → Gulyabani (devil's advocate) → deterministic Judge.
 Outputs: X-Ray Card, Haunted House dashboard, Kiro hook, Autopsy reports, measurements.
 (Full rules for Stage 1 and Stage 2 are in `.kiro/specs/core-detection-pipeline/requirements.md`.)
 

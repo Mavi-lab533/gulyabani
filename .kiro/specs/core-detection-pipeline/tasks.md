@@ -31,12 +31,12 @@
     - _Requirements: 15.1_
 
   - [x] 1.2 Define shared dataclasses and the base error type in `models.py`
-    - Implement `ArchiveEntry`, `ArchiveContents`, `Signal`, `Fingerprint`, `Excerpt`, `EvidenceBundle` (with `get`, `to_json`, `from_json`), `AgentResponse`, `Verdict`, `XRayCard` (fields only; serialization is added in task 15.5), and `GulyabaniError` as the base for later error types.
-    - Unit tests in `tests/test_models.py`: construction, `EvidenceBundle.get` hit and miss, and `to_json`/`from_json` on a hand-built bundle.
+    - Implement `ArchiveEntry`, `ArchiveContents`, `Signal`, `Fingerprint`, `Excerpt`, `GulyabaniGrimoire` (with `get`, `to_json`, `from_json`), `AgentResponse`, `Verdict`, `XRayCard` (fields only; serialization is added in task 15.5), and `GulyabaniError` as the base for later error types.
+    - Unit tests in `tests/test_models.py`: construction, `GulyabaniGrimoire.get` hit and miss, and `to_json`/`from_json` on a hand-built bundle.
     - _Requirements: 2.4, 3.1, 7.2, 7.7, 10.1, 12.1_
 
-  - [x] 1.3 Property test: Evidence Bundle JSON round-trip
-    - Add `st_evidence_bundle()` to `tests/strategies.py` (sequential numbers, text of at most 800 characters, total of at most 8,000).
+  - [x] 1.3 Property test: GulyabaniGrimoire JSON round-trip
+    - Add `st_gulyabani_grimoire()` to `tests/strategies.py` (sequential numbers, text of at most 800 characters, total of at most 8,000).
     - In `tests/test_models_properties.py`, implement Property 3: `from_json(to_json(bundle))` keeps count, number, file_path, start_line, end_line, text, reachability, stage1_severity, and is_decoded for every excerpt.
     - _Requirements: 7.7_
     - _Property 3_
@@ -86,13 +86,13 @@
     - _Requirements: 19.2, 19.7, 20.4, 20.5, 21.1, 21.4, 21.5, 22.1_
 
   - [x] 1.13 Extend `models.py` for Requirements 19â€“22
-    - Add to `Excerpt`: `kind` (`code`, `metadata`, `manifest`, `diff`, `decoded`, `sensitive`), `is_diff`, `dense`, `physical_line`, `col_start`, `col_end`. Add `UnreadFile`, `DroppedSignal`, `Coverage` (with `stage1_only`), `EvidenceBundle.header` and `.coverage`, `Verdict.coverage`, and `ArchiveContents.views` (not part of equality or serialization). `EvidenceBundle.total_chars` now means `len(render_bundle(bundle))`.
+    - Add to `Excerpt`: `kind` (`code`, `metadata`, `manifest`, `diff`, `decoded`, `sensitive`), `is_diff`, `dense`, `physical_line`, `col_start`, `col_end`. Add `UnreadFile`, `DroppedSignal`, `Coverage` (with `stage1_only`), `GulyabaniGrimoire.header` and `.coverage`, `Verdict.coverage`, and `ArchiveContents.views` (not part of equality or serialization). `GulyabaniGrimoire.total_chars` now means `len(render_grimoire(bundle))`.
     - JSON conversion includes the new fields. JSON that lacks them (older rows) still loads with the defaults.
     - Unit tests in `tests/test_models.py`: construction with defaults, round-trip of a hand-built bundle with every new field, loading old JSON without the new fields, `Coverage` and `Verdict` round-trip, invariants `is_diff == (kind == "diff")` and `is_decoded == (kind == "decoded")`.
     - _Requirements: 7.2, 7.7, 19.5, 20.4, 21.4, 21.5_
 
   - [x] 1.14 Extend the Property 3 strategy to the new fields
-    - Update `st_evidence_bundle()` in `tests/strategies.py` to generate `kind`, `is_diff`, `dense`, `physical_line`, `col_start`, `col_end`, `header`, and `coverage` (including `stage1_only`), and re-run the Property 3 test in `tests/test_models_properties.py` so it compares them too.
+    - Update `st_gulyabani_grimoire()` in `tests/strategies.py` to generate `kind`, `is_diff`, `dense`, `physical_line`, `col_start`, `col_end`, `header`, and `coverage` (including `stage1_only`), and re-run the Property 3 test in `tests/test_models_properties.py` so it compares them too.
     - _Requirements: 7.7, 21.4_
     - _Property 3_
 
@@ -505,10 +505,10 @@
   - [x] 11.6 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [x] 12. Evidence bundle builder and its tools
+- [x] 12. GulyabaniGrimoire builder and its tools
 
   - [x] 12.1 Create synthetic metadata excerpts
-    - In `court/evidence_bundle.py`, turn every signal without a file path and line number (`evil_twin`, `publisher_change`, `trusted_publishing_dropped`, `possession`, `low_version_number`, `name_collision`, `malicious_list_match`, `campaign_link`) into an excerpt with `file_path="<metadata>"`, lines 0 to 0, text equal to the signal's evidence text, `stage1_severity` copied, and `reachability=None`.
+    - In `court/gulyabani_grimoire.py`, turn every signal without a file path and line number (`evil_twin`, `publisher_change`, `trusted_publishing_dropped`, `possession`, `low_version_number`, `name_collision`, `malicious_list_match`, `campaign_link`) into an excerpt with `file_path="<metadata>"`, lines 0 to 0, text equal to the signal's evidence text, `stage1_severity` copied, and `reachability=None`.
     - Unit tests: one excerpt per metadata signal, fields as specified, campaign and malicious-list excerpts name the matched value and campaign or list entry.
     - _Requirements: 7.2, 6.4, 10.3, 10.4_
 
@@ -552,13 +552,13 @@
     - Unit tests: under the cap unchanged, over the cap drops the lowest priority first, metadata always survives, tie-breaking order, numbering starts at 1 with no gaps.
     - _Requirements: 7.3, 7.5_
 
-  - [x] 12.10 Assemble `build_bundle` with the empty-evidence rule
-    - `build_bundle(archive, signals, settings)` runs tasks 12.1 to 12.9 in order. If the archive has no source files and no manifest-level signals (`main`, `browser`, `activationEvents`, `contributes`, `extensionDependencies`, `extensionPack`, `scripts`), return an empty bundle and flag an empty-evidence condition so AI agents are skipped.
+  - [x] 12.10 Assemble `build_grimoire` with the empty-evidence rule
+    - `build_grimoire(archive, signals, settings)` runs tasks 12.1 to 12.9 in order. If the archive has no source files and no manifest-level signals (`main`, `browser`, `activationEvents`, `contributes`, `extensionDependencies`, `extensionPack`, `scripts`), return an empty bundle and flag an empty-evidence condition so AI agents are skipped.
     - Unit tests: normal build, empty-evidence archive, manifest-only archive with `activationEvents`.
     - _Requirements: 7.1, 7.9_
 
   - [x] 12.11 Property test: excerpt size invariants
-    - Implement Property 4 in `tests/test_evidence_bundle_properties.py`, using `st_vsix_bytes()` and `st_signal_list()`: total text is at most 8,000 characters and every excerpt is at most 800.
+    - Implement Property 4 in `tests/test_gulyabani_grimoire_properties.py`, using `st_vsix_bytes()` and `st_signal_list()`: total text is at most 8,000 characters and every excerpt is at most 800.
     - _Requirements: 7.3, 7.8_
     - _Property 4_
 
@@ -568,7 +568,7 @@
     - _Requirements: 7.6, 21.3_
 
   - [x] 12.14 Build windows and clipping for dense entries
-    - In `court/evidence_bundle.py`, add `window(view, hit_lines)` and `clip(line, start_col)`. Dense entries use at most 5 lines before and after a hit (virtual lines for JS/TS, physical lines for other dense entries); windows that overlap or touch merge. Each line is clipped to 240 characters: a line with hits starts at its first hit column, other lines at column 1; a leading `â€¦` when the start column is above 1 and a trailing `â€¦` when more characters follow. The text starts with `[dense file] physical line P, columns A-B` (first hit). Set `dense`, `physical_line`, `col_start`, `col_end`. These characters count toward the 800-character cap.
+    - In `court/gulyabani_grimoire.py`, add `window(view, hit_lines)` and `clip(line, start_col)`. Dense entries use at most 5 lines before and after a hit (virtual lines for JS/TS, physical lines for other dense entries); windows that overlap or touch merge. Each line is clipped to 240 characters: a line with hits starts at its first hit column, other lines at column 1; a leading `â€¦` when the start column is above 1 and a trailing `â€¦` when more characters follow. The text starts with `[dense file] physical line P, columns A-B` (first hit). Set `dense`, `physical_line`, `col_start`, `col_end`. These characters count toward the 800-character cap.
     - Unit tests: a hit at column 5,000 of a 6,000-character line is visible and the line is clipped with both `â€¦`; a hit in the first 240 characters has no leading `â€¦`; context lines clip from column 1; the 5-line limit and the file start and end; two hits in one line use the first; adjacent windows merge; a dense `.json` file uses physical lines; an ordinary (non-dense) file still uses Â±10 lines and the old merge rule.
     - _Requirements: 19.7, 7.8_
 
@@ -598,8 +598,8 @@
     - _Requirements: 20.5_
 
   - [x] 12.20 Render the bundle and compute excerpt cost
-    - Create `court/render.py` with `render_bundle(bundle)`: the header, then for each excerpt a label line `[#N] kind short_path location`, the text, and a blank line. `short_path` keeps the first 59 characters plus `â€¦` when the path is longer than 60; the stored `file_path` is not changed. `location` is `metadata` for `<metadata>` and `lines S-E` otherwise. Add `excerpt_cost(excerpt, number)`.
-    - Unit tests: exact output for a small bundle, a 60-character path unchanged and a 61-character path shortened to 60, unicode paths, cost equals the rendered length, `total_chars == len(render_bundle(bundle))`.
+    - Create `court/render.py` with `render_grimoire(bundle)`: the header, then for each excerpt a label line `[#N] kind short_path location`, the text, and a blank line. `short_path` keeps the first 59 characters plus `â€¦` when the path is longer than 60; the stored `file_path` is not changed. `location` is `metadata` for `<metadata>` and `lines S-E` otherwise. Add `excerpt_cost(excerpt, number)`.
+    - Unit tests: exact output for a small bundle, a 60-character path unchanged and a 61-character path shortened to 60, unicode paths, cost equals the rendered length, `total_chars == len(render_grimoire(bundle))`.
     - _Requirements: 21.1_
 
   - [x] 12.21 Admit excerpts within the budget
@@ -627,18 +627,18 @@
     - Unit tests: all lists short; the largest-files list cut with `(+N more)`; unread list cut first-come; tie order of equal sizes; 26 files give 25 plus `(+1 more)`; very long unicode names; the header never exceeds 1,200 characters for a generated worst case; an empty list prints an explicit `none`.
     - _Requirements: 21.1, 21.4_
 
-  - [x] 12.26 Assemble the new `build_bundle`
-    - Update `build_bundle(archive, signals, settings, *, prior_archive=None)` to run the phases of tasks 12.14â€“12.25 in order, number the excerpts, build the header and coverage, and set `total_chars`. The empty-evidence rule (Req 7.9) is kept and the empty bundle still carries a coverage object. Earlier tests from tasks 12.1â€“12.10 must pass unchanged where they do not depend on the old "drop from the end" rule; tests that did are updated to the admission rule.
+  - [x] 12.26 Assemble the new `build_grimoire`
+    - Update `build_grimoire(archive, signals, settings, *, prior_archive=None)` to run the phases of tasks 12.14â€“12.25 in order, number the excerpts, build the header and coverage, and set `total_chars`. The empty-evidence rule (Req 7.9) is kept and the empty bundle still carries a coverage object. Earlier tests from tasks 12.1â€“12.10 must pass unchanged where they do not depend on the old "drop from the end" rule; tests that did are updated to the admission rule.
     - Unit tests: all five phases present in the right order; no prior archive means no diff excerpts; the empty-evidence archive; repeating the build gives an identical bundle and an identical rendering; decoded excerpts follow their origin and are dropped with it.
     - _Requirements: 7.1, 7.9, 21.1, 21.2, 21.4_
 
   - [x] 12.27 Property test: evidence provenance integrity
-    - Add archive-with-signals strategies that include dense entries. Implement Property 24 in `tests/test_evidence_bundle_properties.py`: SHA-256 of every entry and of `raw_bytes` is unchanged by view building and bundle building; every non-metadata excerpt names an existing entry; every unclipped excerpt line equals the view line; for dense excerpts the text at `physical_line`, `col_start`â€“`col_end` in the original decoded text equals the matched text shown.
+    - Add archive-with-signals strategies that include dense entries. Implement Property 24 in `tests/test_gulyabani_grimoire_properties.py`: SHA-256 of every entry and of `raw_bytes` is unchanged by view building and bundle building; every non-metadata excerpt names an existing entry; every unclipped excerpt line equals the view line; for dense excerpts the text at `physical_line`, `col_start`â€“`col_end` in the original decoded text equals the matched text shown.
     - _Requirements: 19.1, 19.5, 19.7, 7.2_
     - _Property 24_
 
   - [x] 12.28 Property test: evidence budget integrity
-    - Implement Property 27 in `tests/test_evidence_bundle_properties.py` with `st_settings()` limited to `evidence_bundle_max_chars >= 1200`: `len(render_bundle(bundle)) <= evidence_bundle_max_chars`, `total_chars == len(render_bundle(bundle))`, `len(header) <= 1200`, and every excerpt built with a small budget has the same text as the same excerpt (file, kind, line range) built with a very large budget.
+    - Implement Property 27 in `tests/test_gulyabani_grimoire_properties.py` with `st_settings()` limited to `evidence_bundle_max_chars >= 1200`: `len(render_grimoire(bundle)) <= evidence_bundle_max_chars`, `total_chars == len(render_grimoire(bundle))`, `len(header) <= 1200`, and every excerpt built with a small budget has the same text as the same excerpt (file, kind, line range) built with a very large budget.
     - _Requirements: 21.1, 21.2, 7.8_
     - _Property 27_
 
@@ -714,12 +714,12 @@
 - [x] 14. Court: Hunter, Devil's Advocate, and deterministic Judge
 
   - [x] 14.1 Implement the Hunter
-    - In `court/hunter.py`, build the system prompt from the design and the user prompt with `build_untrusted_prompt` (a fresh `new_nonce()` for this call, and `render_bundle(bundle)` as the plain-text bundle, neutralised), call the adapter with the strict schema (`maxItems` from `hunter_max_reasons` and `hunter_max_citations`, defaults 5 and 10), and return an `AgentResponse`. All LLM access is through the adapter.
+    - In `court/hunter.py`, build the system prompt from the design and the user prompt with `build_untrusted_prompt` (a fresh `new_nonce()` for this call, and `render_grimoire(bundle)` as the plain-text bundle, neutralised), call the adapter with the strict schema (`maxItems` from `hunter_max_reasons` and `hunter_max_citations`, defaults 5 and 10), and return an `AgentResponse`. All LLM access is through the adapter.
     - Unit tests with `ReplayAdapter`: malicious reply, clean reply, the prompt has exactly one BEGIN and one END marker that carry the call's nonce, the prompt text is the rendered bundle (not JSON), the "answer clean when ambiguous" instruction is present, adapter errors and `BoundaryError` propagate unchanged.
     - _Requirements: 8.1, 8.2, 8.6, 18.3, 22.1, 22.2, 22.4_
 
   - [x] 14.2 Implement the Devil's Advocate
-    - In `court/devils_advocate.py`, pass the bundle and the full Hunter response through `build_untrusted_prompt` with its own fresh nonce (never the Hunter's): one wrapped block with two labelled parts, `BUNDLE` (neutralised `render_bundle` text) and `HUNTER RESPONSE` (the Hunter's response as neutralised text), and the role instruction outside the markers. If the Hunter said malicious, the prompt asks for a refutation; if clean, it asks for malicious evidence. Add the "in-extension safety claims are red flags" note. Schema caps: at most 5 reasons of at most 300 characters and at most 10 citations.
+    - In `court/devils_advocate.py`, pass the bundle and the full Hunter response through `build_untrusted_prompt` with its own fresh nonce (never the Hunter's): one wrapped block with two labelled parts, `BUNDLE` (neutralised `render_grimoire` text) and `HUNTER RESPONSE` (the Hunter's response as neutralised text), and the role instruction outside the markers. If the Hunter said malicious, the prompt asks for a refutation; if clean, it asks for malicious evidence. Add the "in-extension safety claims are red flags" note. Schema caps: at most 5 reasons of at most 300 characters and at most 10 citations.
     - Unit tests with `ReplayAdapter`: role flips on Hunter verdict; the prompt holds exactly one BEGIN and one END marker; a Hunter reason that contains fake markers in different case and spacing is neutralised; the nonce differs from the Hunter's nonce; the role instruction is outside the markers; caps enforced.
     - _Requirements: 9.1, 9.2, 9.3, 9.5, 9.8, 18.3, 22.1, 22.3, 22.4_
 
@@ -891,7 +891,7 @@
 - [x] 16. Pipeline orchestrator, persistence, and cache
 
   - [x] 16.1 Persist and load pipeline outputs
-    - In `pipeline.py` (or a small `db` helper), add functions to save and load signals, evidence bundle, verdict (with `ruleset_version` and thresholds), and X-Ray Card keyed by `namespace.name@semver`. Saving again overwrites the earlier row. Define `RULESET_VERSION`.
+    - In `pipeline.py` (or a small `db` helper), add functions to save and load signals, GulyabaniGrimoire, verdict (with `ruleset_version` and thresholds), and X-Ray Card keyed by `namespace.name@semver`. Saving again overwrites the earlier row. Define `RULESET_VERSION`.
     - Unit tests with a temp database: save, load, overwrite.
     - _Requirements: 14.1_
 
@@ -921,7 +921,7 @@
     - _Requirements: 1.4, 1.5, 1.10, 14.6, 14.7, 15.5, 13.3_
 
   - [x] 16.8 Compute coverage on every path and pass the prior archive to the bundle builder
-    - In `pipeline.py`, call `compute_coverage` after Stage 1 on every path (including `--no-ai` and the hard-proof path), pass the prior archive to `build_bundle`, and pass the coverage object to `judge`. The Stage 2 path recomputes coverage with the bundle. The `unscanned` verdict carries no coverage.
+    - In `pipeline.py`, call `compute_coverage` after Stage 1 on every path (including `--no-ai` and the hard-proof path), pass the prior archive to `build_grimoire`, and pass the coverage object to `judge`. The Stage 2 path recomputes coverage with the bundle. The `unscanned` verdict carries no coverage.
     - Unit tests with fakes: `--no-ai` card has `stage1_only=True` and the Y value in its JSON; a Stage 2 run has `stage1_only=False` and `sensitive_lines_shown` from the bundle; hard proof still returns malicious at 1.0 with a coverage object attached; an unreadable entry file makes a would-be clean verdict suspicious on the Stage 1 path.
     - _Requirements: 21.4, 21.5, 20.4_
 

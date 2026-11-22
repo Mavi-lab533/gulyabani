@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from gulyabani.models import AgentResponse, Coverage, EvidenceBundle, Excerpt, UnreadFile
+from gulyabani.models import AgentResponse, Coverage, GulyabaniGrimoire, Excerpt, UnreadFile
 
 HIGH, MEDIUM, LOW = "high", "medium", "low"
 
@@ -30,8 +30,8 @@ def metadata(number: int, text: str, severity: str = HIGH) -> Excerpt:
     return Excerpt(number, "<metadata>", 0, 0, text, stage1_severity=severity, kind="metadata")  # type: ignore[arg-type]
 
 
-def bundle_of(*excerpts: Excerpt, coverage: Coverage | None = None) -> EvidenceBundle:
-    return EvidenceBundle(excerpts=list(excerpts), coverage=coverage)
+def grimoire_of(*excerpts: Excerpt, coverage: Coverage | None = None) -> GulyabaniGrimoire:
+    return GulyabaniGrimoire(excerpts=list(excerpts), coverage=coverage)
 
 
 def quote(excerpt: Excerpt) -> str:
@@ -40,7 +40,7 @@ def quote(excerpt: Excerpt) -> str:
 
 
 def agent(
-    verdict: str, bundle: EvidenceBundle, cites: list[int], *, quoted: bool = True, confidence: float = 0.9,
+    verdict: str, bundle: GulyabaniGrimoire, cites: list[int], *, quoted: bool = True, confidence: float = 0.9,
     reasons: list[str] | None = None,
 ) -> AgentResponse:
     """An agent answer. With `quoted=True` every cited existing excerpt is quoted in a reason."""

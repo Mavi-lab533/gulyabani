@@ -1,4 +1,4 @@
-"""Property tests for the evidence bundle (tasks 12.11, 12.27, 12.28). No network, no AI."""
+"""Property tests for the GulyabaniGrimoire (tasks 12.11, 12.27, 12.28). No network, no AI."""
 
 from __future__ import annotations
 
@@ -11,11 +11,11 @@ from hypothesis import strategies as st
 from gulyabani.archive_reader import read_archive
 from gulyabani.config import Settings
 from gulyabani.constants import HEADER_MAX_CHARS
-from gulyabani.court.evidence_bundle import build_bundle
-from gulyabani.court.render import render_bundle
+from gulyabani.court.gulyabani_grimoire import build_grimoire
+from gulyabani.court.render import render_grimoire
 from gulyabani.court.windows import TRUNCATION_MARKER
 from gulyabani.filter import ai_patterns, static_rules
-from gulyabani.models import ArchiveContents, EvidenceBundle, Excerpt, Signal
+from gulyabani.models import ArchiveContents, GulyabaniGrimoire, Excerpt, Signal
 from gulyabani.text_view import physical_lines
 from tests.strategies import (
     st_hostile_vsix_bytes,
@@ -48,7 +48,7 @@ def real_signals(archive: ArchiveContents) -> list[Signal]:
 def test_excerpt_size_invariants(raw: bytes, data: st.DataObject) -> None:
     archive = read_archive(raw)
     signals = data.draw(st_signals_for_paths(sorted(archive.entries)))
-    bundle = build_bundle(archive, signals, DEFAULT)
+    bundle = build_grimoire(archive, signals, DEFAULT)
     assert sum(len(e.text) for e in bundle.excerpts) <= 8000
     assert all(len(e.text) <= 800 for e in bundle.excerpts)
     assert [e.number for e in bundle.excerpts] == list(range(1, len(bundle.excerpts) + 1))
@@ -102,7 +102,7 @@ def test_evidence_provenance_integrity(raw: bytes) -> None:
     archive = read_archive(raw)
     before = digests(archive)
     signals = real_signals(archive)
-    bundle = build_bundle(archive, signals, DEFAULT)
+    bundle = build_grimoire(archive, signals, DEFAULT)
     assert digests(archive) == before
     for excerpt in bundle.excerpts:
         if excerpt.file_path == "<metadata>":
@@ -123,12 +123,12 @@ def test_evidence_provenance_integrity(raw: bytes) -> None:
 def test_evidence_budget_integrity(raw: bytes, small: Settings) -> None:
     archive = read_archive(raw)
     signals = real_signals(archive)
-    bundle = build_bundle(archive, signals, small)
-    rendered = render_bundle(bundle)
+    bundle = build_grimoire(archive, signals, small)
+    rendered = render_grimoire(bundle)
     assert len(rendered) <= small.evidence_bundle_max_chars
     assert bundle.total_chars == len(rendered)
     assert len(bundle.header) <= HEADER_MAX_CHARS
-    large = build_bundle(archive, signals, small.model_copy(update={"evidence_bundle_max_chars": 10**7}))
+    large = build_grimoire(archive, signals, small.model_copy(update={"evidence_bundle_max_chars": 10**7}))
     same = {(e.file_path, e.kind, e.start_line, e.end_line): e.text for e in large.excerpts}
     for excerpt in bundle.excerpts:
         key = (excerpt.file_path, excerpt.kind, excerpt.start_line, excerpt.end_line)
@@ -150,7 +150,7 @@ def test_the_dense_checks_are_not_vacuous() -> None:
         }
     )
     archive = read_archive(raw)
-    bundle = build_bundle(archive, real_signals(archive), DEFAULT)
+    bundle = build_grimoire(archive, real_signals(archive), DEFAULT)
     dense = [e for e in bundle.excerpts if e.dense]
     assert {e.file_path for e in dense} == {"extension/a.js", "extension/b.py"}
     for excerpt in dense:
@@ -170,8 +170,8 @@ def test_the_property_helpers_agree_on_a_known_bundle() -> None:
         }
     )
     archive = read_archive(raw)
-    bundle = build_bundle(archive, real_signals(archive), DEFAULT)
-    assert isinstance(bundle, EvidenceBundle) and bundle.excerpts
+    bundle = build_grimoire(archive, real_signals(archive), DEFAULT)
+    assert isinstance(bundle, GulyabaniGrimoire) and bundle.excerpts
     for excerpt in bundle.excerpts:
         if excerpt.kind in ("code", "sensitive"):
             check_whole_lines(archive, excerpt)

@@ -34,7 +34,7 @@ from gulyabani.court.windows import cap_text, shown_range
 from gulyabani.models import (
     AgentResponse,
     Coverage,
-    EvidenceBundle,
+    GulyabaniGrimoire,
     Excerpt,
     Severity,
     Signal,
@@ -95,7 +95,7 @@ def is_manifest_excerpt(excerpt: Excerpt) -> bool:
     return excerpt.file_path.replace("\\", "/").rsplit("/", 1)[-1] == "package.json"
 
 
-def verified_citations(citations: Iterable[int], bundle: EvidenceBundle) -> list[int]:
+def verified_citations(citations: Iterable[int], bundle: GulyabaniGrimoire) -> list[int]:
     """Unique cited numbers that exist in the bundle, in the order given. The rest are discarded."""
     seen: list[int] = []
     for number in citations:
@@ -125,7 +125,7 @@ def is_rebuttable(excerpt: Excerpt) -> bool:
     return not (high_reachable or excerpt.tagged_ai_pattern)
 
 
-def compute_weighted_score(citations: Iterable[int], bundle: EvidenceBundle, rebutted: Collection[int] = ()) -> float:
+def compute_weighted_score(citations: Iterable[int], bundle: GulyabaniGrimoire, rebutted: Collection[int] = ()) -> float:
     """The accusation score: each existing excerpt counts once; a rebutted one counts half."""
     score = 0.0
     for number in verified_citations(citations, bundle):
@@ -134,7 +134,7 @@ def compute_weighted_score(citations: Iterable[int], bundle: EvidenceBundle, reb
     return score
 
 
-def rebutted_excerpts(accused: Iterable[int], defender_citations: Iterable[int], bundle: EvidenceBundle) -> set[int]:
+def rebutted_excerpts(accused: Iterable[int], defender_citations: Iterable[int], bundle: GulyabaniGrimoire) -> set[int]:
     """Accused excerpts that a defender also cites and that may be rebutted."""
     wanted = set(defender_citations)
     return {n for n in accused if n in wanted and (e := bundle.get(n)) is not None and is_rebuttable(e)}
@@ -157,7 +157,7 @@ class Claim:
         return self.response.verdict == "malicious"
 
 
-def assess_claim(role: str, response: AgentResponse, bundle: EvidenceBundle) -> Claim:
+def assess_claim(role: str, response: AgentResponse, bundle: GulyabaniGrimoire) -> Claim:
     """Keep only the citations that exist, that pass the manifest rule (accusers), and that carry a quote."""
     existing = verified_citations(response.citations, bundle)
     notes: list[str] = []
@@ -216,7 +216,7 @@ def _signal_reason(signal: Signal) -> str:
     return _clip(f"{signal.signal_type.replace('_', ' ')} ({signal.severity}){where}: {signal.evidence_text}")
 
 
-def excerpt_numbers_for(signal: Signal, bundle: EvidenceBundle, excerpt_max_chars: int = 800) -> list[int]:
+def excerpt_numbers_for(signal: Signal, bundle: GulyabaniGrimoire, excerpt_max_chars: int = 800) -> list[int]:
     """Numbers of the excerpts that show this signal: its metadata excerpt, or the excerpts holding its line."""
     found: list[int] = []
     wanted = cap_text(signal.evidence_text, excerpt_max_chars)
@@ -239,7 +239,7 @@ def _has_hard_proof(signals: Iterable[Signal]) -> bool:
 
 
 def _signals_verdict(
-    kind: str, confidence: float, signals: Sequence[Signal], bundle: EvidenceBundle, settings: Settings,
+    kind: str, confidence: float, signals: Sequence[Signal], bundle: GulyabaniGrimoire, settings: Settings,
     extra_reasons: Sequence[str] = (), stage: str = "stage1",
 ) -> Verdict:
     chosen = sorted(signals, key=_signal_sort_key)[:MAX_MAIN_REASONS]
@@ -249,7 +249,7 @@ def _signals_verdict(
 
 
 def stage1_mapping(
-    signals: Sequence[Signal], bundle: EvidenceBundle, settings: Settings, *, uncertain: bool = False,
+    signals: Sequence[Signal], bundle: GulyabaniGrimoire, settings: Settings, *, uncertain: bool = False,
     extra_reasons: Sequence[str] = (),
 ) -> Verdict:
     """Map Stage 1 signals to a verdict (Req 10.6), never to "clean" when something could not be checked.
@@ -274,7 +274,7 @@ def stage1_mapping(
 # --- the core ----------------------------------------------------------------------------------------------------------
 
 
-def _hard_proof_verdict(signals: Sequence[Signal], bundle: EvidenceBundle, settings: Settings) -> Verdict:
+def _hard_proof_verdict(signals: Sequence[Signal], bundle: GulyabaniGrimoire, settings: Settings) -> Verdict:
     proof = sorted((s for s in signals if s.signal_type in HARD_PROOF_SIGNAL_TYPES), key=_signal_sort_key)
     citations = sorted({n for s in proof for n in excerpt_numbers_for(s, bundle, settings.excerpt_max_chars)})
     reasons = [s.evidence_text for s in proof[:MAX_MAIN_REASONS]] or ["Hard proof was reported for this extension."]
@@ -297,7 +297,7 @@ def _reachable_high(excerpts: Iterable[Excerpt]) -> bool:
 
 
 def _judge_core(
-    bundle: EvidenceBundle,
+    bundle: GulyabaniGrimoire,
     hunter: AgentResponse | None,
     advocate: AgentResponse | None,
     signals: Sequence[Signal],
@@ -411,7 +411,7 @@ def skipped_check_lines(
 
 
 def judge(
-    bundle: EvidenceBundle,
+    bundle: GulyabaniGrimoire,
     hunter: AgentResponse | None,
     advocate: AgentResponse | None,
     signals: Sequence[Signal],

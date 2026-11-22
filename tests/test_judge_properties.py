@@ -9,7 +9,7 @@ from hypothesis import strategies as st
 
 from gulyabani.archive_reader import read_archive
 from gulyabani.config import Settings
-from gulyabani.court.evidence_bundle import build_bundle
+from gulyabani.court.gulyabani_grimoire import build_grimoire
 from gulyabani.court.judge import (
     _confidence,
     compute_weighted_score,
@@ -23,7 +23,7 @@ from tests.court_helpers import SETTINGS
 from tests.strategies import (
     st_coverage,
     st_hostile_vsix_bytes,
-    st_judge_bundle,
+    st_judge_grimoire,
     st_judge_inputs,
     st_judge_settings,
     st_quoting_agent,
@@ -53,7 +53,7 @@ def test_hard_proof_is_malicious_at_one(inputs, config: Settings, coverage) -> N
 # Feature: core-detection-pipeline, Property 2: Accusation score deduplication. Adding duplicate
 # citations to a set of citations does not change the score.
 @settings(max_examples=100, deadline=None)
-@given(bundle=st_judge_bundle(), cites=st.lists(st.integers(-1, 12), max_size=10), extra=st.lists(st.integers(0, 9)))
+@given(bundle=st_judge_grimoire(), cites=st.lists(st.integers(-1, 12), max_size=10), extra=st.lists(st.integers(0, 9)))
 def test_duplicates_do_not_change_the_score(bundle, cites: list[int], extra: list[int]) -> None:  # type: ignore[no-untyped-def]
     unique = list(dict.fromkeys(cites))
     duplicated = unique + [unique[i % len(unique)] for i in extra] if unique else unique
@@ -64,7 +64,7 @@ def test_duplicates_do_not_change_the_score(bundle, cites: list[int], extra: lis
 # defender cites excerpts tagged with an AI pattern, those excerpts are not rebutted and keep
 # their full weight.
 @settings(max_examples=100, deadline=None)
-@given(bundle=st_judge_bundle(), data=st.data())
+@given(bundle=st_judge_grimoire(), data=st.data())
 def test_ai_tagged_citations_are_not_rebuttable(bundle, data) -> None:  # type: ignore[no-untyped-def]
     tagged = [e.number for e in bundle.excerpts if e.tagged_ai_pattern]
     assume(tagged)
@@ -106,7 +106,7 @@ def test_confidence_is_monotone_and_bounded(config: Settings, low: float, step: 
 
 
 @settings(max_examples=100, deadline=None)
-@given(bundle=st_judge_bundle(), data=st.data(), config=st_judge_settings())
+@given(bundle=st_judge_grimoire(), data=st.data(), config=st_judge_settings())
 def test_verdict_confidence_with_an_accuser_is_at_least_half(bundle, data, config) -> None:  # type: ignore[no-untyped-def]
     accuser = data.draw(st_quoting_agent(bundle))
     accuser = AgentResponse("malicious", accuser.confidence, accuser.reasons, accuser.citations)
@@ -164,7 +164,7 @@ def test_coverage_invariant(inputs, coverage, config) -> None:  # type: ignore[n
 def test_citations_on_dense_files_resolve(raw: bytes, data) -> None:  # type: ignore[no-untyped-def]
     archive = read_archive(raw)
     signals = static_rules.scan_archive(archive, SETTINGS) + ai_patterns.scan_archive(archive)
-    bundle = build_bundle(archive, signals, SETTINGS)
+    bundle = build_grimoire(archive, signals, SETTINGS)
     for signal in signals:
         view = archive.view(signal.file_path) if signal.file_path else None
         if view is not None and signal.line_number:

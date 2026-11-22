@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from gulyabani.models import Coverage, EvidenceBundle, Excerpt
+from gulyabani.models import Coverage, GulyabaniGrimoire, Excerpt
 from gulyabani.sensitive_lines import SensitiveLine, compute_coverage, line_match, line_tier, scan
 from tests.court_helpers import MAIN, SETTINGS, archive_of, settings_with, sig
 
@@ -146,8 +146,8 @@ def test_scanning_is_deterministic() -> None:
 # --- coverage (12.24) ----------------------------------------------------------------------------------
 
 
-def bundle_of(*excerpts: Excerpt) -> EvidenceBundle:
-    return EvidenceBundle(excerpts=list(excerpts))
+def grimoire_of(*excerpts: Excerpt) -> GulyabaniGrimoire:
+    return GulyabaniGrimoire(excerpts=list(excerpts))
 
 
 def test_without_a_bundle_totals_and_unread_files_are_filled_and_stage1_only_is_true() -> None:
@@ -168,7 +168,7 @@ def test_code_bytes_count_every_executable_file_including_unread_ones() -> None:
 
 
 def test_zero_sensitive_lines() -> None:
-    coverage = compute_coverage(archive_of({MAIN: "let a;\n"}), [], SETTINGS, bundle_of())
+    coverage = compute_coverage(archive_of({MAIN: "let a;\n"}), [], SETTINGS, grimoire_of())
     assert (coverage.sensitive_lines_total, coverage.sensitive_lines_shown) == (0, 0)
     assert coverage.stage1_only is False
 
@@ -176,7 +176,7 @@ def test_zero_sensitive_lines() -> None:
 def test_a_line_that_belongs_to_two_signals_is_counted_once() -> None:
     archive = archive_of({MAIN: "fetch(a);\nlet b;\n"})
     signals = [sig(path=MAIN, line=1, signal_type="a"), sig(path=MAIN, line=1, signal_type="b")]
-    shown = bundle_of(Excerpt(1, MAIN, 1, 2, "fetch(a);\nlet b;"))
+    shown = grimoire_of(Excerpt(1, MAIN, 1, 2, "fetch(a);\nlet b;"))
     coverage = compute_coverage(archive, signals, SETTINGS, shown)
     assert (coverage.sensitive_lines_total, coverage.sensitive_lines_shown) == (1, 1)
     assert coverage.signals_dropped == []
@@ -184,7 +184,7 @@ def test_a_line_that_belongs_to_two_signals_is_counted_once() -> None:
 
 def test_a_line_cut_by_truncation_is_not_counted_as_shown() -> None:
     archive = archive_of({MAIN: "fetch(a);\nfetch(b);\n"})
-    cut = bundle_of(Excerpt(1, MAIN, 1, 2, "fetch(a);\nfetch(b[…truncated]"))
+    cut = grimoire_of(Excerpt(1, MAIN, 1, 2, "fetch(a);\nfetch(b[…truncated]"))
     coverage = compute_coverage(archive, [], SETTINGS, cut)
     assert (coverage.sensitive_lines_total, coverage.sensitive_lines_shown) == (2, 1)
 
@@ -196,7 +196,7 @@ def test_a_dropped_medium_signal_is_listed_and_a_shown_one_is_not() -> None:
         sig("child_process", "high", MAIN, 1),
         sig("external_url", "low", MAIN, 2),
     ]
-    shown = bundle_of(Excerpt(1, MAIN, 2, 2, "let b;"))
+    shown = grimoire_of(Excerpt(1, MAIN, 2, 2, "let b;"))
     dropped = compute_coverage(archive, signals, SETTINGS, shown).signals_dropped
     assert [(d.signal_type, d.severity, d.file_path, d.line_number) for d in dropped] == [
         ("child_process", "high", MAIN, 1),
@@ -207,9 +207,9 @@ def test_a_dropped_medium_signal_is_listed_and_a_shown_one_is_not() -> None:
 def test_a_metadata_signal_without_an_admitted_excerpt_is_listed() -> None:
     archive = archive_of({MAIN: "let a;\n"})
     meta = sig("evil_twin", "medium", None, None, "Copy of a real extension.")
-    nothing = compute_coverage(archive, [meta], SETTINGS, bundle_of())
+    nothing = compute_coverage(archive, [meta], SETTINGS, grimoire_of())
     assert [d.signal_type for d in nothing.signals_dropped] == ["evil_twin"]
-    admitted = bundle_of(Excerpt(1, "<metadata>", 0, 0, "Copy of a real extension.", stage1_severity="medium", kind="metadata"))
+    admitted = grimoire_of(Excerpt(1, "<metadata>", 0, 0, "Copy of a real extension.", stage1_severity="medium", kind="metadata"))
     assert compute_coverage(archive, [meta], SETTINGS, admitted).signals_dropped == []
 
 

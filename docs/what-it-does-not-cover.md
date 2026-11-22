@@ -78,7 +78,7 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **Binary and unread files are hashed but not searched.** Every file's SHA-256 is checked, including binaries and files too large to decode. Hosts are searched only in decoded text files, so a host inside a binary, a file that is not valid UTF-8, or a text file over the size limit is not found.
 - **A hash match has no line number.** It proves the whole file is a known one, so the signal names the file but no line.
 - **One signal per matched value per file.** If a stored host appears on several lines of one file, only the first line is cited.
-- **Not finished in this group:** the evidence-bundle excerpt for a campaign link (Requirement 6.4, `<metadata>` excerpt) and the Judge rule that a campaign link means "confirmed malicious" (Requirement 6.5) are built in groups 12 and 14.
+- **Not finished in this group:** the GulyabaniGrimoire excerpt for a campaign link (Requirement 6.4, `<metadata>` excerpt) and the Judge rule that a campaign link means "confirmed malicious" (Requirement 6.5) are built in groups 12 and 14.
 
 ## Group 10: Open VSX malicious list limits
 - **No list, no answer.** If the list has never been downloaded and the download fails, the check is reported as "could not be checked" for that version. It is never reported as "not on the list" or "clean".
@@ -103,7 +103,7 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **`github_owner_mismatch` severity conflicts in the spec.** Requirement 16.1 lists it as medium. Requirement 4.4 says low. The code uses low. This needs a decision by the maintainer.
 - **The coordinator takes the ingest result, not a dictionary.** The design says `extension_meta: dict`. The code passes the typed `IngestResult`, because the identity checks need both versions' publishers.
 
-## Group 12: evidence bundle limits
+## Group 12: GulyabaniGrimoire limits
 - **The AI sees only a small slice.** The bundle is capped at 8,000 characters of rendered text (1,200 of them reserved for the header). Large extensions are never shown in full. What was left out is counted in the coverage report ("X of Y sensitive lines shown", signals not shown, files not read). A reviewer cannot clear code it was not shown.
 - **Whole excerpts only.** An excerpt that does not fit is skipped, never shortened to fit. A very small budget gives an empty bundle.
 - **The 800-character cap includes the cut marker.** A longer excerpt is cut so that text plus the `[…truncated]` marker is 800 characters. The spec says "first 800 characters and a marker", which would exceed its own 800 limit. The line that was cut counts as not shown.
@@ -183,7 +183,7 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **An unreadable or unscannable archive gets only the malicious-list check.** Campaign memory and the other Stage 1 checks do not run on it. If the extension is on the malicious list the verdict is malicious; otherwise it is "could not be checked".
 - **With no saved malicious list and no network, nothing is "clean".** The first scan without a network connection is "could not be checked" (or suspicious/malicious if findings exist). An old saved copy is used when a refresh fails; the card shows its age and marks it out of date, and a "not listed" answer from it is "could not be checked".
 - **The malicious list is refreshed on every scan** (the refresh itself is skipped while the copy is younger than `MALICIOUS_LIST_MAX_AGE_S`). A failed refresh is not an error. The card does not say why it failed.
-- **Hard proof still builds an evidence bundle.** The Judge cites the hard-proof excerpt from it. If that excerpt did not fit the size limit, the verdict is still malicious, with fewer citations.
+- **Hard proof still builds a GulyabaniGrimoire.** The Judge cites the hard-proof excerpt from it. If that excerpt did not fit the size limit, the verdict is still malicious, with fewer citations.
 - **An AI failure is not an error.** Timeouts, bad answers, provider failures and refused data markers give the Stage 1 result with the notice "AI unavailable — Stage 1 only". A missing or unknown provider or model name is an error (`ConfigError`) and stops the scan with exit code 1.
 - **LLM variables are checked only when Stage 2 will run.** A scan with only low signals, with hard proof, or with `--no-ai` never checks them. A scan whose signals later turn out to need the AI fails with `ConfigError` after Stage 1 work was done (nothing is saved in that case).
 - **Error messages quote the lower-level text.** A network error shows the address and the HTTP status that failed. Messages hold no stack trace and no secret value.
@@ -222,6 +222,13 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **Property tests are counted by comment.** A check reads the test files and looks for `# Feature: core-detection-pipeline, Property N` and `@settings(max_examples=100...)`. It proves each property has a test written the planned way, not that each test is strong.
 - **The oversized scenario is 2 MB, not 50 MB.** The test lowers the archive limit to 1 MB so that it stays fast. The size check is the same code.
 - **A text file that cannot be read is a skipped check.** It no longer makes an extension "suspicious"; see "Deliberate deviations from the requirements" below. The coverage scenario now includes an oversized text file, and a separate test covers the unreadable-file rule.
+
+## Old name "Evidence Bundle": what was renamed and what was kept
+The concept is now called **GulyabaniGrimoire** (class `GulyabaniGrimoire`, module `gulyabani/court/gulyabani_grimoire.py`, functions `build_grimoire`, `render_grimoire`, `save_grimoire`, `load_grimoire`). These places still use the old name on purpose, because renaming them would break existing data or settings. They wait for a decision on how to keep old data working:
+- **Database:** the table `evidence_bundles` and its column `bundle_json` (migration `001_initial`, `db/schema.py`, SQL in `store.py`, the design's SQL listing).
+- **Setting:** `evidence_bundle_max_chars` and the environment variable `EVIDENCE_BUNDLE_MAX_CHARS` (`config.py`, `.env.example`, its error message, tests that set it).
+- **Model prompts:** the words "evidence bundle" in `gulyabani/court/prompts/hunter_system.txt` and `advocate_system.txt`. They are text sent to an AI model, so changing them changes what the model reads.
+- **Variable names:** local variables and parameters named `bundle` are unchanged (many hundreds of uses). Bare uses of the word "bundle" in comments and prose are unchanged unless they said "evidence bundle".
 
 ## Deliberate deviations from the requirements
 These two rules go against the written requirements on purpose, to keep the core rule: **if a check did not run or is degraded, the answer is "could not be checked", never "clean".** The requirements were not edited.

@@ -192,12 +192,12 @@ def _coverage_or_none(raw: dict[str, Any] | None) -> Coverage | None:
 
 
 @dataclass
-class EvidenceBundle:
+class GulyabaniGrimoire:
     excerpts: list[Excerpt]  # numbered from 1 in the order admitted
     header: str = ""  # rendered header, at most HEADER_MAX_CHARS (Req 21.1, 21.4)
     coverage: Coverage | None = None
-    # len(render_bundle(self)); must stay <= evidence_bundle_max_chars.
-    # render_bundle is added in court/render.py by a later task.
+    # len(render_grimoire(self)); must stay <= evidence_bundle_max_chars.
+    # render_grimoire is added in court/render.py by a later task.
     total_chars: int = 0
 
     def get(self, number: int) -> Excerpt | None:
@@ -211,7 +211,7 @@ class EvidenceBundle:
         return json.dumps(asdict(self), sort_keys=True)
 
     @classmethod
-    def from_json(cls, data: str) -> EvidenceBundle:
+    def from_json(cls, data: str) -> GulyabaniGrimoire:
         raw = json.loads(data)
         return cls(
             excerpts=[Excerpt(**item) for item in raw.get("excerpts", [])],

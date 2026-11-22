@@ -8,7 +8,7 @@ from hypothesis import strategies as st
 from gulyabani.models import MaliciousListInfo, XRayCard
 from gulyabani.xray_card import render_card
 from tests.strategies import (
-    st_judge_bundle,
+    st_judge_grimoire,
     st_malicious_list_info,
     st_signal_list,
     st_verdict,
@@ -76,7 +76,7 @@ def test_a_card_is_never_clean_when_a_check_did_not_run(v, skipped, info) -> Non
 
 # Every finding on a card carries evidence: a quote, and a place (file and line, or registry data).
 @settings(max_examples=100, deadline=None)
-@given(bundle=st_judge_bundle(), v=st_verdict(kinds=("malicious", "suspicious", "clean")), signals=st_signal_list())
+@given(bundle=st_judge_grimoire(), v=st_verdict(kinds=("malicious", "suspicious", "clean")), signals=st_signal_list())
 def test_every_finding_has_a_quote_and_a_place(bundle, v, signals) -> None:  # type: ignore[no-untyped-def]
     card = render_card("a.b", "A", "1.0.0", v, bundle=bundle, signals=signals, malicious_list=NOT_LISTED)
     for f in card.findings:

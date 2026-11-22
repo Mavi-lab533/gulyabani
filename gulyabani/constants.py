@@ -18,7 +18,7 @@ MAX_DIFF_EXCERPTS = 3
 MAX_LOCATIONS_PER_CLASS = 3
 MAX_LOCATIONS_TOTAL = 15
 
-# Evidence bundle header and coverage (Req 21.1, 21.4, 21.5)
+# GulyabaniGrimoire header and coverage (Req 21.1, 21.4, 21.5)
 HEADER_MAX_CHARS = 1200  # reserved header size inside the bundle budget
 NAME_CLIP = 60  # file name length in labels, header and card
 LARGEST_FILES_LISTED = 25

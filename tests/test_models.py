@@ -10,7 +10,7 @@ from gulyabani.models import (
     ArchiveEntry,
     Coverage,
     DroppedSignal,
-    EvidenceBundle,
+    GulyabaniGrimoire,
     UnreadFile,
     Excerpt,
     Fingerprint,
@@ -21,8 +21,8 @@ from gulyabani.models import (
 )
 
 
-def make_bundle() -> EvidenceBundle:
-    return EvidenceBundle(
+def make_grimoire() -> GulyabaniGrimoire:
+    return GulyabaniGrimoire(
         excerpts=[
             Excerpt(1, "extension/a.js", 3, 5, "line three\nline four"),
             Excerpt(
@@ -64,7 +64,7 @@ def test_signal_extra_is_not_shared_between_instances() -> None:
 
 
 def test_get_hit_and_miss() -> None:
-    bundle = make_bundle()
+    bundle = make_grimoire()
     hit = bundle.get(2)
     assert hit is not None and hit.file_path == "extension/b.js"
     assert bundle.get(3) is None
@@ -72,15 +72,15 @@ def test_get_hit_and_miss() -> None:
 
 
 def test_json_round_trip() -> None:
-    bundle = make_bundle()
+    bundle = make_grimoire()
     text = bundle.to_json()
     assert json.loads(text)["total_chars"] == 123
-    assert EvidenceBundle.from_json(text) == bundle
+    assert GulyabaniGrimoire.from_json(text) == bundle
 
 
 def test_empty_bundle_round_trip() -> None:
-    empty = EvidenceBundle(excerpts=[])
-    assert EvidenceBundle.from_json(empty.to_json()) == empty
+    empty = GulyabaniGrimoire(excerpts=[])
+    assert GulyabaniGrimoire.from_json(empty.to_json()) == empty
 
 
 def test_xray_card_fields() -> None:
@@ -110,7 +110,7 @@ def test_new_fields_have_defaults() -> None:
     assert excerpt.is_diff is False and excerpt.dense is False
     assert excerpt.physical_line is None
     assert excerpt.col_start is None and excerpt.col_end is None
-    bundle = EvidenceBundle(excerpts=[])
+    bundle = GulyabaniGrimoire(excerpts=[])
     assert bundle.header == "" and bundle.coverage is None
     assert Verdict("clean", 1.0, [], [], "stage1").coverage is None
     assert Coverage(0, 0, 0, [], []).stage1_only is False
@@ -124,7 +124,7 @@ def test_archive_views_not_in_equality_or_repr() -> None:
 
 
 def test_round_trip_with_every_new_field() -> None:
-    bundle = EvidenceBundle(
+    bundle = GulyabaniGrimoire(
         excerpts=[
             Excerpt(1, "extension/package.json", 1, 3, "{}", kind="manifest"),
             Excerpt(2, "extension/a.js", 4, 4, "+ spawn()", kind="diff", is_diff=True),
@@ -147,7 +147,7 @@ def test_round_trip_with_every_new_field() -> None:
         coverage=make_coverage(),
         total_chars=321,
     )
-    assert EvidenceBundle.from_json(bundle.to_json()) == bundle
+    assert GulyabaniGrimoire.from_json(bundle.to_json()) == bundle
 
 
 def test_old_json_without_new_fields_still_loads() -> None:
@@ -169,7 +169,7 @@ def test_old_json_without_new_fields_still_loads() -> None:
             "total_chars": 10,
         }
     )
-    bundle = EvidenceBundle.from_json(old)
+    bundle = GulyabaniGrimoire.from_json(old)
     excerpt = bundle.excerpts[0]
     assert excerpt.kind == "decoded" and excerpt.is_decoded
     assert excerpt.is_diff is False and excerpt.dense is False

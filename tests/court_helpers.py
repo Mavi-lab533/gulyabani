@@ -1,4 +1,4 @@
-"""Small helpers shared by the evidence-bundle tests. Synthetic data only."""
+"""Small helpers shared by the GulyabaniGrimoire tests. Synthetic data only."""
 
 from __future__ import annotations
 

@@ -1,12 +1,12 @@
-"""Evidence bundle builder (Requirements 7, 19.7, 20, 21).
+"""GulyabaniGrimoire builder (Requirements 7, 19.7, 20, 21).
 
-The bundle is the only evidence an AI reviewer sees. Code builds it; the AI never
+The GulyabaniGrimoire is the only evidence an AI reviewer sees. Code builds it; the AI never
 does. Excerpts are considered in five phases and admitted whole or not at all:
 
   1. metadata excerpts   2. manifest excerpt   3. diff excerpts
   4. signal excerpts (each followed by its decoded excerpts)   5. sensitive lines
 
-The rendered bundle (header plus every label line and text, see `render.py`) never
+The rendered GulyabaniGrimoire (header plus every label line and text, see `render.py`) never
 exceeds `evidence_bundle_max_chars`. What was not shown is reported in the coverage
 object, so a missing view is never taken for a clean file.
 
@@ -15,7 +15,7 @@ The Decoder_Tool lives in `decoder.py` and the Reachability_Tracer in
 
 Known limits (also listed in docs/what-it-does-not-cover.md):
 - An excerpt that does not fit the budget is skipped, never shortened to fit. A very
-  small budget therefore gives an empty bundle.
+  small budget therefore gives an empty GulyabaniGrimoire.
 - The signal excerpt order uses the number of Stage 1 hits in the window as the match count.
 - A signal on a file that is not in the archive, is not text, or whose line is outside
   the file gets no excerpt. Coverage lists it as not shown.
@@ -42,7 +42,7 @@ from gulyabani.court.reachability import (
     annotate_reachability,
     trace_reachability,
 )
-from gulyabani.court.render import METADATA_PATH, excerpt_cost, render_bundle
+from gulyabani.court.render import METADATA_PATH, excerpt_cost, render_grimoire
 from gulyabani.court.windows import (
     DENSE_LABEL,
     DIFF_NOTE,
@@ -56,7 +56,7 @@ from gulyabani.court.windows import (
     window_excerpt,
 )
 from gulyabani.filter.fingerprint import EXECUTABLE_EXTENSIONS
-from gulyabani.models import ArchiveContents, Coverage, EvidenceBundle, Excerpt, Severity, Signal
+from gulyabani.models import ArchiveContents, Coverage, GulyabaniGrimoire, Excerpt, Severity, Signal
 from gulyabani.sensitive_lines import SensitiveLine, compute_coverage, scan
 from gulyabani.text_view import TextView
 from gulyabani.version_diff import AddedLine, added_runs, compute_added_lines, new_files, rank_runs
@@ -457,14 +457,14 @@ def _annotate(candidates: list[Candidate], result: ReachabilityResult) -> None:
         annotate_reachability([candidate.excerpt, *candidate.children], result)
 
 
-def build_bundle(
+def build_grimoire(
     archive: ArchiveContents,
     signals: list[Signal],
     settings: Settings,
     *,
     prior_archive: ArchiveContents | None = None,
-) -> EvidenceBundle:
-    """Build the evidence bundle for one version (Req 7, 20, 21).
+) -> GulyabaniGrimoire:
+    """Build the GulyabaniGrimoire for one version (Req 7, 20, 21).
 
     For an archive with no source files and no manifest-level fields the bundle is
     empty (Req 7.9; check `empty_evidence(archive)`) and its coverage says
@@ -500,15 +500,15 @@ def build_bundle(
             admission.offer_candidate(candidate)
 
     tag_ai_patterns(admission.admitted, signals)
-    bundle = EvidenceBundle(excerpts=admission.admitted)
+    bundle = GulyabaniGrimoire(excerpts=admission.admitted)
     coverage = compute_coverage(archive, signals, settings, bundle, reachable=reach.reachable)
     return _finish(admission.admitted, coverage, archive, prior_archive)
 
 
 def _finish(
     excerpts: list[Excerpt], coverage: Coverage, archive: ArchiveContents, prior: ArchiveContents | None
-) -> EvidenceBundle:
+) -> GulyabaniGrimoire:
     header = build_header(coverage, new_files(archive, prior), largest_files(archive))
-    bundle = EvidenceBundle(excerpts=excerpts, header=header, coverage=coverage)
-    bundle.total_chars = len(render_bundle(bundle))
+    bundle = GulyabaniGrimoire(excerpts=excerpts, header=header, coverage=coverage)
+    bundle.total_chars = len(render_grimoire(bundle))
     return bundle

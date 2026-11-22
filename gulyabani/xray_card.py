@@ -40,7 +40,7 @@ from gulyabani.court.render import METADATA_PATH, short_name
 from gulyabani.models import (
     AgentResponse,
     Coverage,
-    EvidenceBundle,
+    GulyabaniGrimoire,
     Excerpt,
     Finding,
     MaliciousListInfo,
@@ -181,7 +181,7 @@ def finding_from_excerpt(excerpt: Excerpt, signals: Sequence[Signal]) -> Finding
 
 
 def build_findings(
-    verdict: Verdict, bundle: EvidenceBundle | None, signals: Sequence[Signal]
+    verdict: Verdict, bundle: GulyabaniGrimoire | None, signals: Sequence[Signal]
 ) -> tuple[list[Finding], int]:
     """(findings, how many were left out for lack of evidence).
 
@@ -301,7 +301,7 @@ def build_summary(
     return _summary_suspicious(verdict, findings, omitted)
 
 
-def backed_argument(response: AgentResponse, bundle: EvidenceBundle | None) -> str | None:
+def backed_argument(response: AgentResponse, bundle: GulyabaniGrimoire | None) -> str | None:
     """The first reason that holds a verbatim quote from an excerpt the agent cited, or None."""
     if bundle is None:
         return None
@@ -312,7 +312,7 @@ def backed_argument(response: AgentResponse, bundle: EvidenceBundle | None) -> s
     return None
 
 
-def _argue(role: str, response: AgentResponse, bundle: EvidenceBundle | None) -> str:
+def _argue(role: str, response: AgentResponse, bundle: GulyabaniGrimoire | None) -> str:
     stance = "argued the extension is malicious" if response.verdict == "malicious" else "argued the extension is clean"
     backed = backed_argument(response, bundle)
     if backed is None:
@@ -321,7 +321,7 @@ def _argue(role: str, response: AgentResponse, bundle: EvidenceBundle | None) ->
 
 
 def build_debate_summary(
-    hunter: AgentResponse | None, advocate: AgentResponse | None, bundle: EvidenceBundle | None
+    hunter: AgentResponse | None, advocate: AgentResponse | None, bundle: GulyabaniGrimoire | None
 ) -> str | None:
     """The Hunter's main argument and the Devil's Advocate's counter-argument, by role name (Req 12.4)."""
     parts = []
@@ -344,7 +344,7 @@ def render_card(
     advocate: AgentResponse | None = None,
     ai_unavailable: bool = False,
     *,
-    bundle: EvidenceBundle | None = None,
+    bundle: GulyabaniGrimoire | None = None,
     signals: Sequence[Signal] = (),
     skipped_checks: Sequence[str] = (),
     malicious_list: MaliciousListInfo | None = None,

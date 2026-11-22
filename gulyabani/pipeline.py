@@ -54,7 +54,7 @@ from gulyabani.ingester import (
 from gulyabani.malicious_list import check_extension, malicious_list_info, refresh_if_stale
 from gulyabani.models import (
     ArchiveContents,
-    EvidenceBundle,
+    GulyabaniGrimoire,
     GulyabaniError,
     MaliciousListInfo,
     Signal,
@@ -384,7 +384,7 @@ def _try_cache(ctx: _Context, archive: ArchiveContents) -> XRayCard | None:
 
     card = render_card(
         ctx.extension_id, ctx.display_name, ctx.version, decision.stored.verdict,
-        bundle=store.load_bundle(ctx.conn, ctx.vid), signals=store.load_signals(ctx.conn, ctx.vid),
+        bundle=store.load_grimoire(ctx.conn, ctx.vid), signals=store.load_signals(ctx.conn, ctx.vid),
         malicious_list=ctx.info,
     )
     return replace(card, debate_summary=decision.card.debate_summary, ai_unavailable=decision.card.ai_unavailable)
@@ -392,7 +392,7 @@ def _try_cache(ctx: _Context, archive: ArchiveContents) -> XRayCard | None:
 
 def _unscanned_card(ctx: _Context, reason: str) -> XRayCard:
     """The archive cannot be judged. Hard proof from the malicious list still counts."""
-    from gulyabani.court.evidence_bundle import metadata_excerpts
+    from gulyabani.court.gulyabani_grimoire import metadata_excerpts
     from gulyabani.court.judge import judge
     from gulyabani.xray_card import malicious_list_skip_line, render_card
 
@@ -404,7 +404,7 @@ def _unscanned_card(ctx: _Context, reason: str) -> XRayCard:
         excerpts = metadata_excerpts(ctx.ml_signals, ctx.settings.excerpt_max_chars)
         for number, excerpt in enumerate(excerpts, 1):
             excerpt.number = number
-        bundle = EvidenceBundle(excerpts=excerpts)
+        bundle = GulyabaniGrimoire(excerpts=excerpts)
         verdict = judge(bundle, None, None, ctx.ml_signals, hard_proof=True, settings=ctx.settings, skipped_checks=skipped)
     else:
         bundle = None
@@ -422,7 +422,7 @@ def _analyze(
     http: SafeHttp, no_ai: bool, deps: PipelineDeps,
 ) -> XRayCard:
     from gulyabani.court import run_court
-    from gulyabani.court.evidence_bundle import build_bundle
+    from gulyabani.court.gulyabani_grimoire import build_grimoire
     from gulyabani.court.judge import judge
     from gulyabani.xray_card import malicious_list_skip_line, render_card
 
@@ -433,19 +433,19 @@ def _analyze(
     if line:
         skipped.append(line)
     hard = has_hard_proof(signals)
-    bundle: EvidenceBundle | None = None
+    bundle: GulyabaniGrimoire | None = None
     hunter = advocate = None
     ai_unavailable = False
     if hard or should_trigger_stage2(signals, no_ai):
         if not hard:
             validate_llm_settings(ctx.settings)
-        bundle = build_bundle(archive, signals, ctx.settings, prior_archive=prior)
+        bundle = build_grimoire(archive, signals, ctx.settings, prior_archive=prior)
         adapter = _NoAdapter() if hard else deps.adapter_factory(ctx.settings)
         court = run_court(bundle, signals, adapter, ctx.settings, skipped_checks=skipped)
         verdict, hunter, advocate, ai_unavailable = court.verdict, court.hunter, court.advocate, court.ai_unavailable
     else:
         coverage = compute_coverage(archive, signals, ctx.settings, None)
-        verdict = judge(EvidenceBundle(excerpts=[]), None, None, signals, hard_proof=False, settings=ctx.settings,
+        verdict = judge(GulyabaniGrimoire(excerpts=[]), None, None, signals, hard_proof=False, settings=ctx.settings,
                         coverage=coverage, skipped_checks=skipped)
     card = render_card(
         ctx.extension_id, ctx.display_name, ctx.version, verdict, hunter, advocate, ai_unavailable,
@@ -455,12 +455,12 @@ def _analyze(
     return card
 
 
-def _save(ctx: _Context, card: XRayCard, signals: list[Signal], bundle: EvidenceBundle | None) -> None:
+def _save(ctx: _Context, card: XRayCard, signals: list[Signal], bundle: GulyabaniGrimoire | None) -> None:
     """Persist everything for this version. Saving again overwrites the earlier rows."""
     if ctx.sha256:
         store.save_archive_hash(ctx.conn, ctx.vid, ctx.sha256)
     store.save_signals(ctx.conn, ctx.vid, signals)
     if bundle is not None:
-        store.save_bundle(ctx.conn, ctx.vid, bundle)
+        store.save_grimoire(ctx.conn, ctx.vid, bundle)
     store.save_verdict(ctx.conn, ctx.vid, card.verdict, ctx.settings)
     store.save_card(ctx.conn, ctx.vid, card)

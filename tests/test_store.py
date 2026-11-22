@@ -15,7 +15,7 @@ from gulyabani.db import open_db, run_migrations
 from gulyabani.models import (
     Coverage,
     DroppedSignal,
-    EvidenceBundle,
+    GulyabaniGrimoire,
     Excerpt,
     MaliciousListInfo,
     Signal,
@@ -66,13 +66,13 @@ def test_signals_save_load_and_overwrite(conn: sqlite3.Connection) -> None:
 
 
 def test_bundle_save_load_and_overwrite(conn: sqlite3.Connection) -> None:
-    one = EvidenceBundle([Excerpt(1, "extension/a.js", 1, 2, "text")], header="H\n", coverage=coverage(), total_chars=10)
-    store.save_bundle(conn, VID, one)
-    assert store.load_bundle(conn, VID) == one
-    two = EvidenceBundle([], header="", coverage=None, total_chars=0)
-    store.save_bundle(conn, VID, two)
-    assert store.load_bundle(conn, VID) == two
-    assert store.load_bundle(conn, "acme.other@1.0.0") is None
+    one = GulyabaniGrimoire([Excerpt(1, "extension/a.js", 1, 2, "text")], header="H\n", coverage=coverage(), total_chars=10)
+    store.save_grimoire(conn, VID, one)
+    assert store.load_grimoire(conn, VID) == one
+    two = GulyabaniGrimoire([], header="", coverage=None, total_chars=0)
+    store.save_grimoire(conn, VID, two)
+    assert store.load_grimoire(conn, VID) == two
+    assert store.load_grimoire(conn, "acme.other@1.0.0") is None
 
 
 def test_verdict_save_load_and_overwrite_with_the_rules_it_was_made_under(conn: sqlite3.Connection) -> None:
@@ -123,9 +123,9 @@ def test_unreadable_rows_load_as_not_stored(conn: sqlite3.Connection) -> None:
     store.save_card(conn, VID, render_card("acme.tool", "Tool", "1", verdict("unscanned")))
     conn.execute("UPDATE xray_cards SET card_json = 'not json'")
     assert store.load_card(conn, VID) is None
-    store.save_bundle(conn, VID, EvidenceBundle([]))
+    store.save_grimoire(conn, VID, GulyabaniGrimoire([]))
     conn.execute("UPDATE evidence_bundles SET bundle_json = '{broken'")
-    assert store.load_bundle(conn, VID) is None
+    assert store.load_grimoire(conn, VID) is None
     store.save_verdict(conn, VID, verdict(), SETTINGS)
     conn.execute("UPDATE verdicts SET reasons_json = '{broken'")
     assert store.load_verdict(conn, VID) is None

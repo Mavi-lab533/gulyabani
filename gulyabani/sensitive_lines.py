@@ -30,7 +30,7 @@ from gulyabani.models import (
     ArchiveContents,
     Coverage,
     DroppedSignal,
-    EvidenceBundle,
+    GulyabaniGrimoire,
     Signal,
     UnreadFile,
 )
@@ -116,7 +116,7 @@ def scan(
 # --- coverage -------------------------------------------------------------------------
 
 
-def line_is_shown(path: str, line: int, bundle: EvidenceBundle) -> bool:
+def line_is_shown(path: str, line: int, bundle: GulyabaniGrimoire) -> bool:
     """True if some admitted excerpt of `path` shows the whole of `line`."""
     for excerpt in bundle.excerpts:
         if excerpt.file_path != path:
@@ -127,7 +127,7 @@ def line_is_shown(path: str, line: int, bundle: EvidenceBundle) -> bool:
     return False
 
 
-def signal_is_shown(signal: Signal, bundle: EvidenceBundle, excerpt_max_chars: int) -> bool:
+def signal_is_shown(signal: Signal, bundle: GulyabaniGrimoire, excerpt_max_chars: int) -> bool:
     """Metadata signals are shown if their `<metadata>` excerpt was admitted; located ones by line."""
     if signal.file_path and signal.line_number:
         return line_is_shown(signal.file_path, signal.line_number, bundle)
@@ -162,7 +162,7 @@ def compute_coverage(
     archive: ArchiveContents,
     signals: list[Signal],
     settings: Settings,
-    bundle: EvidenceBundle | None = None,
+    bundle: GulyabaniGrimoire | None = None,
     *,
     reachable: set[str] | None = None,
 ) -> Coverage:

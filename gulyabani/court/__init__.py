@@ -20,7 +20,7 @@ from gulyabani.models import AgentResponse, Verdict
 if TYPE_CHECKING:
     from gulyabani.config import Settings
     from gulyabani.court.agent_schema import ModelAdapter
-    from gulyabani.models import EvidenceBundle, Signal
+    from gulyabani.models import GulyabaniGrimoire, Signal
 
 
 @dataclass
@@ -50,7 +50,7 @@ def describe_failure(error: Exception) -> str:
 
 
 def run_court(
-    bundle: EvidenceBundle,
+    bundle: GulyabaniGrimoire,
     signals: Sequence[Signal],
     adapter: ModelAdapter,
     settings: Settings,

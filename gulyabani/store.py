@@ -22,11 +22,11 @@ from datetime import UTC, datetime
 from gulyabani.config import Settings
 from gulyabani.constants import RULESET_VERSION
 from gulyabani.filter.fingerprint import ensure_version_rows
-from gulyabani.models import Coverage, EvidenceBundle, Signal, Verdict, XRayCard
+from gulyabani.models import Coverage, GulyabaniGrimoire, Signal, Verdict, XRayCard
 
 __all__ = [
-    "RULESET_VERSION", "StoredVerdict", "load_archive_hash", "load_bundle", "load_card", "load_signals",
-    "load_verdict", "save_archive_hash", "save_bundle", "save_card", "save_signals", "save_verdict",
+    "RULESET_VERSION", "StoredVerdict", "load_archive_hash", "load_grimoire", "load_card", "load_signals",
+    "load_verdict", "save_archive_hash", "save_grimoire", "save_card", "save_signals", "save_verdict",
     "version_id",
 ]
 
@@ -108,10 +108,10 @@ def load_signals(conn: sqlite3.Connection, vid: str) -> list[Signal]:
     return signals
 
 
-# --- evidence bundle -----------------------------------------------------------------------------------
+# --- GulyabaniGrimoire (stored in the `evidence_bundles` table: that name is kept, see the docs) -----------------------------------------------------------------------------------
 
 
-def save_bundle(conn: sqlite3.Connection, vid: str, bundle: EvidenceBundle) -> None:
+def save_grimoire(conn: sqlite3.Connection, vid: str, bundle: GulyabaniGrimoire) -> None:
     with _transaction(conn):
         ensure_version_rows(conn, vid)
         conn.execute(
@@ -120,12 +120,12 @@ def save_bundle(conn: sqlite3.Connection, vid: str, bundle: EvidenceBundle) -> N
         )
 
 
-def load_bundle(conn: sqlite3.Connection, vid: str) -> EvidenceBundle | None:
+def load_grimoire(conn: sqlite3.Connection, vid: str) -> GulyabaniGrimoire | None:
     row = conn.execute("SELECT bundle_json FROM evidence_bundles WHERE version_id = ?", (vid,)).fetchone()
     if row is None:
         return None
     try:
-        return EvidenceBundle.from_json(row[0])
+        return GulyabaniGrimoire.from_json(row[0])
     except (ValueError, TypeError, KeyError):
         return None
 

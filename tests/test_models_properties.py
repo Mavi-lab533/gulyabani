@@ -2,8 +2,8 @@
 
 from hypothesis import given, settings
 
-from gulyabani.models import EvidenceBundle
-from tests.strategies import st_evidence_bundle
+from gulyabani.models import GulyabaniGrimoire
+from tests.strategies import st_gulyabani_grimoire
 
 EXCERPT_FIELDS = (
     "number",
@@ -23,11 +23,11 @@ EXCERPT_FIELDS = (
 )
 
 
-# Feature: core-detection-pipeline, Property 3: Evidence Bundle JSON round-trip
+# Feature: core-detection-pipeline, Property 3: GulyabaniGrimoire JSON round-trip
 @settings(max_examples=100)
-@given(st_evidence_bundle())
-def test_evidence_bundle_json_round_trip(bundle: EvidenceBundle) -> None:
-    restored = EvidenceBundle.from_json(bundle.to_json())
+@given(st_gulyabani_grimoire())
+def test_gulyabani_grimoire_json_round_trip(bundle: GulyabaniGrimoire) -> None:
+    restored = GulyabaniGrimoire.from_json(bundle.to_json())
     assert len(restored.excerpts) == len(bundle.excerpts)
     for old, new in zip(bundle.excerpts, restored.excerpts):
         for name in EXCERPT_FIELDS:

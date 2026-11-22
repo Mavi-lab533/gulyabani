@@ -11,7 +11,7 @@ import pytest
 from gulyabani.ai_adapter import MARKER_REPLACEMENT, count_markers
 from gulyabani.archive_reader import read_archive
 from gulyabani.court.judge import NOT_SHOWN_NOTE
-from gulyabani.court.render import render_bundle
+from gulyabani.court.render import render_grimoire
 from gulyabani.sensitive_lines import compute_coverage
 from tests.e2e import prepare
 from tests.pipeline_helpers import ScriptedAdapter
@@ -97,8 +97,8 @@ def test_a_stage_two_card_prints_x_of_y_and_the_unread_files(tmp_path: Path) -> 
     card = run.scan(no_ai=False)
     signals, bundle = run.stored()
     assert bundle is not None
-    assert len(render_bundle(bundle)) <= run.settings.evidence_bundle_max_chars == 8000
-    assert bundle.total_chars == len(render_bundle(bundle))
+    assert len(render_grimoire(bundle)) <= run.settings.evidence_bundle_max_chars == 8000
+    assert bundle.total_chars == len(render_grimoire(bundle))
 
     coverage = card.verdict.coverage
     assert coverage is not None and coverage.stage1_only is False

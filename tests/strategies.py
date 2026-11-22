@@ -7,7 +7,7 @@ from gulyabani.models import (
     AgentResponse,
     Coverage,
     DroppedSignal,
-    EvidenceBundle,
+    GulyabaniGrimoire,
     Excerpt,
     Finding,
     Fingerprint,
@@ -175,7 +175,7 @@ def st_dense_text() -> st.SearchStrategy[str]:
 
 
 @st.composite
-def st_evidence_bundle(draw) -> EvidenceBundle:
+def st_gulyabani_grimoire(draw) -> GulyabaniGrimoire:
     """Bundles with sequential numbers, texts of at most 800 chars, total at most 8,000."""
     texts = draw(st.lists(_text, max_size=10))
     kept: list[str] = []
@@ -186,7 +186,7 @@ def st_evidence_bundle(draw) -> EvidenceBundle:
         kept.append(text)
         total += len(text)
     excerpts = [draw(st_excerpt(i, t)) for i, t in enumerate(kept, start=1)]
-    return EvidenceBundle(
+    return GulyabaniGrimoire(
         excerpts=excerpts,
         header=draw(st.text(max_size=HEADER_MAX_CHARS)),
         coverage=draw(st.one_of(st.none(), st_coverage())),
@@ -353,7 +353,7 @@ _JUDGE_PATHS = ["extension/src/a.js", "extension/src/b.js", "extension/package.j
 
 
 @st.composite
-def st_judge_bundle(draw) -> EvidenceBundle:
+def st_judge_grimoire(draw) -> GulyabaniGrimoire:
     """A bundle of 1 to 8 excerpts with quotable text and random severity, reachability and tags."""
     count = draw(st.integers(1, 8))
     excerpts = []
@@ -370,7 +370,7 @@ def st_judge_bundle(draw) -> EvidenceBundle:
                 kind="metadata" if path == "<metadata>" else "code",
             )
         )
-    return EvidenceBundle(excerpts=excerpts)
+    return GulyabaniGrimoire(excerpts=excerpts)
 
 
 @st.composite
@@ -385,7 +385,7 @@ def st_agent_response(draw, max_number: int = 12) -> AgentResponse:
 
 
 @st.composite
-def st_quoting_agent(draw, bundle: EvidenceBundle) -> AgentResponse:
+def st_quoting_agent(draw, bundle: GulyabaniGrimoire) -> AgentResponse:
     """An agent that cites some excerpts (and sometimes a missing one) and quotes the excerpts it cites."""
     numbers = [e.number for e in bundle.excerpts]
     cites = draw(st.lists(st.sampled_from([*numbers, 99]), max_size=6))
@@ -411,7 +411,7 @@ def st_judge_settings(draw):
 @st.composite
 def st_judge_inputs(draw):
     """(bundle, hunter, advocate, signals): agents may be missing, quoting or not."""
-    bundle = draw(st_judge_bundle())
+    bundle = draw(st_judge_grimoire())
     agent_or_none = st.one_of(st.none(), st_quoting_agent(bundle), st_agent_response())
     return bundle, draw(agent_or_none), draw(agent_or_none), draw(st_signal_list())
 

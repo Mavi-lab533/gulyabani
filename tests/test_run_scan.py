@@ -228,7 +228,7 @@ def test_the_prior_archive_reaches_the_bundle_builder(tmp_path: Path) -> None:
     scan(tmp_path, deps, no_ai=False, settings=settings)
     conn = open_db(settings.database_path)
     try:
-        bundle = store.load_bundle(conn, "acme.tool@1.0.0")
+        bundle = store.load_grimoire(conn, "acme.tool@1.0.0")
     finally:
         conn.close()
     assert bundle is not None and any(e.kind == "diff" for e in bundle.excerpts)
@@ -260,7 +260,7 @@ def test_everything_is_saved_under_the_version_key(tmp_path: Path) -> None:
         stored = store.load_verdict(conn, vid)
         assert stored is not None and stored.ruleset_version == RULESET_VERSION == "2"
         assert stored.verdict.coverage == card.verdict.coverage
-        assert [s.signal_type for s in store.load_signals(conn, vid)] and store.load_bundle(conn, vid) is not None
+        assert [s.signal_type for s in store.load_signals(conn, vid)] and store.load_grimoire(conn, vid) is not None
         assert store.load_archive_hash(conn, vid) is not None
     finally:
         conn.close()

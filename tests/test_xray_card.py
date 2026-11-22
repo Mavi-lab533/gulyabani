@@ -28,7 +28,7 @@ from gulyabani.xray_card import (
     render_card,
 )
 from tests.court_helpers import sig
-from tests.judge_helpers import HIGH, LOW, MEDIUM, bundle_of, coverage_of, ex
+from tests.judge_helpers import HIGH, LOW, MEDIUM, grimoire_of, coverage_of, ex
 
 SOURCE = "https://raw.githubusercontent.com/open-vsx/publish-extensions/master/extension-control/extensions.json"
 NOT_LISTED = MaliciousListInfo("not_listed", SOURCE, "2026-11-16T10:00:00+00:00", 720, False)
@@ -92,7 +92,7 @@ def test_the_summary_names_at_most_two_kinds_of_behavior() -> None:
 
 
 def test_findings_from_cited_excerpts_use_their_code_line_as_the_quote() -> None:
-    bundle = bundle_of(
+    bundle = grimoire_of(
         ex(1, path=A_JS, text="[dense file] physical line 1, columns 5-9\nfetch(evilUrl);\nlet x;", severity=MEDIUM),
         ex(2, path=A_JS, text="added in this version\ncp.exec(cmd);", severity=HIGH),
     )
@@ -105,7 +105,7 @@ def test_findings_from_cited_excerpts_use_their_code_line_as_the_quote() -> None
 def test_a_cited_metadata_excerpt_is_shown_as_registry_data() -> None:
     from tests.judge_helpers import metadata
 
-    bundle = bundle_of(metadata(1, "Published by 'a'; the previous version was published by 'b'.", MEDIUM))
+    bundle = grimoire_of(metadata(1, "Published by 'a'; the previous version was published by 'b'.", MEDIUM))
     publisher = sig("publisher_change", MEDIUM, None, None, "Published by 'a'; the previous version was published by 'b'.")
     c = card(verdict("suspicious", citations=[1]), bundle=bundle, signals=[publisher])
     f = c.findings[0]
@@ -123,7 +123,7 @@ def test_a_signal_without_a_quote_is_not_shown_and_a_note_says_so() -> None:
 
 
 def test_a_cited_excerpt_with_no_code_line_or_no_excerpt_is_not_shown() -> None:
-    bundle = bundle_of(ex(1, path=A_JS, text="added in this version\n[dense file] physical line 1, columns 1-2"))
+    bundle = grimoire_of(ex(1, path=A_JS, text="added in this version\n[dense file] physical line 1, columns 1-2"))
     c = card(verdict("suspicious", citations=[1, 99]), bundle=bundle)
     assert c.findings == [] and any("2 finding(s) were left out" in n for n in c.notes)
 
@@ -179,7 +179,7 @@ def test_a_cut_quote_always_ends_with_an_ellipsis() -> None:
 
 
 def test_a_cut_excerpt_quote_is_marked_too() -> None:
-    bundle = bundle_of(ex(1, path=A_JS, text="z" * 400 + "\nsecond", severity=MEDIUM))
+    bundle = grimoire_of(ex(1, path=A_JS, text="z" * 400 + "\nsecond", severity=MEDIUM))
     quote = card(verdict("suspicious", citations=[1]), bundle=bundle).findings[0].quote
     assert quote.endswith("\u2026") and len(quote) == 160
 
@@ -217,7 +217,7 @@ def test_what_to_do_per_verdict() -> None:
 
 
 def test_the_debate_summary_names_both_roles_and_shows_backed_arguments() -> None:
-    bundle = bundle_of(ex(1, path=A_JS, text="cp.exec(cmd); // run it", severity=HIGH))
+    bundle = grimoire_of(ex(1, path=A_JS, text="cp.exec(cmd); // run it", severity=HIGH))
     hunter = AgentResponse("malicious", 0.9, ["It runs `cp.exec(cmd)` on input."], [1])
     advocate = AgentResponse("clean", 0.5, ["It is probably fine."], [1])
     c = card(verdict("malicious", stage="stage2", citations=[1]), hunter, advocate, bundle=bundle)
@@ -310,7 +310,7 @@ def test_all_checks_failed_is_could_not_be_checked() -> None:
     from gulyabani.court.judge import judge
     from tests.court_helpers import SETTINGS
 
-    v = judge(bundle_of(), None, None, failures, hard_proof=False, settings=SETTINGS)
+    v = judge(grimoire_of(), None, None, failures, hard_proof=False, settings=SETTINGS)
     c = card(v, signals=failures)
     assert c.verdict.verdict == "unscanned" and c.findings == []
     assert len(c.skipped_checks) == 5 and "Verdict: Could not be checked (unscanned)" in c.to_text()
@@ -348,7 +348,7 @@ def test_a_listed_extension_is_malicious_on_the_card_with_hard_proof_citations()
     text = 'Open VSX malicious list entry: "acme.tool" (matches all versions, checked 1.2.3)'
     from tests.judge_helpers import metadata
 
-    bundle = bundle_of(metadata(1, text))
+    bundle = grimoire_of(metadata(1, text))
     hard = sig("malicious_list_match", HIGH, None, None, text)
     info = MaliciousListInfo("listed", SOURCE, "t", 60, entry="acme.tool")
     c = card(verdict("malicious", [text], [1]), bundle=bundle, signals=[hard], malicious_list=info)
@@ -387,7 +387,7 @@ def test_a_card_without_the_new_optional_parts_still_loads() -> None:
 
 
 def test_every_labelled_line_is_present_one_field_per_line() -> None:
-    bundle = bundle_of(ex(1, path=A_JS, text="cp.exec(cmd);", severity=HIGH))
+    bundle = grimoire_of(ex(1, path=A_JS, text="cp.exec(cmd);", severity=HIGH))
     hunter = AgentResponse("malicious", 0.9, ["It runs `cp.exec(cmd)`."], [1])
     c = card(verdict("malicious", stage="stage2", citations=[1], coverage=coverage_of()), hunter, None, bundle=bundle,
              signals=[CHILD], skipped_checks=["Name collision check skipped."], ai_unavailable=True)

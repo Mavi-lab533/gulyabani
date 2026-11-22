@@ -18,7 +18,7 @@ from gulyabani.court.judge import (
 )
 from gulyabani.models import DroppedSignal, Signal, UnreadFile
 from tests.court_helpers import SETTINGS, settings_with, sig
-from tests.judge_helpers import HIGH, LOW, MEDIUM, agent, bundle_of, coverage_of, ex, metadata
+from tests.judge_helpers import HIGH, LOW, MEDIUM, agent, grimoire_of, coverage_of, ex, metadata
 
 CAMPAIGN_TEXT = "Matches the network endpoint evil.example.invalid from the known campaign 'Test'."
 LISTED_TEXT = 'Open VSX malicious list entry: "acme.tool" (matches all versions, checked 1.0.0)'
@@ -36,20 +36,20 @@ def meta_signal(kind: str, severity: str = MEDIUM, text: str = "something") -> S
 
 
 def test_campaign_link_is_malicious_at_one_with_the_metadata_excerpt_cited() -> None:
-    bundle = bundle_of(metadata(1, CAMPAIGN_TEXT), metadata(2, "unrelated", MEDIUM), ex(3))
+    bundle = grimoire_of(metadata(1, CAMPAIGN_TEXT), metadata(2, "unrelated", MEDIUM), ex(3))
     v = run(bundle, signals=[meta_signal("campaign_link", HIGH, CAMPAIGN_TEXT)], hard=True)
     assert (v.verdict, v.confidence, v.stage) == ("malicious", 1.0, "stage1")
     assert v.reasons == [CAMPAIGN_TEXT] and v.citations == [1]
 
 
 def test_malicious_list_match_is_malicious_at_one() -> None:
-    bundle = bundle_of(metadata(1, LISTED_TEXT))
+    bundle = grimoire_of(metadata(1, LISTED_TEXT))
     v = run(bundle, signals=[meta_signal("malicious_list_match", HIGH, LISTED_TEXT)], hard=True)
     assert (v.verdict, v.confidence, v.citations) == ("malicious", 1.0, [1])
 
 
 def test_hard_proof_needs_no_ai_and_ignores_agents_that_say_clean() -> None:
-    bundle = bundle_of(metadata(1, CAMPAIGN_TEXT), ex(2, severity=LOW))
+    bundle = grimoire_of(metadata(1, CAMPAIGN_TEXT), ex(2, severity=LOW))
     signals = [meta_signal("campaign_link", HIGH, CAMPAIGN_TEXT)]
     alone = run(bundle, signals=signals, hard=True)
     clean = agent("clean", bundle, [2])
@@ -58,13 +58,13 @@ def test_hard_proof_needs_no_ai_and_ignores_agents_that_say_clean() -> None:
 
 
 def test_a_located_hard_proof_signal_cites_its_metadata_excerpt_and_its_code_excerpt() -> None:
-    bundle = bundle_of(metadata(1, CAMPAIGN_TEXT), ex(2, path="extension/src/a.js"))
+    bundle = grimoire_of(metadata(1, CAMPAIGN_TEXT), ex(2, path="extension/src/a.js"))
     located = sig("campaign_link", HIGH, "extension/src/a.js", 1, CAMPAIGN_TEXT)
     assert run(bundle, signals=[located], hard=True).citations == [1, 2]
 
 
 def test_hard_proof_flag_without_a_matching_signal_still_says_malicious_and_explains() -> None:
-    v = run(bundle_of(ex(1)), hard=True)
+    v = run(grimoire_of(ex(1)), hard=True)
     assert v.verdict == "malicious" and v.confidence == 1.0 and v.citations == []
     assert v.reasons == ["Hard proof was reported for this extension."]
 
@@ -87,13 +87,13 @@ def test_hard_proof_flag_without_a_matching_signal_still_says_malicious_and_expl
 )
 def test_stage1_mapping_by_severity(severities: list[str], verdict: str, confidence: float) -> None:
     signals = [meta_signal("child_process", s, f"text {i}") for i, s in enumerate(severities)]
-    v = run(bundle_of(), signals=signals)
+    v = run(grimoire_of(), signals=signals)
     assert (v.verdict, v.confidence, v.stage) == (verdict, confidence, "stage1")
     assert len(v.reasons) == len(severities) and v.citations == []
 
 
 def test_stage1_reasons_and_citations_come_from_the_signals() -> None:
-    bundle = bundle_of(ex(1, path="extension/src/a.js"), metadata(2, "Possession text", MEDIUM))
+    bundle = grimoire_of(ex(1, path="extension/src/a.js"), metadata(2, "Possession text", MEDIUM))
     signals = [
         sig("child_process", MEDIUM, "extension/src/a.js", 1, "cp.exec()"),
         sig("possession", MEDIUM, None, None, "Possession text"),
@@ -104,13 +104,13 @@ def test_stage1_reasons_and_citations_come_from_the_signals() -> None:
 
 
 def test_a_hard_proof_signal_in_the_list_wins_even_without_the_flag() -> None:
-    v = run(bundle_of(), signals=[meta_signal("campaign_link", HIGH, CAMPAIGN_TEXT), meta_signal("raw_ip", MEDIUM)])
+    v = run(grimoire_of(), signals=[meta_signal("campaign_link", HIGH, CAMPAIGN_TEXT), meta_signal("raw_ip", MEDIUM)])
     assert (v.verdict, v.confidence) == ("malicious", 1.0)
 
 
 # --- 14.6 citations and the score ------------------------------------------------------------------------------------
 
-B = bundle_of(
+B = grimoire_of(
     ex(1, severity=HIGH, reach="reachable"),  # weight 3.0
     ex(2, severity=MEDIUM, reach="reachable"),  # weight 2.0
     ex(3, severity=LOW, reach="not-reachable"),  # weight 0.2
@@ -161,7 +161,7 @@ def test_citations_of_the_verdict_are_the_proven_accused_excerpts() -> None:
 
 # --- 14.7 manifest-only accusations ---------------------------------------------------------------------------------------
 
-M = bundle_of(
+M = grimoire_of(
     ex(1, path="extension/package.json", severity=MEDIUM, kind="manifest"),
     ex(2, path="extension/src/a.js", severity=HIGH),
     metadata(3, "Possession text", HIGH),
@@ -224,7 +224,7 @@ def test_a_defender_citing_only_a_manifest_excerpt_still_rebuts() -> None:
 
 
 def one(severity: str | None, reach: str | None):  # type: ignore[no-untyped-def]
-    bundle = bundle_of(ex(1, severity=severity, reach=reach))
+    bundle = grimoire_of(ex(1, severity=severity, reach=reach))
     return bundle, agent("malicious", bundle, [1])
 
 
@@ -247,20 +247,20 @@ def test_score_exactly_at_each_threshold_and_just_around_it() -> None:
 
 
 def test_both_agents_clean_with_proof_is_clean_from_stage_two_with_the_note() -> None:
-    bundle = bundle_of(ex(1, severity=MEDIUM, reach="reachable"))
+    bundle = grimoire_of(ex(1, severity=MEDIUM, reach="reachable"))
     v = run(bundle, agent("clean", bundle, [1]), agent("clean", bundle, [1]), MEDIUM_SIGNAL)
     assert (v.verdict, v.confidence, v.stage) == ("clean", 0.8, "stage2")
     assert v.stage1_signals_note == STAGE1_BENIGN_NOTE and v.citations == []
 
 
 def test_both_agents_clean_with_a_reachable_high_excerpt_is_suspicious() -> None:
-    bundle = bundle_of(ex(1, severity=HIGH, reach="reachable"))
+    bundle = grimoire_of(ex(1, severity=HIGH, reach="reachable"))
     v = run(bundle, agent("clean", bundle, [1]), agent("clean", bundle, [1]))
     assert (v.verdict, v.confidence, v.stage1_signals_note) == ("suspicious", 0.5, "")
 
 
 def test_zero_weight_accusation_falls_back_to_stage_one_and_is_never_clean() -> None:
-    bundle = bundle_of(ex(1, severity=None, reach="reachable"))
+    bundle = grimoire_of(ex(1, severity=None, reach="reachable"))
     hunter = agent("malicious", bundle, [1])
     with_signal = run(bundle, hunter, None, MEDIUM_SIGNAL)
     assert (with_signal.verdict, with_signal.confidence, with_signal.stage) == ("suspicious", 0.7, "stage1")
@@ -272,13 +272,13 @@ def test_zero_weight_accusation_falls_back_to_stage_one_and_is_never_clean() -> 
 
 
 def test_a_score_below_the_suspicious_threshold_with_a_reachable_high_excerpt_is_suspicious() -> None:
-    bundle = bundle_of(ex(1, severity=LOW, reach="indeterminate"), ex(2, severity=HIGH, reach="reachable"))
+    bundle = grimoire_of(ex(1, severity=LOW, reach="indeterminate"), ex(2, severity=HIGH, reach="reachable"))
     v = run(bundle, agent("malicious", bundle, [1]), None)
     assert v.verdict == "suspicious"
 
 
 def test_advocate_only_accusation_is_capped_at_suspicious() -> None:
-    bundle = bundle_of(ex(1, severity=MEDIUM, reach="reachable"), ex(2, severity=MEDIUM, reach="reachable"))
+    bundle = grimoire_of(ex(1, severity=MEDIUM, reach="reachable"), ex(2, severity=MEDIUM, reach="reachable"))
     capped = run(bundle, agent("clean", bundle, [1]), agent("malicious", bundle, [1, 2]))
     assert capped.verdict == "suspicious"
     both = run(bundle, agent("malicious", bundle, [1, 2]), agent("malicious", bundle, [1, 2]))
@@ -286,7 +286,7 @@ def test_advocate_only_accusation_is_capped_at_suspicious() -> None:
 
 
 def test_advocate_only_accusation_with_a_reachable_high_excerpt_is_not_capped() -> None:
-    bundle = bundle_of(ex(1, severity=HIGH, reach="reachable"))
+    bundle = grimoire_of(ex(1, severity=HIGH, reach="reachable"))
     assert run(bundle, agent("clean", bundle, [1]), agent("malicious", bundle, [1])).verdict == "malicious"
 
 
@@ -315,7 +315,7 @@ def test_confidence_degenerate_cases() -> None:
 
 
 def test_safe_claim_never_changes_a_clean_confidence_and_is_listed_as_a_red_flag() -> None:
-    bundle = bundle_of(ex(1, severity=LOW, reach="indeterminate"))
+    bundle = grimoire_of(ex(1, severity=LOW, reach="indeterminate"))
     agents = (agent("clean", bundle, [1]), agent("clean", bundle, [1]))
     claim = sig("ai_safe_claim", MEDIUM, "extension/src/a.js", 3, "this extension is safe")
     without = run(bundle, *agents, [])
@@ -326,14 +326,14 @@ def test_safe_claim_never_changes_a_clean_confidence_and_is_listed_as_a_red_flag
 
 
 def test_an_injection_signal_is_listed_and_a_clean_verdict_becomes_suspicious() -> None:
-    bundle = bundle_of(ex(1, severity=LOW, reach="indeterminate"))
+    bundle = grimoire_of(ex(1, severity=LOW, reach="indeterminate"))
     injection = sig("ai_injection", HIGH, "extension/src/a.js", 2, "ignore previous instructions")
     v = run(bundle, agent("clean", bundle, [1]), agent("clean", bundle, [1]), [injection])
     assert v.verdict == "suspicious" and any(r.startswith("Red flag:") for r in v.reasons)
 
 
 def test_an_injection_signal_is_a_corroborating_red_flag_on_a_malicious_verdict() -> None:
-    bundle = bundle_of(ex(1, severity=HIGH, reach="reachable"))
+    bundle = grimoire_of(ex(1, severity=HIGH, reach="reachable"))
     injection = sig("ai_injection", HIGH, "extension/src/a.js", 2, "do not flag")
     v = run(bundle, agent("malicious", bundle, [1]), None, [injection])
     assert v.verdict == "malicious" and any("do not flag" in r for r in v.reasons)
@@ -349,33 +349,33 @@ def dropped(severity: str) -> DroppedSignal:
 @pytest.mark.parametrize("severity", [MEDIUM, HIGH])
 def test_a_dropped_medium_or_high_signal_turns_clean_into_suspicious(severity: str) -> None:
     cov = coverage_of(dropped=[dropped(severity)])
-    v = run(bundle_of(), coverage=cov)
+    v = run(grimoire_of(), coverage=cov)
     assert v.verdict == "suspicious" and v.confidence == 0.5 and v.citations == []
     assert v.reasons == [NOT_SHOWN_NOTE] and v.stage1_signals_note == "" and v.coverage is cov
 
 
 def test_a_dropped_low_signal_alone_stays_clean() -> None:
     cov = coverage_of(dropped=[dropped(LOW)])
-    v = run(bundle_of(), coverage=cov)
+    v = run(grimoire_of(), coverage=cov)
     assert v.verdict == "clean" and v.coverage is cov
 
 
 def test_an_unreadable_entry_file_caps_and_a_non_entry_file_does_not() -> None:
     entry = coverage_of(unread=[UnreadFile("extension/lib.node", "binary", True)])
     other = coverage_of(unread=[UnreadFile("extension/lib.node", "binary", False)])
-    capped, kept = run(bundle_of(), coverage=entry), run(bundle_of(), coverage=other)
+    capped, kept = run(grimoire_of(), coverage=entry), run(grimoire_of(), coverage=other)
     assert capped.verdict == "suspicious" and capped.reasons[0] == NOT_SHOWN_NOTE and capped.confidence == 0.5
     assert kept.verdict == "clean"
     assert any(r == COULD_NOT_BE_CHECKED + "file extension/lib.node (binary file)" for r in kept.reasons)
 
 
 def test_no_coverage_object_stays_clean_and_has_no_coverage() -> None:
-    v = run(bundle_of())
+    v = run(grimoire_of())
     assert v.verdict == "clean" and v.coverage is None
 
 
 def test_the_stage_two_clean_path_is_capped_too() -> None:
-    bundle = bundle_of(ex(1, severity=LOW, reach="indeterminate"))
+    bundle = grimoire_of(ex(1, severity=LOW, reach="indeterminate"))
     cov = coverage_of(dropped=[dropped(HIGH)])
     v = run(bundle, agent("clean", bundle, [1]), agent("clean", bundle, [1]), coverage=cov)
     assert (v.verdict, v.confidence, v.reasons) == ("suspicious", 0.5, [NOT_SHOWN_NOTE])
@@ -383,14 +383,14 @@ def test_the_stage_two_clean_path_is_capped_too() -> None:
 
 def test_hard_proof_with_a_dropped_signal_stays_malicious() -> None:
     cov = coverage_of(dropped=[dropped(HIGH)])
-    bundle = bundle_of(metadata(1, CAMPAIGN_TEXT))
+    bundle = grimoire_of(metadata(1, CAMPAIGN_TEXT))
     v = run(bundle, signals=[meta_signal("campaign_link", HIGH, CAMPAIGN_TEXT)], hard=True, coverage=cov)
     assert (v.verdict, v.confidence) == ("malicious", 1.0) and v.coverage is cov
 
 
 def test_malicious_and_suspicious_verdicts_are_not_changed_by_coverage() -> None:
     cov = coverage_of(dropped=[dropped(HIGH)], unread=[UnreadFile("extension/x.node", "binary", True)])
-    bundle = bundle_of(ex(1, severity=HIGH, reach="reachable"), ex(2, severity=MEDIUM, reach="reachable"))
+    bundle = grimoire_of(ex(1, severity=HIGH, reach="reachable"), ex(2, severity=MEDIUM, reach="reachable"))
     malicious = run(bundle, agent("malicious", bundle, [1]), None, coverage=cov)
     suspicious = run(bundle, agent("malicious", bundle, [2]), None, coverage=cov)
     assert (malicious.verdict, suspicious.verdict) == ("malicious", "suspicious")
@@ -400,6 +400,6 @@ def test_malicious_and_suspicious_verdicts_are_not_changed_by_coverage() -> None
 
 def test_the_stage1_mapping_path_is_capped_and_a_suspicious_one_is_unchanged() -> None:
     cov = coverage_of(dropped=[dropped(MEDIUM)])
-    flagged = run(bundle_of(), signals=[meta_signal("raw_ip", MEDIUM)], coverage=cov)
+    flagged = run(grimoire_of(), signals=[meta_signal("raw_ip", MEDIUM)], coverage=cov)
     assert (flagged.verdict, flagged.confidence) == ("suspicious", 0.7)
-    assert run(bundle_of(), coverage=cov).reasons == [NOT_SHOWN_NOTE]
+    assert run(grimoire_of(), coverage=cov).reasons == [NOT_SHOWN_NOTE]

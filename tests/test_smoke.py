@@ -31,7 +31,7 @@ MODULES = [
     "gulyabani.filter.ai_patterns",
     "gulyabani.filter.campaign_memory",
     "gulyabani.court",
-    "gulyabani.court.evidence_bundle",
+    "gulyabani.court.gulyabani_grimoire",
     "gulyabani.court.render",
     "gulyabani.court.hunter",
     "gulyabani.court.devils_advocate",

@@ -10,7 +10,7 @@ from gulyabani import store
 from gulyabani.config import Settings
 from gulyabani.db import open_db, run_migrations
 from gulyabani.filter import campaign_memory
-from gulyabani.models import EvidenceBundle, Signal, XRayCard
+from gulyabani.models import GulyabaniGrimoire, Signal, XRayCard
 from gulyabani.pipeline import PipelineDeps, run_scan
 from tests.helpers.fake_openvsx import FakeOpenVsx, recorded_marketplace
 from tests.pipeline_helpers import forbidden_adapter, llm_settings, scan_settings
@@ -51,10 +51,10 @@ class Run:
     def open(self):  # type: ignore[no-untyped-def]
         return open_db(self.settings.database_path)
 
-    def stored(self) -> tuple[list[Signal], EvidenceBundle | None]:
+    def stored(self) -> tuple[list[Signal], GulyabaniGrimoire | None]:
         conn = self.open()
         try:
-            return store.load_signals(conn, self.vid), store.load_bundle(conn, self.vid)
+            return store.load_signals(conn, self.vid), store.load_grimoire(conn, self.vid)
         finally:
             conn.close()
 
