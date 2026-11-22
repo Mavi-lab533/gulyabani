@@ -238,6 +238,17 @@ These two rules go against the written requirements on purpose, to keep the core
 - **Two reasons at once give "could not be checked".** On the Stage 1 path, if some check was skipped (an unreadable text file, an out-of-date list copy, a failed check) the Judge already answers "could not be checked" before the coverage cap is looked at. So an unread entry file together with a skipped check is "could not be checked", not "suspicious with the note". On the Stage 2 path the coverage cap still comes first, so the same pair gives "suspicious" with the note. Both are non-clean; only the label differs.
 - **Effect on severity table 16.1.** `scan_error` keeps the severity "low", but it no longer counts when the Judge looks for the highest severity.
 
+## Contract scope (Contract Gate)
+`gulyabani scan-contract PATH` and the contract X-Ray Card cover Solidity source text only. What the rules check, what they miss and which rule types are not written yet is in [contract-gate-limits.md](contract-gate-limits.md). That page is the source of truth and is not copied here. Limits of the card and the command:
+
+- **"No findings by these rules" is not a safety result.** The card never uses the word "clean". It lists the rule types that ran and says this is a source pattern scanner, not protocol security.
+- **The card's inner Verdict is a mapped value.** The card model only knows the extension words, so a contract card stores `suspicious` when there are findings and `unscanned` otherwise. The real outcome is in `contract_verdict` and in the printed label. A tool that reads only `verdict.verdict` will see "unscanned" for a contract with no findings.
+- **Contract cards leave `extension_id` and `version` empty** and put the file path in `display_name`. `subject_kind` is `contract`. Extension card JSON is unchanged: the new keys are left out when `subject_kind` is `extension`.
+- **A file is read as text only.** It must be UTF-8 and at most 2,000,000 bytes. Larger, unreadable or non-UTF-8 files give a "could not be checked" card (exit code 0). A path that is not a file is a plain error (exit code 1).
+- **Evidence lines are shown whole, not clipped.** They are verbatim, including indentation. The command masks secret-looking environment values in its output, so a source line that contains such a value would show `[REDACTED]` there.
+- **One file per command.** There is no directory scan, no caching and no storage of contract cards.
+- **No AI and no Judge.** Contract verdicts come only from the rules. There is no malicious-list check, so the card has no list line.
+
 ## What the numbers do not show
 
 - Results on the test set describe that set, not all of Open VSX.

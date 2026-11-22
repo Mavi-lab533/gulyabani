@@ -268,6 +268,10 @@ class Finding:
     phrase: str  # what it does, in everyday words
     technical: str  # the technical name, shown after the everyday words
     excerpt_number: int | None = None
+    # Contract Gate cards only (left empty for extension cards): how sure the rule is ("likely" or
+    # "uncertain"), and the line number of each line in `quote` (quote.split("\n") has the same length).
+    confidence: str | None = None
+    line_numbers: list[int] = field(default_factory=list)
 
 
 @dataclass
@@ -300,9 +304,21 @@ class XRayCard:
     skipped_checks: list[str] = field(default_factory=list)  # checks that did not run, and why
     malicious_list: MaliciousListInfo | None = None  # None: the check was not run
     notes: list[str] = field(default_factory=list)
+    # What the card is about. "extension" cards use extension_id and version. "contract" cards (Contract
+    # Gate) leave those two empty and put the source name in display_name.
+    subject_kind: Literal["extension", "contract"] = "extension"
+    contract_verdict: str | None = None  # the Contract Gate verdict word; contract cards only
+    coverage_notes: list[str] = field(default_factory=list)  # what was and was not checked; contract cards only
 
     def to_json(self) -> str:
-        return json.dumps(asdict(self), sort_keys=True)
+        raw = asdict(self)
+        if self.subject_kind == "extension":
+            # Keep the extension JSON exactly as it was before contract cards existed.
+            for key in ("subject_kind", "contract_verdict", "coverage_notes"):
+                del raw[key]
+            for finding in raw["findings"]:
+                del finding["confidence"], finding["line_numbers"]
+        return json.dumps(raw, sort_keys=True)
 
     @classmethod
     def from_json(cls, data: str) -> XRayCard:

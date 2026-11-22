@@ -13,6 +13,7 @@ Known limits (also listed in docs/what-it-does-not-cover.md):
 
 from __future__ import annotations
 
+import os
 import sys
 from typing import Annotated
 
@@ -20,6 +21,7 @@ import typer
 from pydantic import ValidationError
 
 from gulyabani.config import Settings
+from gulyabani.contract_card import contract_card_from_file
 from gulyabani.ingester import parse_semver
 from gulyabani.models import GulyabaniError
 from gulyabani.pipeline import EXTENSION_ID, PipelineError, map_exception, run_scan
@@ -28,6 +30,7 @@ from gulyabani.scrub import scrub
 app = typer.Typer(help="Gulyabani: guards AI code editors from bad extensions.", add_completion=False)
 
 USAGE = "Usage: gulyabani scan <namespace>.<name> [--version <semver>] [--output text|json] [--no-ai]"
+CONTRACT_USAGE = "Usage: gulyabani scan-contract <path-to-file.sol> [--json] [--output text|json]"
 OUTPUT_CHOICES = ("text", "json")
 
 
@@ -39,8 +42,8 @@ def _use_utf8() -> None:
             reconfigure(encoding="utf-8", errors="replace")
 
 
-def _fail(message: str, settings: Settings | None = None, *, usage: bool = False) -> typer.Exit:
-    text = f"Error: {message}" + (f"\n{USAGE}" if usage else "")
+def _fail(message: str, settings: Settings | None = None, *, usage: bool = False, usage_line: str = USAGE) -> typer.Exit:
+    text = f"Error: {message}" + (f"\n{usage_line}" if usage else "")
     typer.echo(scrub(text, settings), err=True)
     return typer.Exit(1)
 
@@ -102,6 +105,33 @@ def scan(
     text = card.to_json() if output == "json" else card.to_text()
     typer.echo(scrub(text, settings), nl=False)
     if output == "json":
+        typer.echo("")
+
+
+@app.command("scan-contract")
+def scan_contract(
+    path: Annotated[str | None, typer.Argument(help="Solidity source file (.sol) to scan.")] = None,
+    json_output: Annotated[bool, typer.Option("--json", help="Print the card as JSON.")] = False,
+    output: Annotated[str, typer.Option("--output", help="Output format: text or json.")] = "text",
+) -> None:
+    """Scan one Solidity file with the Contract Gate and print its X-Ray Card.
+
+    The file is read as text only. Nothing is compiled, run or fetched.
+    """
+    _use_utf8()
+    if not path:
+        raise _fail("The file path is missing.", usage=True, usage_line=CONTRACT_USAGE)
+    if output not in OUTPUT_CHOICES:
+        raise _fail(f"--output must be 'text' or 'json', not '{output}'.", usage=True, usage_line=CONTRACT_USAGE)
+    if not os.path.isfile(path):
+        raise _fail(f"'{path}' is not a file that can be found.", usage=True, usage_line=CONTRACT_USAGE)
+    try:
+        card = contract_card_from_file(path)
+    except Exception as error:  # a bug: say so plainly, without a stack trace or any value
+        raise _fail(f"The scan failed unexpectedly ({type(error).__name__}).") from None
+    text = card.to_json() if (json_output or output == "json") else card.to_text()
+    typer.echo(scrub(text), nl=False)
+    if json_output or output == "json":
         typer.echo("")
 
 

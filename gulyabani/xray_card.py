@@ -430,6 +430,10 @@ def _finding_line(index: int, f: Finding) -> str:
 
 def card_to_text(card: XRayCard) -> str:
     """Each top-level field on its own labelled line; lists have a header line and indented items."""
+    if card.subject_kind == "contract":
+        from gulyabani.contract_card import contract_card_to_text
+
+        return contract_card_to_text(card)
     v = card.verdict
     lines = [
         f"Name: {card.display_name}",

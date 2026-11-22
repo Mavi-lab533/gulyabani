@@ -38,7 +38,8 @@ def mask(text: str) -> str:
             j = min(j, n)
             closed = j < n and text[j] == c
             inner_end = j
-            out.append(c + " " * (inner_end - i - 1))
+            # Keep line breaks (an escaped one can sit inside the string) so line numbers stay right.
+            out.append(c + "".join("\n" if ch == "\n" else " " for ch in text[i + 1:inner_end]))
             if closed:
                 out.append(c)
                 j += 1
