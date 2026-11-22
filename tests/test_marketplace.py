@@ -84,7 +84,9 @@ def test_query_is_posted_for_the_extension_id() -> None:
 
 
 def test_default_client_uses_fixed_ten_second_timeout() -> None:
-    http = make_marketplace_http(make_settings(network_timeout_s=120))
+    import httpx
+
+    http = make_marketplace_http(make_settings(network_timeout_s=120), httpx.MockTransport(lambda request: httpx.Response(404)))
     try:
         assert MARKETPLACE_TIMEOUT_S == 10
         assert http._client.timeout.read == 10

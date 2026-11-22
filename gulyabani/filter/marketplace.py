@@ -12,6 +12,8 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
+import httpx
+
 from gulyabani.config import Settings
 from gulyabani.ingester import IngestError, SafeHttp
 from gulyabani.models import Signal
@@ -55,15 +57,18 @@ def build_query(namespace: str, name: str) -> dict[str, Any]:
     }
 
 
-def make_marketplace_http(settings: Settings) -> SafeHttp:
-    """An SSRF-safe client with the fixed 10 s timeout and the headers the API needs."""
+def make_marketplace_http(settings: Settings, transport: httpx.BaseTransport | None = None) -> SafeHttp:
+    """An SSRF-safe client with the fixed 10 s timeout and the headers the API needs.
+
+    `transport` is only for tests (a mock transport); the real one is used when it is None.
+    """
     limited = settings.model_copy(
         update={
             "network_timeout_s": MARKETPLACE_TIMEOUT_S,
             "network_max_retries": MARKETPLACE_MAX_RETRIES,
         }
     )
-    return SafeHttp(limited, extra_headers=MARKETPLACE_HEADERS)
+    return SafeHttp(limited, transport=transport, extra_headers=MARKETPLACE_HEADERS)
 
 
 def parse_marketplace_response(data: Any) -> MarketplaceExtension | None:

@@ -982,57 +982,57 @@
   - [x] 18.3 Checkpoint: run the whole test suite
     - Run `uv run pytest`. All tests must pass.
 
-- [ ] 19. End-to-end run on fixtures
+- [x] 19. End-to-end run on fixtures
 
-  - [ ] 19.1 Build the synthetic scenario fixtures
+  - [x] 19.1 Build the synthetic scenario fixtures
     - In `tests/scenarios.py`, add builders that return `(metadata, target_vsix, prior_vsix)` using `make_vsix` for: benign extension, evil twin, possessed update (prior clean, target gains network host and `child_process`), campaign-linked (endpoint present in a seeded campaign memory), theme-with-code, AI-injection text, oversized archive, malformed archive, and binary-only archive. All URLs are `localhost`, `127.0.0.1`, or `example.invalid`. No real malware and nothing is executed.
     - Unit tests: each builder returns bytes that `read_archive` can open (or fails as intended).
     - _Requirements: 2.6, 3.3, 4.3, 5.5, 6.2, 18.1_
 
-  - [ ] 19.2 Build the fake Open VSX transport
+  - [x] 19.2 Build the fake Open VSX transport
     - In `tests/helpers/fake_openvsx.py`, add an `httpx.MockTransport` that serves the recorded `openvsx_extension.json` (adjusted per scenario), `.sha256` files, `.vsix` bytes, the synthetic malicious list, and a recorded Marketplace response. Any unexpected URL fails the test.
     - Unit tests: expected URLs return the data, unexpected URLs fail.
     - _Requirements: 1.1, 1.10, 17.1_
 
-  - [ ] 19.3 End-to-end: Stage 1 (`--no-ai`) on every scenario
+  - [x] 19.3 End-to-end: Stage 1 (`--no-ai`) on every scenario
     - Mark `@pytest.mark.integration`. Run `run_scan` with `no_ai=True` on each scenario and assert the verdict: benign gives clean, evil twin and possessed give suspicious, campaign-linked gives malicious at 1.0, theme-with-code gives the severity from the table, oversized, malformed, and binary-only give unscanned and never clean.
     - _Requirements: 1.9, 2.6, 3.4, 4.3, 5.5, 6.5, 16.1_
 
-  - [ ] 19.4 End-to-end: Stage 2 with recorded AI responses
+  - [x] 19.4 End-to-end: Stage 2 with recorded AI responses
     - Mark `@pytest.mark.integration`. Run the possessed and AI-injection scenarios with `ReplayAdapter`: assert the final verdict, that every cited number exists in the stored bundle, that the debate summary names both roles, and that the campaign-linked scenario never calls either agent.
     - _Requirements: 7.1, 8.5, 9.4, 10.2, 12.4_
 
-  - [ ] 19.5 End-to-end: AI unavailable
+  - [x] 19.5 End-to-end: AI unavailable
     - Mark `@pytest.mark.integration`. Make `ReplayAdapter` raise a timeout and then a schema error. Assert the exit status is success, the verdict equals the Stage 1 mapping, and the card carries "AI unavailable â€” Stage 1 only".
     - _Requirements: 8.3_
 
-  - [ ] 19.6 End-to-end: persistence and cache behavior
+  - [x] 19.6 End-to-end: persistence and cache behavior
     - Mark `@pytest.mark.integration`. Scan twice with the same SHA-256 (second run reuses the card), with a different SHA-256 (re-runs), with a changed `RULESET_VERSION` (re-runs), and with changed thresholds (re-runs). Then add a campaign-memory entry between scans and assert the cached result is overridden by the new hard proof. Also assert a stored fingerprint is reused and a campaign-memory entry survives across separate `run_scan` calls.
     - _Requirements: 14.1, 14.2, 14.3, 14.4_
 
-  - [ ] 19.7 End-to-end: malicious list cycle
+  - [x] 19.7 End-to-end: malicious list cycle
     - Mark `@pytest.mark.integration`. Assert fetch then cache, fresh cache not refetched, stale cache refreshed, fetch failure with no cache continues with a recorded skipped check, fetch failure with a stale cache uses it.
     - _Requirements: 17.1, 17.2, 17.4, 17.5_
 
-  - [ ] 19.8 End-to-end: CLI and API on the fake transport
+  - [x] 19.8 End-to-end: CLI and API on the fake transport
     - Mark `@pytest.mark.integration`. Run `gulyabani scan` through `CliRunner` for a benign, a suspicious, and a not-found extension (exit codes 0, 0, 1; text and `--output json`; `--no-ai` with an empty environment). Call `POST /scan` once through `TestClient` for the same benign case.
     - _Requirements: 13.2, 13.3, 13.4, 13.8, 15.1_
 
-  - [ ] 19.9 Safety checks on the whole run
+  - [x] 19.9 Safety checks on the whole run
     - Add a test that runs the scenarios with `subprocess`, `os.system`, `eval`, and `exec` patched to fail the test if called with archive content, and with file writes outside the temp database path patched to fail. Add a test that the full suite makes no real network or LLM calls (the real transport and real provider clients are never constructed).
     - _Requirements: 2.1, 8.6, 9.8, 11.1_
 
-  - [ ] 19.11 End-to-end: minified possessed update
+  - [x] 19.11 End-to-end: minified possessed update
     - Add a scenario builder: a prior archive with formatted code and a target archive whose code is one minified line that adds a localhost beacon and a `child_process` call (synthetic, harmless, nothing executed). Mark `@pytest.mark.integration`. Assert Possession has locations, diff excerpts show the added statements and not the moved ones, dense-file excerpts carry the `[dense file]` label and physical coordinates, and every citation resolves to an existing virtual line.
     - _Requirements: 19.6, 19.7, 20.2, 20.3, 20.5_
 
-  - [ ] 19.12 End-to-end: coverage and budget
+  - [x] 19.12 End-to-end: coverage and budget
     - Mark `@pytest.mark.integration`. Build a scenario with many sensitive lines, one oversized text file and one binary entry file. Assert the rendered bundle is within 8,000 characters, `signals_dropped` and `sensitive_lines_shown` match the stored coverage, a would-be clean verdict becomes suspicious with the note, the `--no-ai` card prints `Evidence coverage: not applicable (Stage 1 only)` while its JSON keeps the Y value, and a Stage 2 card prints `X of Y` and the unread files.
     - _Requirements: 21.1, 21.4, 21.5, 21.6_
 
-  - [ ] 19.13 End-to-end: hostile markers in extension text
+  - [x] 19.13 End-to-end: hostile markers in extension text
     - Mark `@pytest.mark.integration`. Put fake BEGIN/END marker text (different case and spacing) in a file name and in source, run Stage 2 with `ReplayAdapter` and a provider spy, and assert the recorded prompts contain exactly one BEGIN and one END marker each, with different nonces for the Hunter and the Devil's Advocate.
     - _Requirements: 22.1, 22.3, 22.4_
 
-  - [ ] 19.10 Final checkpoint: run the whole test suite
+  - [x] 19.10 Final checkpoint: run the whole test suite
     - Run `uv run pytest` including integration tests. All tests must pass, and all 29 properties must be present in `tests/test_*_properties.py` with their `# Feature: core-detection-pipeline, Property N` comments.

@@ -212,6 +212,17 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **No CORS setup.** A web page on another origin cannot call the endpoint from a browser.
 - **The API imports the command line module** (for `load_settings`), so it needs Typer installed.
 
+## Group 19: end-to-end test limits
+- **The end-to-end runs use a fake world.** The Open VSX metadata is the recorded fixture with its identity fields changed; the archives, the malicious list and the scripted AI are synthetic. They prove the parts fit together and that the rules hold. They do not show how the tool does on real extensions, and the Open VSX and Marketplace answers were not re-recorded for these scenarios. The measurement spec covers real data.
+- **The scripted AI is not a model.** In the Stage 2 runs it quotes the first excerpt that holds a chosen word and accuses it. It checks that the Judge, the card and the boundary work on well-formed answers. It says nothing about how a real model answers, how often it would say "unsure", or whether it could be tricked.
+- **"Possessed" and "injection" verdicts depend on that script.** The expected verdicts in the tests (for example `malicious` for the injection scenario, where the scripted Hunter accuses and the scripted Devil's Advocate cannot rebut a tagged excerpt) follow from the scoring formula. They are not evidence that a real review would reach the same result.
+- **A stale malicious-list copy does not block "clean".** When the refresh fails but an old copy exists, the card says "the copy is out of date" and still can be "clean" if nothing else is wrong. This follows Requirement 17.5, but it is a weaker check than a fresh one. Decide whether an out-of-date copy should instead give "could not be checked".
+- **Safety tests patch the calls they know about.** They fail the test if a scan starts a process, calls `eval` or `exec` with archive text, extracts an archive, creates a temporary file, or writes a file or folder outside the temporary database folder. Other ways to run code or write files (a C extension, `ctypes`, another library) are not watched. The write check covers Python's `open` and `os.mkdir`; the SQLite file is written by SQLite itself.
+- **The network guard applies to the whole suite.** No test may build a real HTTP transport or connect to a non-local address. A connection to the machine itself is allowed, because asyncio opens one on Windows. A test that sets a proxy through environment variables could behave differently.
+- **Property tests are counted by comment.** A check reads the test files and looks for `# Feature: core-detection-pipeline, Property N` and `@settings(max_examples=100...)`. It proves each property has a test written the planned way, not that each test is strong.
+- **The oversized scenario is 2 MB, not 50 MB.** The test lowers the archive limit to 1 MB so that it stays fast. The size check is the same code.
+- **A scan with an unreadable text file reports it as a low `scan_error`,** so such an extension is "suspicious" (low) and never "clean", but it is not "could not be checked" for that file. The coverage test for a would-be clean verdict therefore avoids the oversized text file.
+
 ## What the numbers do not show
 
 - Results on the test set describe that set, not all of Open VSX.

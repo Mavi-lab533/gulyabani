@@ -35,8 +35,41 @@ def _block_real_llm_providers() -> None:
         ai_adapter.DEFAULT_PROVIDERS[name] = blocked(name)
 
 
+LOCAL_HOSTS = frozenset({"127.0.0.1", "::1", "localhost", "0.0.0.0"})  # noqa: S104
+
+
+def _block_real_network() -> None:
+    """No test may build a real HTTP transport or connect to a non-local address (Req 11.1, task 19.9).
+
+    Tests give `SafeHttp` an `httpx.MockTransport`. A connection to the machine itself is still allowed,
+    because asyncio uses one internally on Windows.
+    """
+    import socket
+
+    import httpx
+
+    def refuse_transport(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+        raise AssertionError("A test built a real HTTP transport. Use httpx.MockTransport.")
+
+    httpx.HTTPTransport.__init__ = refuse_transport  # type: ignore[method-assign]
+    httpx.AsyncHTTPTransport.__init__ = refuse_transport  # type: ignore[method-assign]
+
+    def guarded(original):  # type: ignore[no-untyped-def]
+        def connect(self, address, *args, **kwargs):  # type: ignore[no-untyped-def]
+            host = address[0] if isinstance(address, tuple) else None
+            if host is not None and str(host) not in LOCAL_HOSTS:
+                raise AssertionError(f"A test opened a real network connection to {host}.")
+            return original(self, address, *args, **kwargs)
+
+        return connect
+
+    socket.socket.connect = guarded(socket.socket.connect)  # type: ignore[method-assign]
+    socket.socket.connect_ex = guarded(socket.socket.connect_ex)  # type: ignore[method-assign]
+
+
 def pytest_configure(config) -> None:
     _block_real_llm_providers()
+    _block_real_network()
     config.addinivalue_line(
         "markers", "integration: slower tests that exercise several modules together"
     )
