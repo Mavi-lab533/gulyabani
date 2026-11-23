@@ -19,6 +19,7 @@ Known limits (also listed in the docs):
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
@@ -204,12 +205,13 @@ def has_encoded_blob(text: str, min_decoded_bytes: int) -> bool:
     """True if `text` holds a contiguous base64 or hex string that is long enough.
 
     The string needs at least 64 characters, at least 8 different characters
-    (so a banner like `//////` never counts) and a decoded size of at least
-    `min_decoded_bytes`.
+    (so a banner like `//////` never counts) and a decoded size of MORE than
+    `min_decoded_bytes` (Req 5.2: "exceeds"; the same rule as `static_rules.blob_hits`
+    and the Decoder_Tool, audit A12).
     """
     for match in _BLOB.finditer(text):
         run = match.group()
-        if len(set(run)) >= BLOB_MIN_DISTINCT_CHARS and blob_decoded_size(run) >= min_decoded_bytes:
+        if len(set(run)) >= BLOB_MIN_DISTINCT_CHARS and blob_decoded_size(run) > min_decoded_bytes:
             return True
     return False
 
@@ -387,17 +389,42 @@ def ensure_version_rows(conn: sqlite3.Connection, version_id: str) -> None:
         )
 
 
-def store_fingerprint(conn: sqlite3.Connection, version_id: str, fp: Fingerprint) -> None:
-    """Save `fp` for `version_id`, replacing an older row. All-or-nothing."""
+def store_fingerprint(
+    conn: sqlite3.Connection,
+    version_id: str,
+    fp: Fingerprint,
+    *,
+    archive_sha256: str | None = None,
+    min_blob_decoded_bytes: int | None = None,
+) -> None:
+    """Save `fp` for `version_id`, replacing an older row. All-or-nothing.
+
+    `archive_sha256` and `min_blob_decoded_bytes` record what the fingerprint was computed from, so
+    it is reused only for the same inputs (audit A12). A row without them is never reused.
+    """
     split_version_id(version_id)
     payload = json.dumps(asdict(fp), sort_keys=True)
     with _transaction(conn):
         ensure_version_rows(conn, version_id)
         conn.execute(
-            "INSERT OR REPLACE INTO fingerprints (version_id, fingerprint_json, computed_at) "
-            "VALUES (?, ?, ?)",
-            (version_id, payload, datetime.now(UTC).isoformat()),
+            "INSERT OR REPLACE INTO fingerprints "
+            "(version_id, fingerprint_json, computed_at, archive_sha256, min_blob_decoded_bytes) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (version_id, payload, datetime.now(UTC).isoformat(), archive_sha256, min_blob_decoded_bytes),
         )
+
+
+def _stored_inputs(conn: sqlite3.Connection, version_id: str) -> tuple[str | None, int | None]:
+    """(archive SHA-256, blob threshold) that the stored fingerprint was computed from, or (None, None)."""
+    row = conn.execute(
+        "SELECT archive_sha256, min_blob_decoded_bytes FROM fingerprints WHERE version_id = ?", (version_id,)
+    ).fetchone()
+    return (row[0], row[1]) if row is not None else (None, None)
+
+
+def archive_sha256(archive: ArchiveContents) -> str:
+    """SHA-256 of the archive bytes, as lowercase hex."""
+    return hashlib.sha256(archive.raw_bytes).hexdigest()
 
 
 def load_fingerprint(conn: sqlite3.Connection, version_id: str) -> Fingerprint | None:
@@ -560,13 +587,21 @@ def fingerprint_for_version(
     published_with_trusted_publishing: bool = False,
     min_blob_decoded_bytes: int = 512,
 ) -> FingerprintResult:
-    """Use the stored fingerprint if there is one, else compute and store it.
+    """Use the stored fingerprint if it was made from the same inputs, else compute and store it.
 
+    The stored fingerprint is reused only when its archive SHA-256, its `min_blob_decoded_bytes`
+    and its trusted-publishing flag match this call (audit A12). A row saved before migration 004
+    has no recorded inputs and is computed again.
     If computation fails, the error is logged and returned, nothing is stored,
     and the result is excluded from Possession scoring.
     """
+    sha = archive_sha256(archive)
     stored = load_fingerprint(conn, version_id)
-    if stored is not None:
+    if (
+        stored is not None
+        and _stored_inputs(conn, version_id) == (sha, min_blob_decoded_bytes)
+        and stored.published_with_trusted_publishing == published_with_trusted_publishing
+    ):
         return FingerprintResult(version_id, stored, reused=True)
     try:
         fp = compute_fingerprint(
@@ -578,5 +613,5 @@ def fingerprint_for_version(
     except FingerprintError as exc:
         log.warning("Fingerprint failed for %s: %s", version_id, exc)
         return FingerprintResult(version_id, None, error=str(exc))
-    store_fingerprint(conn, version_id, fp)
+    store_fingerprint(conn, version_id, fp, archive_sha256=sha, min_blob_decoded_bytes=min_blob_decoded_bytes)
     return FingerprintResult(version_id, fp)

@@ -121,4 +121,5 @@ def scan(payload: ScanRequest) -> Response:
         return _error(status_for(mapped), str(mapped), settings)
     except Exception as error:  # a bug: the type only, no stack trace and no value
         return _error(500, f"The scan failed unexpectedly ({type(error).__name__}).", settings)
-    return Response(scrub(card.to_json(), settings), media_type="application/json")
+    # The output form: a stored "unscanned" verdict is written as "could_not_be_checked".
+    return Response(scrub(card.to_output_json(), settings), media_type="application/json")

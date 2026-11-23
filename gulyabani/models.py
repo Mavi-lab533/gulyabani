@@ -11,6 +11,8 @@ from typing import Any, Literal
 
 Severity = Literal["high", "medium", "low"]
 Reachability = Literal["reachable", "not-reachable", "indeterminate"]
+# How the stored verdict "unscanned" is written in user-facing JSON (CLI and API).
+OUTPUT_VERDICT_COULD_NOT_BE_CHECKED = "could_not_be_checked"
 
 
 class GulyabaniError(Exception):
@@ -124,6 +126,10 @@ class Excerpt:
     physical_line: int | None = None  # physical line of the first hit (dense files)
     col_start: int | None = None  # physical column, 1-based, inclusive (dense files)
     col_end: int | None = None
+    # For an excerpt made of selected lines that are not next to each other (the manifest excerpt):
+    # the line numbers whose whole text is in `text`. Empty means "every line from start_line to
+    # end_line" (audit A8). Has a default, so older JSON still loads.
+    shown_lines: list[int] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         """Keep `kind`, `is_decoded` and `is_diff` consistent.
@@ -310,6 +316,20 @@ class XRayCard:
     contract_verdict: str | None = None  # the Contract Gate verdict word; contract cards only
     coverage_notes: list[str] = field(default_factory=list)  # what was and was not checked; contract cards only
 
+    def to_output_json(self) -> str:
+        """The JSON shown to users (CLI `--output json`, `POST /scan`).
+
+        The same as `to_json`, except that an extension card whose verdict is stored as
+        "unscanned" says "could_not_be_checked", the meaning of "Could not be checked" on the
+        card. The stored form keeps "unscanned" so saved rows still load.
+        """
+        text = self.to_json()
+        if self.subject_kind != "extension" or self.verdict.verdict != "unscanned":
+            return text
+        raw = json.loads(text)
+        raw["verdict"]["verdict"] = OUTPUT_VERDICT_COULD_NOT_BE_CHECKED
+        return json.dumps(raw, sort_keys=True)
+
     def to_json(self) -> str:
         raw = asdict(self)
         if self.subject_kind == "extension":
@@ -323,7 +343,10 @@ class XRayCard:
     @classmethod
     def from_json(cls, data: str) -> XRayCard:
         raw = json.loads(data)
-        raw["verdict"] = Verdict.from_dict(raw["verdict"])
+        verdict = dict(raw["verdict"])
+        if verdict.get("verdict") == OUTPUT_VERDICT_COULD_NOT_BE_CHECKED:  # the output form (to_output_json)
+            verdict["verdict"] = "unscanned"
+        raw["verdict"] = Verdict.from_dict(verdict)
         raw["findings"] = [Finding(**f) for f in raw.get("findings", [])]
         listed = raw.get("malicious_list")
         raw["malicious_list"] = MaliciousListInfo(**listed) if listed else None

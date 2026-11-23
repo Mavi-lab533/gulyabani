@@ -73,7 +73,7 @@ gulyabani/
   db/
     __init__.py           # SQLite connection + migration runner
     schema.py             # Schema definitions (DDL strings)
-    migrations/           # Numbered migration files: 001_initial.py, 002_coverage.py, 003_hard_proof.py
+    migrations/           # Numbered migration files: 001_initial.py ... 004_fingerprint_inputs.py
                           #   each exposes upgrade(conn) and downgrade(conn)
   config.py               # Pydantic Settings (env-var config)
   models.py               # Shared typed dataclasses
@@ -445,7 +445,7 @@ class Fingerprint:
     file_path_refs: list[str]      # file paths referenced
     child_process_calls: list[str] # spawn/exec/execFile/fork occurrences
     activation_events: list[str]   # from package.json activationEvents
-    has_obfuscation: bool          # base64/hex blobs ≥ 64 chars raw, ≥ 512 bytes decoded
+    has_obfuscation: bool          # base64/hex blobs ≥ 64 chars raw, decoded size > 512 bytes
     has_native_binary: bool        # True if archive contains .node, .exe, .dll, .so, .dylib, or .wasm
     published_with_trusted_publishing: bool  # from publishedWithTrustedPublishing API field
 
@@ -654,7 +654,9 @@ CREATE TABLE malicious_list_cache (
     fetched_at          TEXT NOT NULL
 );
 
--- popular_extensions_cache: for name-collision detection (Req 4.5)
+-- popular_extensions_cache: for name-collision detection (Req 4.6). It has no publisher
+-- column: the Open VSX namespace (the part of "id" before the dot) is used as the publisher
+-- identifier of a popular extension.
 CREATE TABLE popular_extensions_cache (
     id              TEXT PRIMARY KEY,        -- "namespace.name"
     display_name    TEXT,
@@ -700,6 +702,12 @@ hard_proof INTEGER` (1 for hard proof, 0 for none, `NULL` for rows written befor
 `has_hard_proof(signals)`. `downgrade` drops the column. `RULESET_VERSION` is not raised: an old
 row loads with `hard_proof = None`, which the cache treats as "no hard proof", so the only effect
 is one extra scan when new hard proof appears.
+
+**Migration `004_fingerprint_inputs.py` (Req 3, audit A12):** runs `ALTER TABLE fingerprints ADD
+COLUMN archive_sha256 TEXT` and `ALTER TABLE fingerprints ADD COLUMN min_blob_decoded_bytes INTEGER`
+(both nullable, `NULL` for rows written before this migration). `fingerprint_for_version` reuses a
+stored fingerprint only when both values, and the trusted-publishing flag inside the fingerprint,
+match the current call; a row with `NULL` inputs is computed again. `downgrade` drops both columns.
 
 ---
 
@@ -915,7 +923,10 @@ collected and returned together.
 6. If the extension's `displayName`, namespace, or `description` has a `rapidfuzz`
    `token_set_ratio` ≥ 0.85 (normalized 0–1) against any entry in the popular-extensions
    cache AND the namespace is different → record `name_collision` signal at `"medium"`
-   severity.
+   severity. The cache stores no publisher account (`publishedBy`) for popular extensions, so
+   "the publisher differs" of Req 4.6 is checked as "the namespace differs", and the cited
+   publisher identifier of the popular extension is its namespace. Two accounts publishing in
+   the same namespace are therefore never a name collision.
 
 7. If the Marketplace API is unavailable (timeout 10 s, error response) → record that the
    identity check was skipped; do not treat unavailability as an Evil Twin signal.
@@ -942,13 +953,17 @@ Extract from the archive's text entries:
   `child_process` imports.
 - `activation_events`: the `activationEvents` array from `package.json`.
 - `has_obfuscation`: `True` if any contiguous base64 or hex string ≥ 64 characters whose
-  decoded byte length ≥ 512 bytes is found.
+  decoded byte length exceeds `min_blob_decoded_bytes` (default 512; exactly 512 does not count)
+  is found. This is the same rule as the `encoded_blob` signal and the Decoder_Tool (Req 5.2, 7.4).
 - `has_native_binary`: `True` if any archive entry has an extension in
   {`.node`, `.exe`, `.dll`, `.so`, `.dylib`, `.wasm`}. Images (`.png`, `.jpg`, `.gif`,
   `.svg`, `.ico`), fonts (`.woff`, `.woff2`, `.ttf`, `.otf`, `.eot`), and other binary
   assets do NOT count.
 
-The fingerprint is stored to SQLite keyed by `version_id`.
+The fingerprint is stored to SQLite keyed by `version_id`, together with the archive SHA-256 and
+the `min_blob_decoded_bytes` it was computed with (migration 004). A stored fingerprint is reused
+only when the archive SHA-256, `min_blob_decoded_bytes` and the trusted-publishing flag all match;
+otherwise, and for rows saved before migration 004, it is computed again and replaced (audit A12).
 
 **Capability-class detection (Possession):**
 
@@ -1002,7 +1017,7 @@ Runs over all text entries in the archive. Each rule operates line-by-line and r
 | Rule | Target files | Signal type | Severity |
 |---|---|---|---|
 | Invisible Unicode (U+200B, U+FEFF not at BOM position, U+202E, etc.) | all text | `invisible_unicode` | medium |
-| Base64/hex blob ≥ 64 chars raw, decoded ≥ 512 bytes | all text | `encoded_blob` | low |
+| Base64/hex blob ≥ 64 chars raw, decoded > 512 bytes | all text | `encoded_blob` | low |
 | External URL in executable code (non-allowlisted) | `.js .mjs .cjs .ts .jsx .tsx .py .sh .ps1` | `external_url` | low |
 | Raw IP address in executable code | same as above | `raw_ip` | medium |
 | Tunnel-service URL (ngrok, pipedream, etc.) | all text | `tunnel_service` | medium |
@@ -1169,8 +1184,8 @@ budget, numbering and coverage rules from Requirements 19–22. A summary of the
 
 4. **Decoder Tool:** Applies three decoding passes to all text entries:
 
-   1. **Generic blob (≥512 bytes decoded):** Any contiguous base64 or hex string ≥ 64 chars
-      whose decoded byte length ≥ 512 bytes → decode and append as a decoded excerpt with
+   1. **Generic blob (more than 512 bytes decoded):** Any contiguous base64 or hex string ≥ 64 chars
+      whose decoded byte length exceeds 512 bytes → decode and append as a decoded excerpt with
       `is_decoded = True` and text prefixed `[DECODED BLOB]`. This triggers the `encoded_blob`
       signal (Req 5.2).
 
@@ -2279,6 +2294,9 @@ run with `pytest`. Each test is configured to run a minimum of 100 examples
 | Malicious-list fetch fails, stale cache exists | Log warning; use stale cache |
 | SSRF redirect to private address | Halt and raise; pipeline exits 1 |
 | `--version` with invalid semver or missing version | Print error to stderr; exit 1 |
+| `--fail-on` with an empty list or a value other than `malicious`, `suspicious`, `could_not_be_checked` | Print error and usage line to stderr before any scan; exit 2 (Req 13.10) |
+| Finished scan whose verdict is listed in `--fail-on` | Print the card as usual; exit 1 (Req 13.10). Without `--fail-on` a finished scan exits 0 |
+| JSON output of a verdict stored as `unscanned` | `XRayCard.to_output_json` writes `"could_not_be_checked"` (CLI `--output json` and `POST /scan`); the stored card keeps `unscanned`, and `from_json` maps the output value back (Req 13.9) |
 | Text entry above `max_text_file_bytes` | Kept as bytes, not scanned; listed in `unread_files` with reason `too_large`; a would-be `"clean"` verdict becomes `"unscanned"` (could not be checked), entry file or not (Req 21.5b) |
 | Text entry that cannot be decoded | Kept as bytes; `scan_error` signal (Req 5.10); listed in `unread_files` with reason `undecodable` |
 | Tokenizer cannot decide (dense JS/TS) | Stop splitting for the rest of that physical line; no error (Req 19.4f) |

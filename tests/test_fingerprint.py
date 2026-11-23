@@ -237,14 +237,17 @@ def test_blob_decoded_size_formulas() -> None:
 
 
 def test_base64_blob_at_and_below_threshold() -> None:
+    # Req 5.2: the decoded size must EXCEED the threshold (audit A12, same rule as static_rules).
     alphabet = "ghijklmnopqrstuvwxyz"
-    assert has_encoded_blob((alphabet * 40)[:683], 512) is True  # 683 * 3 // 4 == 512
+    assert has_encoded_blob((alphabet * 40)[:684], 512) is True  # 684 * 3 // 4 == 513
+    assert has_encoded_blob((alphabet * 40)[:683], 512) is False  # 683 * 3 // 4 == 512: exactly at the threshold
     assert has_encoded_blob((alphabet * 40)[:682], 512) is False  # 511
 
 
 def test_hex_blob_at_and_below_threshold() -> None:
     digits = "0123456789abcdef"
-    assert has_encoded_blob((digits * 70)[:1024], 512) is True
+    assert has_encoded_blob((digits * 70)[:1026], 512) is True  # 513 bytes
+    assert has_encoded_blob((digits * 70)[:1024], 512) is False  # 512 bytes: exactly at the threshold
     assert has_encoded_blob((digits * 70)[:1022], 512) is False
 
 
@@ -413,7 +416,10 @@ def test_load_missing_returns_none(conn: sqlite3.Connection) -> None:
 
 def test_load_unreadable_row_returns_none(conn: sqlite3.Connection) -> None:
     ensure_version_rows(conn, VID)
-    conn.execute("INSERT INTO fingerprints VALUES (?, ?, 't')", (VID, "{not json"))
+    # Named columns: migration 004 added two more (archive_sha256, min_blob_decoded_bytes).
+    conn.execute(
+        "INSERT INTO fingerprints (version_id, fingerprint_json, computed_at) VALUES (?, ?, 't')", (VID, "{not json")
+    )
     assert load_fingerprint(conn, VID) is None
     conn.execute("UPDATE fingerprints SET fingerprint_json = '{\"extension_id\": \"x\"}'")
     assert load_fingerprint(conn, VID) is None

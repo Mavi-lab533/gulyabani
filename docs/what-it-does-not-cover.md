@@ -18,6 +18,8 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **Files disguised as images or fonts.** Image and font files (`.png`, `.svg`, `.woff2` and similar) are never read and are left off the unread list. Code hidden under one of those names would go unnoticed.
 - **Archives that unpack to a huge size ("zip bombs").** An archive whose files add up to more than the unpack limit (default 500 MB, set with `MAX_UNPACKED_SIZE_MB`) is not opened. It is reported as `unscanned`, "too large to scan", never as `clean`. The check uses the file sizes listed inside the archive, before anything is unpacked. A legitimate extension bigger than the limit therefore cannot be judged either.
 - **Minified code that spans lines.** In dense (minified) JavaScript, Gulyabani splits each line into smaller pieces so it can point at exact positions. It reads every line on its own. When a comment, string or template runs onto the next line, the rest of the first line stays one large piece. Nothing is lost, but the cited location is less precise.
+- **A blob counts only above the threshold.** An encoded run must decode to more than `MIN_BLOB_DECODED_BYTES` (default 512) bytes; exactly 512 does not count. The static rule, the fingerprint's obfuscation flag and the decoder all use this rule.
+- **A saved fingerprint is reused only for the same archive and settings.** It is computed again when the archive bytes, the blob threshold or the trusted-publishing flag change. Fingerprints saved before migration 004 are computed again once.
 - **Static rules read one line at a time.** A URL, blob or credential path split over several lines is not seen as one piece. Names built while the code runs (`"ht" + "tp://"`) are not seen either.
 - **Comment detection is simple.** A JavaScript regular expression that contains a quote or `//` can fool it. A URL wrongly taken for a comment is missed. Python `'''docstrings'''` are not treated as comments, so a URL in one is reported.
 - **"Invisible character" is broad.** The rule flags anything Python does not call printable, so harmless no-break spaces and the zero-width joiner inside emoji are flagged too (medium signal, the court sees them).
@@ -100,7 +102,8 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **Hard proof stops the AI court.** A campaign link or a malicious-list match skips Stage 2 on purpose, so the AI cannot argue it away.
 - **A failed version diff removes line locations.** If comparing two versions fails, the Possession warning still appears, but without lines that point at the new code. A low `scan_error` records the failure.
 - **The malicious-list check is not run by the coordinator.** The pipeline must run it and merge its signal (built in a later group).
-- **`github_owner_mismatch` severity conflicts in the spec.** Requirement 16.1 lists it as medium. Requirement 4.4 says low. The code uses low. This needs a decision by the maintainer.
+- **`github_owner_mismatch` is low.** Requirement 16.1 used to list it as medium while Requirement 4.4, the design, the code and the tests say low. Requirement 16.1 now says low too.
+- **"Publisher differs" means "namespace differs" in the name-collision check.** The popular-extensions list stores no publisher account, so a look-alike published by another account inside the same namespace is not a name collision.
 - **The coordinator takes the ingest result, not a dictionary.** The design says `extension_meta: dict`. The code passes the typed `IngestResult`, because the identity checks need both versions' publishers.
 
 ## Group 12: GulyabaniGrimoire limits
@@ -193,7 +196,9 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **No progress output.** A scan with Stage 2 can take a while and prints nothing until it is done.
 
 ## Group 17: command line limits
-- **Exit code 0 does not mean "safe".** The command exits 0 whenever the scan finished, including for `malicious`, `suspicious` and `could not be checked`. Read the verdict line, or the JSON, to decide. Exit code 1 means the scan itself failed.
+- **Exit code 0 does not mean "safe".** Without `--fail-on`, the command exits 0 whenever the scan finished, including for `malicious`, `suspicious` and `could not be checked`. Read the verdict line, or the JSON, to decide. Exit code 1 means the scan itself failed.
+- **`--fail-on` shares exit code 1 with real failures.** With `--fail-on malicious,suspicious,could_not_be_checked` a finished scan whose verdict is listed exits 1, the same code as a failed scan. A CI job can tell them apart only by whether a card was printed (stdout) or an `Error:` line (stderr). A wrong `--fail-on` value exits 2. `clean` cannot be listed.
+- **The JSON says `could_not_be_checked`, the database says `unscanned`.** Only the CLI `--output json` and `POST /scan` map the value. A tool that reads the SQLite file directly sees `unscanned`. Contract cards (`scan-contract`) are not mapped.
 - **Secret masking is by value, and short values are not masked.** Everything printed is scrubbed of the LLM key and of every environment variable whose name contains KEY, TOKEN, SECRET or PASSWORD, but only values of 8 or more characters (a shorter value would also hide ordinary text). The logging filter and the masking of AI provider errors (`config.redact_secrets`) use the same rule and the same constant (`MIN_SECRET_CHARS`), so a secret value of 1 to 7 characters is shown everywhere. A secret that is stored under another variable name is not known to the scrubber.
 - **An unexpected error shows only its type.** A bug prints "The scan failed unexpectedly (TypeName)" and nothing else, so the cause has to be found by rerunning in a debugger. This is deliberate: a message from inside the program could carry a value.
 - **A bad setting shows its name and the rule, not its value.**

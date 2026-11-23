@@ -51,6 +51,7 @@ from gulyabani.court.windows import (
     clip,
     first_hit,
     physical_columns,
+    TRUNCATION_MARKER,
     shown_range,
     window,
     window_excerpt,
@@ -307,6 +308,14 @@ def build_manifest_excerpt(archive: ArchiveContents, signals: list[Signal], sett
     return _selected_lines_excerpt(view, lines, columns, "manifest", settings, signals)
 
 
+def _lines_kept(lines: list[int], text: str, dense: bool) -> list[int]:
+    """The selected line numbers whose whole text is in `text` (a cut last line does not count)."""
+    cut = text.endswith(TRUNCATION_MARKER)
+    body = (text[: -len(TRUNCATION_MARKER)] if cut else text).split("\n")
+    count = len(body) - (1 if dense else 0) - (1 if cut else 0)
+    return lines[: max(0, count)]
+
+
 def _selected_lines_excerpt(
     view: TextView, lines: list[int], columns: dict[int, Columns], kind: str, settings: Settings,
     signals: list[Signal],
@@ -318,13 +327,15 @@ def _selected_lines_excerpt(
         text = DENSE_LABEL.format(line=physical, start=a, end=b) + "\n" + "\n".join(body)
     else:
         text = "\n".join(view.lines[n - 1].text for n in lines)
+    capped = cap_text(text, settings.excerpt_max_chars)
     excerpt = Excerpt(
         number=0, file_path=view.path, start_line=lines[0], end_line=lines[-1],
-        text=cap_text(text, settings.excerpt_max_chars),
+        text=capped,
         stage1_severity=max_severity(
             s.severity for s in signals if s.file_path == view.path and s.line_number in lines
         ),
         kind=kind,  # type: ignore[arg-type]
+        shown_lines=_lines_kept(lines, capped, view.dense),
     )
     if view.dense:
         excerpt.dense = True
@@ -381,7 +392,14 @@ def tag_ai_patterns(excerpts: Iterable[Excerpt], signals: list[Signal]) -> None:
             lines.setdefault(s.file_path, set()).add(s.line_number)
     for e in excerpts:
         found = lines.get(e.file_path, set())
-        e.tagged_ai_pattern = e.kind != "metadata" and any(e.start_line <= n <= e.end_line for n in found)
+        e.tagged_ai_pattern = e.kind != "metadata" and any(_shows_line(e, n) for n in found)
+
+
+def _shows_line(excerpt: Excerpt, line: int) -> bool:
+    """True if the excerpt shows `line`. A selected-lines excerpt (manifest) shows only its `shown_lines` (A8)."""
+    if excerpt.kind == "manifest" or excerpt.shown_lines:
+        return line in excerpt.shown_lines
+    return excerpt.start_line <= line <= excerpt.end_line
 
 
 # --- admission (Req 21.2) ---------------------------------------------------------------------
@@ -426,12 +444,19 @@ class Admission:
         return True
 
     def offer_candidate(self, candidate: Candidate) -> bool:
-        """Admit a candidate, then its decoded excerpts (only if the candidate itself was admitted)."""
-        if not self.offer(candidate.excerpt):
-            return False
-        for child in candidate.children:
-            self.offer(child)
-        return True
+        """Admit a candidate, then its decoded excerpts. Returns True if the candidate was admitted.
+
+        The decoded excerpts are offered when the candidate was admitted, and also when it was not
+        admitted only because an admitted excerpt (for example a diff excerpt) already shows its
+        lines (audit A7): the decoded payload is new evidence that no admitted excerpt shows. They
+        are not offered when the candidate itself did not fit the budget.
+        """
+        already_shown = self.contained(candidate.excerpt)
+        admitted = self.offer(candidate.excerpt)
+        if admitted or already_shown:
+            for child in candidate.children:
+                self.offer(child)
+        return admitted
 
 
 def sensitive_candidate(
