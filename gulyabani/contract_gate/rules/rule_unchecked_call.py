@@ -18,13 +18,35 @@ from typing import List
 
 from ..context import ScanContext
 from ..finding import HIGH, LIKELY, MEDIUM, UNCERTAIN, Finding
-from ..solidity_text import IDENT, split_statements
+from ..solidity_text import IDENT, split_statements, split_top_level
 
 RULE_ID = "unchecked_call"
 TITLE = "Result of a low-level call is not checked"
 
 CALL_RE = re.compile(r"\.\s*(call|delegatecall|staticcall|send)\s*(?:\{|\()")
 HANDLED_START = re.compile(r"^\s*(require|assert|if|while|return|revert)\b")
+
+
+_TYPE_WORDS = ("bool", "bytes", "memory", "calldata", "payable")
+
+
+def _flag_name(left: str):
+    """Name that receives the success flag, or None when the flag is thrown away.
+
+    The success flag is always the FIRST value returned by a low-level call:
+      ``bool ok = ...``            -> ok
+      ``(bool ok, bytes memory d) = ...`` -> ok
+      ``(, bytes memory d) = ...``        -> None  (the flag is skipped)
+      ``(bool, bytes memory d) = ...``    -> None  (typed, but never named)
+    The data variable must never be mistaken for the flag.
+    """
+    head = left.strip()
+    if head.startswith("(") and head.endswith(")"):
+        first = split_top_level(head[1:-1])[0]
+    else:
+        first = head
+    words = [w for w in re.findall(IDENT, first) if w not in _TYPE_WORDS]
+    return words[-1] if words else None
 
 
 def _first_assignment(text: str, call_pos: int):
@@ -57,16 +79,14 @@ def scan(ctx: ScanContext) -> List[Finding]:
                     "execution continues as if it had worked.",
                     HIGH if kind != "send" else MEDIUM, confidence, [(s, e)]))
                 continue
-            left = text[:assign]
-            names = [w for w in re.findall(IDENT, left)
-                     if w not in ("bool", "bytes", "memory", "calldata", "payable")]
-            if not names:
+            flag = _flag_name(text[:assign])
+            if flag is None:
                 findings.append(ctx.finding(
                     RULE_ID, TITLE,
-                    f"The result of .{kind}() is assigned to nothing, so success is never checked.",
-                    HIGH, confidence, [(s, e)]))
+                    f"The success flag of .{kind}() is discarded. If the call fails, "
+                    "execution continues as if it had worked.",
+                    HIGH if kind != "send" else MEDIUM, confidence, [(s, e)]))
                 continue
-            flag = names[0]
             rest = masked[e:fn.body_end]
             if not re.search(rf"\b{re.escape(flag)}\b", rest):
                 findings.append(ctx.finding(

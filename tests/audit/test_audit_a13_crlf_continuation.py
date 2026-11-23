@@ -9,8 +9,6 @@ source with LF only is masked correctly.
 
 import re
 
-import pytest
-
 from gulyabani.contract_gate.solidity_text import mask
 
 CONTINUATION_LF = "\\\n"
@@ -35,7 +33,6 @@ def _source(template: str, continuation: str) -> str:
     return template.replace("CONT", continuation)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="A13: claim not yet fixed")
 def test_code_after_crlf_continuation_string_stays_visible() -> None:
     lf = mask(_source(HIDDEN_CODE, CONTINUATION_LF))
     crlf = mask(_source(HIDDEN_CODE, CONTINUATION_CRLF))
@@ -44,7 +41,6 @@ def test_code_after_crlf_continuation_string_stays_visible() -> None:
     assert _shape(crlf) == _shape(lf)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="A13: claim not yet fixed")
 def test_string_after_crlf_continuation_string_stays_masked() -> None:
     lf = mask(_source(VISIBLE_STRING, CONTINUATION_LF))
     crlf = mask(_source(VISIBLE_STRING, CONTINUATION_CRLF))

@@ -34,7 +34,12 @@ def mask(text: str) -> str:
         elif c in "\"'":
             j = i + 1
             while j < n and text[j] != c and text[j] != "\n":
-                j += 2 if text[j] == "\\" else 1
+                if text[j] == "\\":
+                    # An escaped line break is part of the string. A Windows line break
+                    # is two characters (CR LF), so skip both, not just the CR.
+                    j += 3 if text[j + 1:j + 3] == "\r\n" else 2
+                else:
+                    j += 1
             j = min(j, n)
             closed = j < n and text[j] == c
             inner_end = j

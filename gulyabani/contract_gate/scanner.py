@@ -9,6 +9,7 @@ Verdicts
 """
 
 import os
+import re
 from typing import List
 
 from .context import ScanContext
@@ -20,6 +21,10 @@ from .solidity_text import balanced, mask
 
 MAX_BYTES = 2_000_000
 
+# A real declaration: the keyword as a whole word, followed by a name. A plain substring test
+# would accept an identifier such as "contractBalance" as if it were a contract.
+_DECLARATION = re.compile(r"\b(?:contract|library|interface)\s+[A-Za-z_$]")
+
 
 def scan_text(text: str, file: str = "<memory>") -> ScanResult:
     masked = mask(text)
@@ -28,7 +33,7 @@ def scan_text(text: str, file: str = "<memory>") -> ScanResult:
     if not balanced(masked):
         return ScanResult(file, Verdict.COULD_NOT_BE_CHECKED,
                           reason="unbalanced brackets; the file is not parseable Solidity")
-    if "contract" not in masked and "library" not in masked and "interface" not in masked:
+    if not _DECLARATION.search(masked):
         return ScanResult(file, Verdict.COULD_NOT_BE_CHECKED,
                           reason="no contract, library or interface found")
 

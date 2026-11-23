@@ -26,11 +26,7 @@ FORMS = [
 ]
 
 
-@pytest.mark.parametrize(
-    "decl",
-    [pytest.param(f, marks=pytest.mark.xfail(strict=True, reason="A14: claim not yet fixed"))
-     for f in FORMS],
-)
+@pytest.mark.parametrize("decl", FORMS)
 def test_discarded_success_flag_is_reported(decl: str) -> None:
     result = scan_text(TEMPLATE.format(decl=decl))
     assert [f for f in result.findings if f.rule_id == "unchecked_call"]
