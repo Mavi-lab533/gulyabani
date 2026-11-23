@@ -12,8 +12,10 @@ import os
 from typing import List
 
 from .context import ScanContext
+from .correlation import correlate
 from .finding import ScanResult, Verdict
 from .rules import RULES
+from .scoring import score_or_none
 from .solidity_text import balanced, mask
 
 MAX_BYTES = 2_000_000
@@ -39,6 +41,11 @@ def scan_text(text: str, file: str = "<memory>") -> ScanResult:
         except Exception as exc:  # a broken rule must never look like "no findings"
             result.rules_failed.append((rule.RULE_ID, f"{type(exc).__name__}: {exc}"))
 
+    try:
+        result.findings.extend(correlate(ctx, result.findings))
+    except Exception as exc:  # a broken layer must be visible, never silent
+        result.rules_failed.append(("correlation", f"{type(exc).__name__}: {exc}"))
+
     result.findings.sort(key=lambda f: (f.line, f.rule_id))
     if result.findings:
         result.verdict = Verdict.FINDINGS
@@ -48,6 +55,11 @@ def scan_text(text: str, file: str = "<memory>") -> ScanResult:
     elif result.rules_failed:
         result.verdict = Verdict.COULD_NOT_BE_CHECKED
         result.reason = "some rules failed, so 'no findings' cannot be trusted"
+    try:
+        result.score, result.band = score_or_none(
+            result.findings, result.verdict != Verdict.COULD_NOT_BE_CHECKED)
+    except Exception as exc:
+        result.rules_failed.append(("scoring", f"{type(exc).__name__}: {exc}"))
     return result
 
 
@@ -79,6 +91,9 @@ def format_result(result: ScanResult) -> str:
         lines.append(f"  [{f.severity.upper()}/{f.confidence}] {f.rule_id} at line {f.line}: {f.title}")
         lines.append(f"    {f.explanation}")
         lines.append(f.evidence_text())
+    if result.score is not None and result.findings:
+        lines.append(f"  risk score: {result.score}/100 ({result.band}); an ordering aid, "
+                     "not a probability and not a safety rating.")
     if result.rules_failed:
         lines.append("  rules that failed: " + ", ".join(r for r, _ in result.rules_failed))
     if result.verdict == Verdict.NO_FINDINGS:

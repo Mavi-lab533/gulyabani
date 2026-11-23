@@ -1,0 +1,97 @@
+"""Rule 9 - trades and rewards that an observer can jump ahead of.
+
+CATCHES
+  1. A swap whose minimum output is the literal 0 (``swapExact...(in, 0, ...)``
+     or ``amountOutMinimum: 0``): any price is accepted, so the trade can be
+     sandwiched.
+  2. A swap whose deadline is ``block.timestamp``: the deadline protects
+     nothing, because it is always "now" when the transaction is mined.
+  3. A function that pays out when a hash comparison succeeds (a "guess the
+     answer" reward). The answer is visible in the pending transaction, so
+     someone else can copy it and pay more gas. Reported as uncertain.
+
+MISSES (known limits)
+  - A minimum output that is non-zero but absurdly low, or computed from a
+    spot price that can be moved in the same transaction.
+  - Ordering problems that are not trades or hash rewards: auctions, price
+    updates, allowance changes, mint ordering.
+  - Swaps through routers with other argument layouts.
+"""
+
+import re
+from typing import List
+
+from ..context import ScanContext
+from ..finding import LIKELY, LOW, MEDIUM, UNCERTAIN, Finding
+from ..solidity_text import find_matching, split_top_level
+from ._common import statements_of
+
+RULE_ID = "front_running"
+TITLE_MIN = "Swap accepts any price (minimum output is 0)"
+TITLE_DEADLINE = "Swap deadline is block.timestamp"
+TITLE_REWARD = "Reward paid for a hash answer that can be copied"
+
+SWAP_CALL = re.compile(
+    r"\.\s*(swapExact\w+|swapTokensForExact\w+|swapETHForExact\w+)\s*(?:\{[^}]*\})?\s*\(")
+STRUCT_MIN_ZERO = re.compile(r"\bamountOutMinimum\s*:\s*0\b")
+STRUCT_DEADLINE = re.compile(r"\bdeadline\s*:\s*block\s*\.\s*timestamp\b")
+HASH_COMPARE = re.compile(r"(?:==|!=)[^;]*\bkeccak256\s*\(|\bkeccak256\s*\([^;]*(?:==|!=)")
+PAYOUT = re.compile(
+    r"\.\s*(?:transfer|send)\s*\(|\.\s*call\s*\{\s*value|\.\s*call\s*\.\s*value|"
+    r"\b(?:safeTransfer|safeTransferFrom)\s*\("
+)
+
+
+def _min_arg_index(name: str) -> int:
+    return 0 if "ETHForTokens" in name else 1
+
+
+def scan(ctx: ScanContext) -> List[Finding]:
+    findings: List[Finding] = []
+    masked = ctx.src.masked
+    for fn in ctx.functions:
+        if not fn.has_body:
+            continue
+        spans = statements_of(ctx, fn)
+
+        for s, e in spans:
+            text = masked[s:e]
+            zero_min = STRUCT_MIN_ZERO.search(text) is not None
+            now_deadline = STRUCT_DEADLINE.search(text) is not None
+            for m in SWAP_CALL.finditer(text):
+                close = find_matching(text, m.end() - 1)
+                if close == -1:
+                    continue
+                args = [a.strip() for a in split_top_level(text[m.end():close])]
+                idx = _min_arg_index(m.group(1))
+                if m.group(1).startswith("swapExact") and idx < len(args) and args[idx] == "0":
+                    zero_min = True
+                if args and re.fullmatch(r"block\s*\.\s*timestamp", args[-1]):
+                    now_deadline = True
+            if zero_min:
+                findings.append(ctx.finding(
+                    RULE_ID, TITLE_MIN,
+                    f"'{fn.name}' swaps with a minimum output of 0, so it accepts any "
+                    "price. A bot can move the price just before the trade and back "
+                    "right after (a sandwich) and keep the difference.",
+                    MEDIUM, LIKELY, [(s, e)]))
+            if now_deadline:
+                findings.append(ctx.finding(
+                    RULE_ID, TITLE_DEADLINE,
+                    f"'{fn.name}' passes block.timestamp as the deadline. That value is "
+                    "always satisfied when the transaction is mined, so a delayed "
+                    "transaction is never rejected.",
+                    LOW, LIKELY, [(s, e)]))
+
+        if fn.callable_from_outside() and fn.mutability not in ("view", "pure"):
+            compare = [(s, e) for s, e in spans if HASH_COMPARE.search(masked[s:e])]
+            payout = [(s, e) for s, e in spans if PAYOUT.search(masked[s:e])]
+            if compare and payout:
+                findings.append(ctx.finding(
+                    RULE_ID, TITLE_REWARD,
+                    f"'{fn.name}' pays out when a hash comparison succeeds. The answer is "
+                    "visible in the pending transaction, so another sender can copy it "
+                    "with higher gas and take the reward. Verify whether the reward is "
+                    "bound to the sender.",
+                    MEDIUM, UNCERTAIN, [compare[0], payout[0]]))
+    return findings

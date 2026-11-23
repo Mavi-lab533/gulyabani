@@ -48,3 +48,6 @@ class ScanResult:
     rules_run: List[str] = field(default_factory=list)
     rules_failed: List[Tuple[str, str]] = field(default_factory=list)
     reason: Optional[str] = None
+    # Ordering aid only (see scoring.py). None when the file could not be checked.
+    score: Optional[int] = None
+    band: Optional[str] = "unscored"

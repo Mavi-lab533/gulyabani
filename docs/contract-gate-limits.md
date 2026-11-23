@@ -62,12 +62,88 @@ Catches every use of `tx.origin`: compared with something other than
 uncertain). Misses: `tx.origin` copied into a variable that is checked later
 (the copy is reported as uncertain); assembly `origin()`.
 
+### arithmetic (overflow, underflow and silent truncation)
+Catches raw arithmetic in a contract whose `pragma solidity` cannot be compiled
+with 0.8 or later (before 0.8 the language wraps around silently) when the file
+does not use SafeMath; arithmetic inside `unchecked { }` blocks other than plain
+counter increments (uncertain: the bounds may be proven just above); and
+narrowing casts such as `uint128(x)` of a non-literal value (low, uncertain).
+Misses: a pragma range that also allows 0.8 (for example `>=0.6.0 <0.9.0`) is
+not treated as old; any file that mentions SafeMath is not examined for raw
+operators; overflow inside called libraries or inherited contracts in other
+files; division before multiplication; assembly.
+
+### randomness (random numbers taken from block data)
+Catches `block.timestamp`, `block.number`, `block.difficulty`, `block.prevrandao`,
+`block.coinbase`, `blockhash(...)` and `now` that are turned into a number with
+`%` or a hash, directly or after being stored in a variable, and a block value
+stored in a variable named like a seed or random number. Plain time checks such
+as `require(block.timestamp >= deadline)` are not reported.
+Misses: weak randomness from other sources (`msg.sender`, `tx.gasprice`, the
+contract's own balance) or from a value the caller supplies; a block value that
+travels through several functions or through storage; a correct commit-reveal
+scheme is not recognised either.
+
+### front_running (trades and rewards someone can jump ahead of)
+Catches swaps with a minimum output of the literal 0 (`swapExact...(in, 0, ...)`
+or `amountOutMinimum: 0`), swaps whose deadline is `block.timestamp`, and
+functions that pay out when a hash comparison succeeds (uncertain).
+Misses: a minimum output that is non-zero but absurdly low or computed from a
+spot price; auctions, price updates, allowance races and mint ordering; routers
+with other argument layouts.
+
+### selfdestruct (destroying the contract)
+Catches `selfdestruct(...)` and `suicide(...)`: open to anyone (high), behind a
+modifier this rule cannot classify (medium, uncertain), behind an access check
+(low, uncertain: the owner can destroy it), or in an internal function (medium,
+uncertain). Misses: selfdestruct in assembly or reached only through a
+delegatecall to another contract. Since the Cancun upgrade (EIP-6780)
+selfdestruct no longer removes the code of an existing contract, but it still
+sends the balance.
+
+### oracle (prices that can be moved or are stale)
+Catches a spot price from pool reserves (`getReserves()` plus a division) or
+from `slot0()`, a Chainlink `latestRoundData()` whose `updatedAt` is dropped or
+never used, the deprecated `latestAnswer()`, and a price or share computed from
+`balanceOf(address(this))` (low, uncertain: donation attacks).
+Misses: whether the answer is checked to be positive or against
+`answeredInRound`; sequencer-uptime checks on layer-2 networks; time-weighted
+prices that are still too short; oracles with other interfaces.
+
+### fallback (fallback and receive functions, locked ether)
+Catches `selfdestruct` in a fallback or receive that anyone can trigger (high);
+`.call` forwarding `msg.data`, ether sent onward, `delegatecall`, and writes to
+contract state inside fallback/receive (uncertain); and a contract that accepts
+ether through a payable function but has no way to send ether out (medium,
+uncertain, because a parent contract in another file may provide it).
+Misses: dangerous work done by an internal helper that fallback calls; assembly.
+
+## Correlation: weak signals that become a stronger finding
+When two rules fire in the same function, or (for one pair) in the same file,
+the Gate adds a combined finding whose id starts with `correlation:`. It is
+built only from findings that already exist, quotes the evidence of all members
+and is `likely` only when every member is `likely`. Pairs: reentrancy with
+unchecked call; access_control with selfdestruct, delegatecall or arithmetic;
+oracle with front_running; randomness with a payout in the same function (all
+in one function); delegatecall with selfdestruct anywhere in the file. A pair
+that is not listed is not combined: it is still reported as separate findings.
+
+## Risk score: an ordering aid, not a safety rating
+Each finding adds a weight (high/likely 40, high/uncertain 20, medium/likely
+15, medium/uncertain 8, low/likely 4, low/uncertain 2). Weights combine with
+diminishing returns: `score = 100 * (1 - product(1 - weight/100))`. Bands: 70+
+critical, 40+ high, 15+ elevated, 1+ low. A score of 0 means "no findings by
+these rules", not "safe". A file that could not be checked has no score.
+The weights are a judgement call, not measured values; they will be reviewed
+against real contracts.
+
 ## Limits that apply to every rule
 - Only Solidity source is read; bytecode and other languages are not.
 - Variables inherited from another file are unknown to the parser.
 - The parser is textual, so unusual formatting or very old syntax can confuse
   it. When a file cannot be parsed at all the verdict is `could_not_be_checked`.
-- Six planned rules are not written yet: integer overflow and unchecked math,
-  randomness sources, front-running, self-destruct abuse, oracle manipulation,
-  fallback abuse. Their absence is a coverage gap, not a statement that those
-  problems are absent.
+- The twelve rules cover twelve known problem shapes. They are not a complete
+  list of smart-contract bugs: logic errors, economic design flaws, wallet-level
+  delegation (such as the EIP-7702 authorizations in the October 2026 Binance
+  incident) and anything that lives in bytecode or in another file are out of
+  reach by design.
