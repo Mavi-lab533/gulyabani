@@ -4,17 +4,31 @@ import io
 import zipfile
 
 
+# Every entry gets this time, so the same files always give the same archive bytes. A plain-name
+# `writestr` stamps the current time instead, and two archives built across a clock tick differ.
+FIXED_ZIP_TIME = (2024, 1, 1, 0, 0, 0)
+
+
+def fixed_zip_entry(path: str, compress_type: int = zipfile.ZIP_DEFLATED) -> zipfile.ZipInfo:
+    """A zip entry header with a fixed time and the permissions `writestr` would give a plain name."""
+    info = zipfile.ZipInfo(path, date_time=FIXED_ZIP_TIME)
+    info.compress_type = compress_type
+    info.external_attr = (0o40775 << 16) | 0x10 if path.endswith("/") else 0o600 << 16
+    return info
+
+
 def make_vsix(files: dict[str, str | bytes]) -> bytes:
     """Build a synthetic .vsix (ZIP) archive in memory.
 
     `files` maps an archive path (for example "extension/package.json") to its
-    content. Text is stored as UTF-8. Nothing is written to disk.
+    content. Text is stored as UTF-8. Nothing is written to disk. The result is
+    deterministic: the same `files` always give the same bytes.
     """
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         for path, content in files.items():
             data = content.encode("utf-8") if isinstance(content, str) else content
-            archive.writestr(path, data)
+            archive.writestr(fixed_zip_entry(path), data)
     return buffer.getvalue()
 
 

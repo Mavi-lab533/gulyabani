@@ -17,6 +17,8 @@ from gulyabani.constants import HEADER_MAX_CHARS
 
 SECRET_NAME_PARTS = ("KEY", "TOKEN", "SECRET", "PASSWORD")
 REDACTED = "[REDACTED]"
+# Secret values shorter than this are never masked, by `redact_secrets` here and by `scrub.scrub`.
+MIN_SECRET_CHARS = 8
 
 
 class Settings(BaseSettings):
@@ -76,8 +78,10 @@ def _secret_values(settings: Settings, environ: Mapping[str, str]) -> list[str]:
     for name, value in environ.items():
         if any(part in name.upper() for part in SECRET_NAME_PARTS):
             values.append(value)
+    # Same rule as gulyabani/scrub.py (audit A10): a value shorter than MIN_SECRET_CHARS is not masked,
+    # because masking it would also blank out ordinary words in evidence and messages.
     # Longest first, so a secret that contains another is masked whole.
-    return sorted({v for v in values if v}, key=len, reverse=True)
+    return sorted({v for v in values if len(v) >= MIN_SECRET_CHARS}, key=len, reverse=True)
 
 
 def redact_secrets(

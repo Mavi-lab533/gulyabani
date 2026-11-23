@@ -219,8 +219,9 @@ def decide_cache(
         return CacheDecision(False, "the stored card is missing")
     if stored.verdict.verdict == "unscanned" or card.skipped_checks or card.ai_unavailable:
         return CacheDecision(False, "the stored result was not fully checked")
-    had_hard_proof = stored.verdict.verdict == "malicious" and stored.verdict.confidence == 1.0
-    if hard_proof_now and not had_hard_proof:
+    # The stored flag decides, never the confidence: a strong Stage 2 verdict also reaches 1.0 (audit A5).
+    # An unknown flag (a row saved before migration 003) counts as "no hard proof", so the scan runs again.
+    if hard_proof_now and stored.hard_proof is not True:
         return CacheDecision(False, "new hard proof was found")
     return CacheDecision(True, "nothing changed", stored, card)
 
@@ -462,5 +463,5 @@ def _save(ctx: _Context, card: XRayCard, signals: list[Signal], bundle: Gulyaban
     store.save_signals(ctx.conn, ctx.vid, signals)
     if bundle is not None:
         store.save_grimoire(ctx.conn, ctx.vid, bundle)
-    store.save_verdict(ctx.conn, ctx.vid, card.verdict, ctx.settings)
+    store.save_verdict(ctx.conn, ctx.vid, card.verdict, ctx.settings, hard_proof=has_hard_proof(signals))
     store.save_card(ctx.conn, ctx.vid, card)

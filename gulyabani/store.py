@@ -163,20 +163,25 @@ class StoredVerdict:
     ruleset_version: str
     malicious_threshold: float
     suspicious_threshold: float
+    # True: the verdict was based on hard proof. False: it was not. None: unknown (a row saved before
+    # migration 003). Never guessed from the confidence (audit A5).
+    hard_proof: bool | None = None
 
 
-def save_verdict(conn: sqlite3.Connection, vid: str, verdict: Verdict, settings: Settings) -> None:
-    """Save the verdict with the ruleset version and the thresholds in force (Req 14.3)."""
+def save_verdict(
+    conn: sqlite3.Connection, vid: str, verdict: Verdict, settings: Settings, *, hard_proof: bool = False
+) -> None:
+    """Save the verdict with the ruleset version, the thresholds in force (Req 14.3) and the hard-proof flag."""
     coverage = json.dumps(verdict.coverage.to_dict(), sort_keys=True) if verdict.coverage is not None else None
     with _transaction(conn):
         ensure_version_rows(conn, vid)
         conn.execute(
             "INSERT OR REPLACE INTO verdicts (version_id, verdict, confidence, reasons_json, citations_json, stage, "
-            "ruleset_version, malicious_threshold, suspicious_threshold, rendered_at, coverage_json) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "ruleset_version, malicious_threshold, suspicious_threshold, rendered_at, coverage_json, hard_proof) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (vid, verdict.verdict, verdict.confidence, json.dumps(verdict.reasons), json.dumps(verdict.citations),
              verdict.stage, RULESET_VERSION, settings.malicious_threshold, settings.suspicious_threshold,
-             _now(), coverage),
+             _now(), coverage, int(hard_proof)),
         )
 
 
@@ -184,12 +189,12 @@ def load_verdict(conn: sqlite3.Connection, vid: str) -> StoredVerdict | None:
     """The stored verdict, or None if there is none or the row cannot be read. NULL coverage loads as None."""
     row = conn.execute(
         "SELECT verdict, confidence, reasons_json, citations_json, stage, ruleset_version, malicious_threshold, "
-        "suspicious_threshold, coverage_json FROM verdicts WHERE version_id = ?",
+        "suspicious_threshold, coverage_json, hard_proof FROM verdicts WHERE version_id = ?",
         (vid,),
     ).fetchone()
     if row is None:
         return None
-    kind, confidence, reasons, citations, stage, ruleset, t_m, t_s, coverage = row
+    kind, confidence, reasons, citations, stage, ruleset, t_m, t_s, coverage, hard = row
     try:
         card = load_card(conn, vid)
         verdict = Verdict(
@@ -200,4 +205,4 @@ def load_verdict(conn: sqlite3.Connection, vid: str) -> StoredVerdict | None:
         )
     except (ValueError, TypeError, KeyError):
         return None
-    return StoredVerdict(verdict, str(ruleset), float(t_m), float(t_s))
+    return StoredVerdict(verdict, str(ruleset), float(t_m), float(t_s), None if hard is None else bool(hard))

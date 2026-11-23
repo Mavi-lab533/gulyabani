@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import re
+import time
+import zipfile
 
 import httpx
 import pytest
 
 from gulyabani.archive_reader import ArchiveReadError, MANIFEST_PATH, read_archive
 from gulyabani.malicious_list import MALICIOUS_LIST_URL
+from tests.conftest import FIXED_ZIP_TIME, make_vsix
 from tests.helpers.fake_openvsx import MARKETPLACE_URL, FakeOpenVsx, recorded_marketplace
 from tests.scenarios import (
     API,
@@ -79,6 +83,19 @@ def test_the_possessed_prior_is_clean_and_the_target_gains_powers() -> None:
 def test_scenarios_that_need_a_prior_have_one_and_the_others_do_not() -> None:
     assert benign()[2] is not None and possessed()[2] is not None and SCENARIOS["minified_possessed"].builder()[2] is not None
     assert SCENARIOS["evil_twin"].builder()[2] is None and SCENARIOS["campaign_linked"].builder()[2] is None
+
+
+def test_make_vsix_gives_the_same_bytes_when_the_clock_moves(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The flaky failure: two archives built across a clock tick had different entry times.
+    files = {"extension/package.json": "{}", "extension/a.js": "x = 1;\n", "extension/lib/": ""}
+    monkeypatch.setattr(time, "time", lambda: 1_700_000_000.0)
+    first = make_vsix(files)
+    monkeypatch.setattr(time, "time", lambda: 1_800_000_000.0)
+    assert make_vsix(files) == first
+    with zipfile.ZipFile(io.BytesIO(first)) as archive:
+        assert {info.date_time for info in archive.infolist()} == {FIXED_ZIP_TIME}
+        assert archive.read("extension/a.js") == b"x = 1;\n"
+        assert archive.getinfo("extension/a.js").compress_type == zipfile.ZIP_DEFLATED
 
 
 def test_the_oversized_archive_is_over_one_megabyte_and_the_malformed_one_is_not_a_zip() -> None:

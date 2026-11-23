@@ -147,7 +147,9 @@ def test_one_block_with_two_labelled_parts_and_exactly_one_begin_and_one_end() -
     prompt = adapter.calls[0]["user_prompt"]
     assert count_markers(prompt) == ["BEGIN", "END"]
     inside = prompt[: prompt.index("--- END UNTRUSTED")]
-    assert f"{BUNDLE_LABEL}:\n" in inside and f"{HUNTER_LABEL}:\n" in inside
+    nonce = prompt.split("\n", 1)[0].split()[-2]  # from "--- BEGIN UNTRUSTED EXTENSION DATA <nonce> ---"
+    # Section headers carry the call's nonce, so the extension text cannot forge them (audit A11).
+    assert f"{BUNDLE_LABEL} [section {nonce}]:\n" in inside and f"{HUNTER_LABEL} [section {nonce}]:\n" in inside
     assert render_grimoire(BUNDLE) in inside and '"verdict": "malicious"' in inside
 
 

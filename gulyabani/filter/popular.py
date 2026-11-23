@@ -44,15 +44,26 @@ def load_popular(conn: sqlite3.Connection) -> list[PopularExtension]:
     return [PopularExtension(r[0], r[1] or "", r[2] or "", r[3] or 0) for r in rows]
 
 
+def _as_utc(moment: datetime) -> datetime:
+    """A timezone-naive time is taken to be UTC (Gulyabani always writes UTC); an aware one is converted."""
+    return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
+
+
 def cache_is_fresh(conn: sqlite3.Connection, now: datetime) -> bool:
+    """True when the saved list is younger than CACHE_MAX_AGE_S.
+
+    A time without a timezone (audit A9), stored or passed as `now`, is read as UTC, so the
+    comparison never raises. An unreadable stored time means "not fresh", so the list is
+    downloaded again.
+    """
     row = conn.execute("SELECT COUNT(*), MIN(fetched_at) FROM popular_extensions_cache").fetchone()
     if not row[0]:
         return False
     try:
-        fetched = datetime.fromisoformat(row[1])
-    except ValueError:
+        fetched = _as_utc(datetime.fromisoformat(str(row[1])))
+    except (ValueError, TypeError):
         return False
-    return (now - fetched).total_seconds() < CACHE_MAX_AGE_S
+    return (_as_utc(now) - fetched).total_seconds() < CACHE_MAX_AGE_S
 
 
 def _parse_page(body: bytes) -> list[PopularExtension]:

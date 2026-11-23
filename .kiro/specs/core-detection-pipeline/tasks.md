@@ -1057,3 +1057,32 @@
   - [x] 20.5 Tests
     - Remove the xfail marks from `tests/audit/test_audit_a3_clip_marker.py`. Add passing tests for A1 and A2 in `tests/audit/`. Run the whole suite: 0 failed, 16 xfailed.
     - _Requirements: 10.5, 21.5_
+
+- [x] 21. Flaky test and audit claims A5, A6, A9, A10, A11
+  - [x] 21.1 Deterministic test archives
+    - `tests/conftest.make_vsix` (and the two inline zip builders in `tests/test_archive_reader.py`) write every entry with a fixed time, so the same files always give the same bytes. Run the oversized-archive test 20 times.
+    - _Requirements: test infrastructure_
+
+  - [x] 21.2 A5: explicit hard-proof flag
+    - Migration `003_hard_proof.py` adds `verdicts.hard_proof`. `store.save_verdict` writes it, `load_verdict` reads it, and `decide_cache` uses it instead of "malicious with confidence 1.0".
+    - _Requirements: 14.3_
+
+  - [x] 21.3 A6: the injection cap cites the injection line
+    - `_apply_injection_cap` cites the excerpts that show the `ai_injection` signals, not the old citations.
+    - _Requirements: 18.4_
+
+  - [x] 21.4 A9: naive timestamps in the popular cache
+    - `cache_is_fresh` reads a time without a timezone as UTC and never raises.
+    - _Requirements: 4.6_
+
+  - [x] 21.5 A10: one masking rule
+    - `config.redact_secrets` and `scrub.scrub` share `MIN_SECRET_CHARS = 8` and `REDACTED` from `config.py`.
+    - _Requirements: 15.6_
+
+  - [x] 21.6 A11: section headers carry the nonce
+    - `ai_adapter.section_header` writes `<label> [section <nonce>]:`; the extension text is not changed. The notice line says how to tell real headers from forged ones.
+    - _Requirements: 22.6_
+
+  - [x] 21.7 Tests
+    - Remove the xfail marks from the A5, A6, A9, A10 and A11 tests and add edge cases. Run the whole suite: 0 failed, 10 xfailed.
+    - _Requirements: 14.3, 18.4, 4.6, 15.6, 22.6_

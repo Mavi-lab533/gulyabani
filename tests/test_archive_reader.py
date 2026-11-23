@@ -21,7 +21,7 @@ from gulyabani.archive_reader import (
     unscanned_reason,
 )
 from gulyabani.models import ArchiveEntry, NotFound
-from tests.conftest import make_vsix
+from tests.conftest import fixed_zip_entry, make_vsix
 
 MANIFEST = '{"name": "demo", "version": "1.0.0"}'
 
@@ -70,9 +70,9 @@ def test_undecodable_text_file_kept_as_bytes() -> None:
 
 def test_directories_are_skipped_and_sizes_recorded() -> None:
     buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr(MANIFEST_PATH, MANIFEST)
-        archive.writestr("extension/dir/", "")
+    with zipfile.ZipFile(buffer, "w") as archive:  # fixed entry times: same bytes on every run
+        archive.writestr(fixed_zip_entry(MANIFEST_PATH, zipfile.ZIP_STORED), MANIFEST)
+        archive.writestr(fixed_zip_entry("extension/dir/", zipfile.ZIP_STORED), "")
     raw = buffer.getvalue()
     contents = read_archive(raw)
     assert list(contents.entries) == [MANIFEST_PATH]
@@ -124,9 +124,9 @@ def test_zip_with_invalid_manifest(monkeypatch: pytest.MonkeyPatch, manifest) ->
 
 def test_corrupted_entry_is_not_a_zip() -> None:
     buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
-        archive.writestr(MANIFEST_PATH, MANIFEST)
-        archive.writestr("extension/a.js", "x" * 2000)
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:  # fixed entry times
+        archive.writestr(fixed_zip_entry(MANIFEST_PATH, zipfile.ZIP_STORED), MANIFEST)
+        archive.writestr(fixed_zip_entry("extension/a.js", zipfile.ZIP_STORED), "x" * 2000)
     raw = bytearray(buffer.getvalue())
     # Change one stored byte of a.js; its CRC check then fails on read.
     raw[raw.find(b"x" * 2000) + 100] = ord("y")

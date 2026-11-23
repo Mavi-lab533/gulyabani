@@ -382,12 +382,21 @@ def _apply_coverage_cap(v: Verdict, coverage: Coverage | None, *, hard_proof: bo
                    citations=[], stage1_signals_note="")
 
 
-def _apply_injection_cap(v: Verdict, signals: Sequence[Signal]) -> Verdict:
-    """Text that talks to the AI reviewers is a red flag, never a reason to clear (rule 8)."""
-    if v.verdict != "clean" or not any(s.signal_type == "ai_injection" for s in signals):
+def _apply_injection_cap(
+    v: Verdict, signals: Sequence[Signal], bundle: GulyabaniGrimoire, settings: Settings
+) -> Verdict:
+    """Text that talks to the AI reviewers is a red flag, never a reason to clear (rule 8).
+
+    The capped verdict cites the excerpts that show the injection text, not the citations of the
+    clean verdict it replaces (audit A6). When no excerpt shows it, the citation list is empty and
+    the card shows the injection signal itself, with its file, line and quote.
+    """
+    injections = [s for s in signals if s.signal_type == "ai_injection"]
+    if v.verdict != "clean" or not injections:
         return v
+    cited = sorted({n for s in injections for n in excerpt_numbers_for(s, bundle, settings.excerpt_max_chars)})
     return replace(v, verdict="suspicious", confidence=COVERAGE_CAP_CONFIDENCE,
-                   reasons=[INJECTION_CAP_REASON, *v.reasons], stage1_signals_note="")
+                   reasons=[INJECTION_CAP_REASON, *v.reasons], citations=cited, stage1_signals_note="")
 
 
 def _apply_uncertainty_cap(v: Verdict, uncertain: bool) -> Verdict:
@@ -445,7 +454,9 @@ def judge(
     core = _judge_core(
         bundle, hunter, advocate, signals, hard_proof=hard_proof, settings=settings, uncertain=uncertain
     )
-    capped = _apply_coverage_cap(_apply_injection_cap(core, signals), coverage, hard_proof=hard_proof)
+    capped = _apply_coverage_cap(
+        _apply_injection_cap(core, signals, bundle, settings), coverage, hard_proof=hard_proof
+    )
     capped = _apply_uncertainty_cap(capped, uncertain)
     extra = [r for r in red_flag_lines(signals) if r not in capped.reasons]
     skipped = skipped_check_lines(signals, skipped_checks, coverage)

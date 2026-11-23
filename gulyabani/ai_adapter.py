@@ -355,9 +355,21 @@ def count_markers(prompt: str) -> list[str]:
     return [re.match(r"[A-Za-z]+", m.group()).group().upper() for m in lookalike_pattern().finditer(prompt)]  # type: ignore[union-attr]
 
 
+def section_header(label: str, nonce: str) -> str:
+    """The header line of one labelled part, for example `BUNDLE [section <nonce>]:` (audit A11).
+
+    The header carries the call's nonce, which is made after the extension text is read, so text in
+    the extension cannot write a header that looks like a real one. The extension text itself is not
+    changed, so verbatim quotes from it still match the excerpts.
+    """
+    return f"{label} [section {nonce}]:"
+
+
 def build_untrusted_prompt(nonce: str, parts: list[tuple[str, str]], instruction: str) -> str:
     """The user prompt for one agent call (Req 22).
 
+    Each labelled part gets a header that holds the nonce (`section_header`), so a forged header in
+    the extension text never matches a real one.
     Each labelled part is neutralised and placed between one BEGIN and one END marker. The
     notice line and then `instruction` follow the END marker. Raises BoundaryError, before
     any model call, if the result does not hold exactly one BEGIN and one END marker, at the
@@ -365,7 +377,7 @@ def build_untrusted_prompt(nonce: str, parts: list[tuple[str, str]], instruction
     """
     if len(nonce) < MIN_NONCE_HEX_CHARS or not re.fullmatch(r"[0-9a-fA-F]+", nonce):
         raise BoundaryError("The nonce must be at least 24 hexadecimal characters.")
-    pieces = [f"{label}:\n{neutralise(text)}" if label else neutralise(text) for label, text in parts]
+    pieces = [f"{section_header(label, nonce)}\n{neutralise(text)}" if label else neutralise(text) for label, text in parts]
     body = neutralise("\n".join(pieces))
     prompt = wrap_untrusted(body, nonce) + "\n" + instruction
     _verify_markers(prompt, nonce, body)

@@ -13,10 +13,9 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 
-from gulyabani.config import SECRET_NAME_PARTS, Settings
+from gulyabani.config import MIN_SECRET_CHARS, REDACTED, SECRET_NAME_PARTS, Settings
 
-MIN_SECRET_CHARS = 8
-REDACTED = "[REDACTED]"
+__all__ = ["MIN_SECRET_CHARS", "REDACTED", "scrub", "secret_values"]
 
 
 def secret_values(settings: Settings | None, environ: Mapping[str, str]) -> list[str]:

@@ -147,7 +147,9 @@ def test_two_parts_give_one_begin_one_end_and_both_labels() -> None:
     )
     assert count_markers(prompt) == ["BEGIN", "END"]
     inside = prompt[: prompt.index(end_marker(NONCE))]
-    assert "BUNDLE:\nthe bundle" in inside and "HUNTER RESPONSE (model output, also untrusted):\n" in inside
+    # Each header holds the nonce, so text in the extension cannot forge it (audit A11).
+    assert f"BUNDLE [section {NONCE}]:\nthe bundle" in inside
+    assert f"HUNTER RESPONSE (model output, also untrusted) [section {NONCE}]:\n" in inside
     assert MARKER_REPLACEMENT in inside
 
 

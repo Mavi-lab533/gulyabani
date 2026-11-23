@@ -51,10 +51,10 @@ def conn(tmp_path: Path) -> Iterator[sqlite3.Connection]:
     connection.close()
 
 
-def stored(conn: sqlite3.Connection, kind: str = "suspicious", confidence: float = 0.7, settings=SETTINGS, **card_options):  # type: ignore[no-untyped-def]
+def stored(conn: sqlite3.Connection, kind: str = "suspicious", confidence: float = 0.7, settings=SETTINGS, hard_proof=False, **card_options):  # type: ignore[no-untyped-def]
     verdict = Verdict(kind, confidence, ["reason"], [], "stage1")  # type: ignore[arg-type]
     store.save_archive_hash(conn, VID, SHA)
-    store.save_verdict(conn, VID, verdict, settings)
+    store.save_verdict(conn, VID, verdict, settings, hard_proof=hard_proof)
     card = render_card("acme.tool", "Tool", "1.0.0", verdict, malicious_list=LISTED_NOT, **card_options)
     store.save_card(conn, VID, card)
 
@@ -99,7 +99,8 @@ def test_new_hard_proof_overrides_the_cache(conn: sqlite3.Connection) -> None:
 
 
 def test_hard_proof_that_the_stored_verdict_already_had_does_not_force_a_rerun(conn: sqlite3.Connection) -> None:
-    stored(conn, "malicious", 1.0)
+    # The stored hard-proof flag decides, not "malicious with confidence 1.0" (audit A5).
+    stored(conn, "malicious", 1.0, hard_proof=True)
     assert decide_cache(conn, VID, SHA, SETTINGS, hard_proof_now=True).reuse is True
 
 
