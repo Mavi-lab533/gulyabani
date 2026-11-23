@@ -13,6 +13,10 @@ Rules this module enforces (steering rules 5 to 9 and the court rules):
 - Uncertainty is never "clean". When nothing could be proven, or checks could not run,
   the verdict is "unscanned" and its reasons say "Could not be checked".
 - Every verdict lists the checks that could not run, and why.
+- A verified accusation of medium or high severity is never "clean" (Req 10.5). A "clean"
+  verdict keeps its weak verified accusations in `citations`, so the card can show them.
+- A file that could not be read (too large, undecodable, binary) is a check that could not
+  run, entry file or not (Req 21.5b): "clean" becomes "could not be checked".
 
 Known limits (also listed in docs/what-it-does-not-cover.md):
 - A quote of 8 or more characters that appears anywhere in the cited excerpt is accepted.
@@ -292,6 +296,11 @@ def _merge_reasons(claims: Iterable[Claim]) -> list[str]:
     return merged[:MAX_MAIN_REASONS]
 
 
+def _serious_accusation(accused: Iterable[int], bundle: GulyabaniGrimoire) -> bool:
+    """True when a verified accused excerpt has severity medium or high (Req 10.5), rebutted or not."""
+    return any((e := bundle.get(n)) is not None and e.stage1_severity in ("medium", "high") for n in accused)
+
+
 def _reachable_high(excerpts: Iterable[Excerpt]) -> bool:
     return any(e.reachability == "reachable" and e.stage1_severity == "high" for e in excerpts)
 
@@ -341,6 +350,8 @@ def _judge_core(
         base = "suspicious"
     else:
         base = "clean"
+    if base == "clean" and _serious_accusation(accused, bundle):
+        base = "suspicious"  # Req 10.5: a verified medium or high accusation is never "clean"
     if base == "clean" and _reachable_high(bundle.excerpts):
         base = "suspicious"
     if hunter is not None and hunter.verdict == "clean" and base == "malicious":
@@ -359,12 +370,13 @@ def _judge_core(
 
 
 def _apply_coverage_cap(v: Verdict, coverage: Coverage | None, *, hard_proof: bool) -> Verdict:
-    """A clean verdict becomes suspicious when evidence was not shown or an entry file was not read (Req 21.5)."""
+    """A clean verdict becomes suspicious when a medium or high signal was not shown (Req 21.5a).
+
+    Unread files (Req 21.5b) are handled as an uncertain run in `judge`: "clean" becomes "could not be checked".
+    """
     if hard_proof or coverage is None or v.verdict != "clean":
         return v
-    dropped = any(s.severity in ("medium", "high") for s in coverage.signals_dropped)
-    entry_unread = any(u.is_entry_file for u in coverage.unread_files)
-    if not (dropped or entry_unread):
+    if not any(s.severity in ("medium", "high") for s in coverage.signals_dropped):
         return v
     return replace(v, verdict="suspicious", confidence=COVERAGE_CAP_CONFIDENCE, reasons=[NOT_SHOWN_NOTE],
                    citations=[], stage1_signals_note="")
@@ -427,7 +439,9 @@ def judge(
     the Stage 1 coordinator, or "AI review: ..."). They make "clean" impossible and are listed in
     the verdict's reasons, together with failed checks and unread files.
     """
-    uncertain = bool(skipped_checks) or any(_is_failure(s) for s in signals)
+    # Req 21.5(b): every unread file (entry file or not) is a check that could not be completed.
+    unread = coverage is not None and bool(coverage.unread_files)
+    uncertain = bool(skipped_checks) or any(_is_failure(s) for s in signals) or unread
     core = _judge_core(
         bundle, hunter, advocate, signals, hard_proof=hard_proof, settings=settings, uncertain=uncertain
     )

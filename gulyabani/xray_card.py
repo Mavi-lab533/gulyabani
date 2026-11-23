@@ -15,7 +15,9 @@ Everything here is pure text work. Nothing is executed and nothing touches the n
 
 Known limits (also listed in docs/what-it-does-not-cover.md):
 - The quote of a code finding is one line of the excerpt, cut to 160 characters with `…`; a
-  cut quote is no longer exactly verbatim.
+  cut quote is no longer exactly verbatim. When the excerpt has more code lines, the quote
+  also ends with `…`.
+- A "clean" card shows weak verified accusations (Req 10.5) as notes, not as findings.
 - The everyday phrase table covers the signal types of Stage 1. A type that is not in it is
   shown by its technical name only.
 - At most 10 findings are printed; the JSON form carries all of them.
@@ -45,6 +47,7 @@ from gulyabani.models import (
     Finding,
     MaliciousListInfo,
     Signal,
+    UnreadFile,
     Verdict,
     XRayCard,
 )
@@ -52,6 +55,9 @@ from gulyabani.models import (
 STALE_LIST_LINE = "Open VSX malicious list: the malicious list copy is out of date."
 AI_UNAVAILABLE_NOTICE = "AI unavailable \u2014 Stage 1 only"
 UNTRUSTED_ADVICE = "Treat this extension as untrusted until a human reviews it."
+WEAK_ACCUSATION_NOTE = (
+    "A reviewer's accusation was checked and its quote is real, but it is too weak to change the verdict"
+)
 MAX_FINDINGS_SHOWN = 10
 MAX_QUOTE_CHARS = 160
 MAX_REASON_CHARS = 300
@@ -145,13 +151,16 @@ def finding_from_signal(signal: Signal) -> Finding | None:
     )
 
 
+def quote_lines(excerpt: Excerpt) -> list[str]:
+    """The lines of the excerpt that are code, not labels added by the bundle builder."""
+    lines = (line.strip() for line in excerpt.text.split("\n"))
+    return [t for t in lines if t and t != "added in this version" and not t.startswith("[dense file]")]
+
+
 def first_quote_line(excerpt: Excerpt) -> str:
     """The first line of the excerpt that is code, not a label added by the bundle builder."""
-    for line in excerpt.text.split("\n"):
-        text = line.strip()
-        if text and text != "added in this version" and not text.startswith("[dense file]"):
-            return text
-    return ""
+    lines = quote_lines(excerpt)
+    return lines[0] if lines else ""
 
 
 def _signal_for_excerpt(excerpt: Excerpt, signals: Sequence[Signal]) -> Signal | None:
@@ -167,10 +176,14 @@ def _signal_for_excerpt(excerpt: Excerpt, signals: Sequence[Signal]) -> Signal |
 
 
 def finding_from_excerpt(excerpt: Excerpt, signals: Sequence[Signal]) -> Finding | None:
-    """A finding from a cited excerpt: its first code line as the quote, or None when there is none."""
-    quote = first_quote_line(excerpt)
-    if not quote:
+    """A finding from a cited excerpt: its first code line as the quote, or None when there is none.
+
+    When the excerpt has more code lines, the quote ends with `…` so it never looks complete.
+    """
+    lines = quote_lines(excerpt)
+    if not lines:
         return None
+    quote = "\n".join(lines)  # _clip_quote keeps the first line and marks the rest with "…"
     signal = _signal_for_excerpt(excerpt, signals)
     phrase, technical = phrase_for(signal.signal_type) if signal else GENERIC_PHRASE
     return Finding(
@@ -210,6 +223,23 @@ def build_findings(
             seen.add((f.file_path, f.start_line, f.quote))
             shown.append(f)
     return shown, sum(1 for f in found if f is None or not f.quote)
+
+
+def weak_accusation_notes(verdict: Verdict, bundle: GulyabaniGrimoire | None, signals: Sequence[Signal]) -> list[str]:
+    """One note per verified accusation of a "clean" verdict (Req 10.5), with file, line and quote.
+
+    Such accusations are too weak to change the verdict, but they are never hidden from the user.
+    """
+    if verdict.verdict != "clean" or not verdict.citations or bundle is None:
+        return []
+    real = [s for s in signals if not _is_failure(s)]
+    notes = []
+    for number in verdict.citations:
+        excerpt = bundle.get(number)
+        found = finding_from_excerpt(excerpt, real) if excerpt is not None else None
+        if found is not None:
+            notes.append(f'{WEAK_ACCUSATION_NOTE}: {_where(found)}: "{found.quote}"')
+    return list(dict.fromkeys(notes))
 
 
 # --- skipped checks ----------------------------------------------------------------------------------------------------
@@ -274,6 +304,14 @@ def _summary_suspicious(verdict: Verdict, findings: Sequence[Finding], omitted: 
     return f"{lead} It {described}."
 
 
+def _unread_summary(unread: Sequence[UnreadFile]) -> str:
+    """'<file> could not be read (<reason>)', plus how many more files were not read."""
+    first = sorted(unread, key=lambda u: u.path)[0]
+    text = f"{short_name(first.path, NAME_CLIP)} could not be read ({UNREAD_TEXT[first.reason]})"
+    more = len(unread) - 1
+    return text + (f", and {more} more file{'' if more == 1 else 's'} could not be read" if more else "")
+
+
 def build_summary(
     verdict: Verdict, findings: Sequence[Finding], omitted: int, unscanned_reason: str | None,
     skipped: Sequence[str],
@@ -286,6 +324,8 @@ def build_summary(
         if not why and first == UNCHECKED_REASON and skipped:
             # The general sentence says nothing useful. Name the first check that did not run.
             why = skipped[0].removeprefix("Open VSX malicious list: ")
+        if not why and first == UNCHECKED_REASON and verdict.coverage is not None and verdict.coverage.unread_files:
+            why = _unread_summary(verdict.coverage.unread_files)  # Req 21.5(b)
         if not why:
             why = first[len(COULD_NOT_BE_CHECKED):] if first.startswith(COULD_NOT_BE_CHECKED) else first
         if not why.strip():
@@ -371,6 +411,7 @@ def render_card(
     if verdict.stage1_signals_note:
         notes.append(verdict.stage1_signals_note)
     notes += [r for r in verdict.reasons if r in (NOT_SHOWN_NOTE, INJECTION_CAP_REASON)]
+    notes += weak_accusation_notes(verdict, bundle, signals)
     return XRayCard(
         extension_id=extension_id, display_name=display_name, version=version, verdict=verdict,
         plain_summary=build_summary(verdict, findings, omitted, unscanned_reason, skipped),

@@ -136,19 +136,21 @@ def test_raising_a_threshold_never_makes_the_verdict_more_severe(inputs, config,
 
 
 # Feature: core-detection-pipeline, Property 28: Coverage invariant. With no hard proof, a dropped
-# medium or high signal or an unread entry file never gives "clean", and a coverage object never
-# makes the verdict less severe (clean < suspicious < malicious).
+# medium or high signal or any unread file never gives "clean", and a coverage object never makes
+# the verdict less severe (clean < suspicious < malicious); "unscanned" comes only from a would-be
+# "clean" with an unread file (Req 21.5b).
 @settings(max_examples=100, deadline=None)
 @given(inputs=st_judge_inputs(), coverage=st_coverage(), config=st_judge_settings())
 def test_coverage_invariant(inputs, coverage, config) -> None:  # type: ignore[no-untyped-def]
     bundle, hunter, advocate, signals = inputs
     plain = verdict_of(bundle, hunter, advocate, signals, config=config)
     with_coverage = verdict_of(bundle, hunter, advocate, signals, config=config, coverage=coverage)
-    assert severity_rank(with_coverage.verdict) >= severity_rank(plain.verdict)
+    if plain.verdict == "clean" and coverage.unread_files:
+        assert with_coverage.verdict in ("suspicious", "unscanned")
+    else:
+        assert severity_rank(with_coverage.verdict) >= severity_rank(plain.verdict)
     assert with_coverage.coverage == coverage
-    risky = any(d.severity in ("medium", "high") for d in coverage.signals_dropped) or any(
-        u.is_entry_file for u in coverage.unread_files
-    )
+    risky = any(d.severity in ("medium", "high") for d in coverage.signals_dropped) or bool(coverage.unread_files)
     if risky:
         assert with_coverage.verdict != "clean"
     if plain.verdict in ("malicious", "suspicious"):

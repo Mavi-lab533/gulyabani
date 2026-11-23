@@ -243,7 +243,8 @@ def test_score_exactly_at_each_threshold_and_just_around_it() -> None:
     assert run(bundle, hunter, settings=settings_with(malicious_threshold=2.0)).verdict == "malicious"
     assert run(bundle, hunter, settings=settings_with(malicious_threshold=2.01)).verdict == "suspicious"
     assert run(bundle, hunter, settings=settings_with(suspicious_threshold=2.0, malicious_threshold=9.0)).verdict == "suspicious"
-    assert run(bundle, hunter, settings=settings_with(suspicious_threshold=2.01, malicious_threshold=9.0)).verdict == "clean"
+    # Req 10.5: below the threshold, a verified medium accusation is still at least "suspicious".
+    assert run(bundle, hunter, settings=settings_with(suspicious_threshold=2.01, malicious_threshold=9.0)).verdict == "suspicious"
 
 
 def test_both_agents_clean_with_proof_is_clean_from_stage_two_with_the_note() -> None:
@@ -360,13 +361,13 @@ def test_a_dropped_low_signal_alone_stays_clean() -> None:
     assert v.verdict == "clean" and v.coverage is cov
 
 
-def test_an_unreadable_entry_file_caps_and_a_non_entry_file_does_not() -> None:
+def test_an_unreadable_file_blocks_clean_whether_or_not_it_is_an_entry_file() -> None:
+    # Req 21.5(b): every unread file is a check that could not be completed.
     entry = coverage_of(unread=[UnreadFile("extension/lib.node", "binary", True)])
     other = coverage_of(unread=[UnreadFile("extension/lib.node", "binary", False)])
-    capped, kept = run(grimoire_of(), coverage=entry), run(grimoire_of(), coverage=other)
-    assert capped.verdict == "suspicious" and capped.reasons[0] == NOT_SHOWN_NOTE and capped.confidence == 0.5
-    assert kept.verdict == "clean"
-    assert any(r == COULD_NOT_BE_CHECKED + "file extension/lib.node (binary file)" for r in kept.reasons)
+    for v in (run(grimoire_of(), coverage=entry), run(grimoire_of(), coverage=other)):
+        assert v.verdict == "unscanned" and v.confidence == 0.0 and v.citations == []
+        assert COULD_NOT_BE_CHECKED + "file extension/lib.node (binary file)" in v.reasons
 
 
 def test_no_coverage_object_stays_clean_and_has_no_coverage() -> None:

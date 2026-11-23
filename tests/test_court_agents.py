@@ -189,7 +189,7 @@ def test_the_system_prompt_has_the_red_flag_note_and_no_marker_words() -> None:
 def test_caps_are_enforced_on_the_advocates_answer() -> None:
     adapter = ReplayAdapter([reply("clean", [1], ["r" * 400, "short"])], max_chars=SETTINGS.ai_response_max_chars)
     response = run_advocate(BUNDLE, MALICIOUS_HUNTER, adapter, SETTINGS)
-    assert response.reasons == ["r" * 300, "short"]
+    assert response.reasons == ["r" * 299 + "\u2026", "short"]  # a cut string ends with "…"
     schema = adapter.calls[0]["schema"]
     assert schema["properties"]["reasons"]["maxItems"] == 5 and schema["properties"]["citations"]["maxItems"] == 10
 

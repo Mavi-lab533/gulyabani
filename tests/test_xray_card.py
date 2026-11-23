@@ -97,7 +97,8 @@ def test_findings_from_cited_excerpts_use_their_code_line_as_the_quote() -> None
         ex(2, path=A_JS, text="added in this version\ncp.exec(cmd);", severity=HIGH),
     )
     c = card(verdict("suspicious", citations=[1, 2]), bundle=bundle, signals=[RAW_IP])
-    assert [f.quote for f in c.findings] == ["fetch(evilUrl);", "cp.exec(cmd);"]
+    # Excerpt 1 has a second code line ("let x;"), so its quote ends with the "…" marker.
+    assert [f.quote for f in c.findings] == ["fetch(evilUrl);\u2026", "cp.exec(cmd);"]
     assert [f.excerpt_number for f in c.findings] == [1, 2]
     assert all(f.phrase and f.technical for f in c.findings)
 

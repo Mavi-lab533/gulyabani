@@ -78,12 +78,13 @@ def test_an_unread_entry_file_and_an_oversized_text_file_together_are_could_not_
     assert [u["path"] for u in stored["unread_files"]] == ["extension/addon.node", "extension/lib/huge.js"]
 
 
-def test_a_would_be_clean_verdict_with_an_unread_entry_file_is_suspicious_with_the_note(tmp_path: Path) -> None:
+def test_a_would_be_clean_verdict_with_an_unread_entry_file_is_could_not_be_checked(tmp_path: Path) -> None:
+    # Req 21.5(b): an unread file is a check that could not be completed.
     run = prepare(tmp_path, "coverage_entry_unread")
     card = run.scan(no_ai=True)
-    assert (card.verdict.verdict, card.verdict.confidence) == ("suspicious", 0.5)
-    assert card.verdict.reasons[0] == NOT_SHOWN_NOTE and NOT_SHOWN_NOTE in card.notes
-    assert "Some parts of this extension could not be shown to the reviewers" in card.plain_summary
+    assert (card.verdict.verdict, card.verdict.confidence) == ("unscanned", 0.0)
+    assert NOT_SHOWN_NOTE not in card.notes
+    assert card.plain_summary.startswith("We could not check this extension")
     text = card.to_text()
     assert "Evidence coverage: not applicable (Stage 1 only)" in text
     assert "Files not read: extension/addon.node (binary file)" in text
@@ -112,7 +113,8 @@ def test_a_stage_two_card_prints_x_of_y_and_the_unread_files(tmp_path: Path) -> 
     text = card.to_text()
     assert f"Evidence coverage: {coverage.sensitive_lines_shown} of {coverage.sensitive_lines_total} sensitive lines shown" in text
     assert "Files not read: extension/addon.node (binary file); extension/lib/huge.js (too large to read)" in text
-    assert card.verdict.verdict == "suspicious" and card.verdict.reasons[0] == NOT_SHOWN_NOTE
+    # Req 10.5: the scripted Hunter's verified accusation (medium or high) makes it suspicious with citations.
+    assert card.verdict.verdict == "suspicious" and card.verdict.citations
 
 
 def test_the_no_ai_card_of_the_same_scenario_keeps_y_in_its_json(tmp_path: Path) -> None:

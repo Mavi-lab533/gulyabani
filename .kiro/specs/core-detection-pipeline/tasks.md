@@ -1036,3 +1036,24 @@
 
   - [x] 19.10 Final checkpoint: run the whole test suite
     - Run `uv run pytest` including integration tests. All tests must pass, and all 29 properties must be present in `tests/test_*_properties.py` with their `# Feature: core-detection-pipeline, Property N` comments.
+
+- [x] 20. Core-rule fixes (audit claims A1, A2, A3)
+  - [x] 20.1 Update the spec and the limits page
+    - Req 10.5: a verified medium or high accusation is never "clean"; weak (low) accusations may stay "clean" but are shown in the card notes with their quote. Req 21.5(b): any unread file (too_large, undecodable, binary; images and fonts are never unread), entry file or not, makes a would-be "clean" verdict "could not be checked", and the card lists each file with its reason. Update design.md and `docs/what-it-does-not-cover.md` to match.
+    - _Requirements: 10.5, 21.5_
+
+  - [x] 20.2 A1: no proven accusation is hidden
+    - In `judge.py`, raise a would-be "clean" to "suspicious" when a verified accused excerpt has severity medium or high. In `xray_card.py`, add a note with file, line and quote for every citation of a "clean" verdict.
+    - _Requirements: 10.5, 12_
+
+  - [x] 20.3 A2: every unread file counts toward coverage
+    - In `judge.py`, treat a non-empty `coverage.unread_files` as an uncertain run, so "clean" becomes "could not be checked" on every path; the coverage cap keeps only condition (a). The card summary names the first unread file.
+    - _Requirements: 21.5, 21.6_
+
+  - [x] 20.4 A3: every clipped quote ends with "…"
+    - Card quotes (`xray_card.finding_from_excerpt`), `ai_adapter.cap_strings`, `static_rules._clip_evidence` and `identity._clip`.
+    - _Requirements: 12 (evidence quotes)_
+
+  - [x] 20.5 Tests
+    - Remove the xfail marks from `tests/audit/test_audit_a3_clip_marker.py`. Add passing tests for A1 and A2 in `tests/audit/`. Run the whole suite: 0 failed, 16 xfailed.
+    - _Requirements: 10.5, 21.5_

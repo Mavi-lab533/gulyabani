@@ -1556,6 +1556,16 @@ def judge(
         else:
             base_verdict = "clean"
 
+        # Cap 0 (Req 10.5): a verified accusation of medium or high severity → never "clean".
+        # This holds even when a defender also cites the excerpt. A "clean" verdict keeps its
+        # verified (low or no-signal) accusations in `citations`; the X-Ray Card shows each of
+        # them in its notes with file, line and quote, so no proven accusation is hidden.
+        if base_verdict == "clean" and any(
+            (e := bundle.get(c)) is not None and e.stage1_severity in ("medium", "high")
+            for c in accused_excerpts
+        ):
+            base_verdict = "suspicious"
+
         # Cap 1: any excerpt in the bundle that is high AND reachable → never "clean"
         has_any_reachable_high = any(
             e.reachability == "reachable" and e.stage1_severity == "high"
@@ -1625,17 +1635,19 @@ thresholds unchanged, Req 20.6). The public `judge(...)` wraps it:
 NOT_SHOWN_NOTE = "Some evidence was not shown to reviewers."
 COVERAGE_CAP_CONFIDENCE = 0.5          # lower bound of the "suspicious" confidence formula
 
-def judge(bundle, hunter, advocate, signals, *, hard_proof, settings, coverage=None) -> Verdict:
-    v = _judge_core(bundle, hunter, advocate, signals, hard_proof=hard_proof, settings=settings)
-    v = _apply_coverage_cap(v, coverage, hard_proof=hard_proof)
-    return replace(v, coverage=coverage)
+def judge(bundle, hunter, advocate, signals, *, hard_proof, settings, coverage=None, skipped_checks=()) -> Verdict:
+    # Req 21.5(b): any unread file is a check that could not be completed.
+    uncertain = bool(skipped_checks) or any_failed_check(signals) or bool(coverage and coverage.unread_files)
+    v = _judge_core(bundle, hunter, advocate, signals, hard_proof=hard_proof, settings=settings, uncertain=uncertain)
+    v = _apply_coverage_cap(_apply_injection_cap(v, signals), coverage, hard_proof=hard_proof)
+    v = _apply_uncertainty_cap(v, uncertain)       # "clean" → "unscanned"
+    return replace(v, reasons=[*v.reasons, *skipped_check_lines(...)], coverage=coverage)
 
 def _apply_coverage_cap(v: Verdict, coverage: Coverage | None, *, hard_proof: bool) -> Verdict:
+    """Req 21.5(a) only: a dropped medium or high signal."""
     if hard_proof or coverage is None or v.verdict != "clean":
         return v                                   # never changes malicious, suspicious, unscanned
-    dropped = any(s.severity in ("medium", "high") for s in coverage.signals_dropped)
-    entry_unread = any(u.is_entry_file for u in coverage.unread_files)
-    if not (dropped or entry_unread):
+    if not any(s.severity in ("medium", "high") for s in coverage.signals_dropped):
         return v
     return replace(v, verdict="suspicious", confidence=COVERAGE_CAP_CONFIDENCE,
                    reasons=[NOT_SHOWN_NOTE], citations=[], stage1_signals_note="")
@@ -1643,16 +1655,19 @@ def _apply_coverage_cap(v: Verdict, coverage: Coverage | None, *, hard_proof: bo
 
 Notes:
 
-- The cap runs on every path that yields `"clean"`: Stage 1 mapping, Stage 2 clean, and the
+- Both caps run on every path that yields `"clean"`: Stage 1 mapping, Stage 2 clean, and the
   empty-evidence path. Condition (a) can only be true when a bundle was built, because
   `signals_dropped` is empty otherwise; condition (b) is checked on every path.
-- The verdict has no citations. The coverage object (attached to the verdict and stored with
-  it) is the evidence for this verdict, and the X-Ray Card prints it (Req 21.6). This is the
-  one case where a `"suspicious"` verdict has an empty citation list; it does not come from an
-  accusation.
-- `"unscanned"` verdicts are created by the pipeline without a coverage object and never reach
-  the cap. It is applied after all caps of Req 10.9, so it can only turn `"clean"` into
-  `"suspicious"` and never reverses an earlier cap.
+- Condition (a) gives `"suspicious"` with no citations. The coverage object (attached to the
+  verdict and stored with it) is the evidence for this verdict, and the X-Ray Card prints it
+  (Req 21.6). This is the one case where a `"suspicious"` verdict has an empty citation list;
+  it does not come from an accusation.
+- Condition (b) makes the run uncertain, exactly like a skipped check: a would-be `"clean"`
+  becomes `"unscanned"` ("could not be checked"), on the Stage 1 and on the Stage 2 path alike.
+  Every unread file is listed in the reasons as `Could not be checked: file <path> (<reason>)`,
+  and the card's `Files not read` line names each file with its plain reason. The entry-file
+  flag no longer changes the verdict.
+- The caps are applied after all caps of Req 10.9, so they never reverse an earlier cap.
 - Properties 28 (coverage invariant) and 1 (determinism) hold for the wrapper, because it is a
   pure function of the verdict and the coverage object.
 
@@ -1685,7 +1700,16 @@ Files not read: {list or "none"}
   and the summary names it in plain words (for example "Some parts of this extension could not
   be shown to the reviewers, so it cannot be called clean."), and `what_to_do` is set as for
   any `"suspicious"` card (Property 17).
-- A card for an `"unscanned"` verdict has no coverage object and omits both lines.
+- When unread files made the verdict "could not be checked" (Req 21.5b), the summary names the
+  first unread file and its reason, and `Files not read` lists all of them.
+- A `"clean"` card whose verdict still cites verified accusations (Req 10.5, low severity only)
+  adds one note per accusation: `A reviewer's accusation was checked and its quote is real, but
+  it is too weak to change the verdict: <file>, line <n>: "<quote>"`.
+- Every shortened quote ends with `…` (U+2026): a card quote that keeps only the first of several
+  excerpt lines, a quote cut at 160 characters, Stage 1 evidence cut at 200 characters, and
+  strings cut by the AI response length cap.
+- A card for an `"unscanned"` verdict made by the pipeline (not by the Judge) has no coverage
+  object and omits both lines.
 
 ---
 
@@ -2199,7 +2223,7 @@ run with `pytest`. Each test is configured to run a minimum of 100 examples
 
 ### Property 28: Coverage Invariant
 
-*For any* inputs to `judge(...)` with `hard_proof=False`: if `coverage.signals_dropped` contains a signal of severity `"medium"` or `"high"`, or `coverage.unread_files` contains an entry file, the verdict is never `"clean"`; and the verdict returned with a coverage object is never less severe than the verdict returned for the same inputs without it (a `"malicious"` or `"suspicious"` verdict is never downgraded, and `"unscanned"` is never produced by the cap), with the order `clean < suspicious < malicious`.
+*For any* inputs to `judge(...)` with `hard_proof=False`: if `coverage.signals_dropped` contains a signal of severity `"medium"` or `"high"`, or `coverage.unread_files` is not empty, the verdict is never `"clean"`; and the verdict returned with a coverage object is never less severe than the verdict returned for the same inputs without it (a `"malicious"` or `"suspicious"` verdict is never downgraded; `"unscanned"` is produced only from a would-be `"clean"`, when a file was not read), with the order `clean < suspicious < malicious`.
 
 **Validates: Requirements 21.5, 10.9**
 
@@ -2230,7 +2254,7 @@ run with `pytest`. Each test is configured to run a minimum of 100 examples
 | Malicious-list fetch fails, stale cache exists | Log warning; use stale cache |
 | SSRF redirect to private address | Halt and raise; pipeline exits 1 |
 | `--version` with invalid semver or missing version | Print error to stderr; exit 1 |
-| Text entry above `max_text_file_bytes` | Kept as bytes, not scanned; listed in `unread_files` with reason `too_large`; if it is an entry file a `"clean"` verdict becomes `"suspicious"` (Req 21.5) |
+| Text entry above `max_text_file_bytes` | Kept as bytes, not scanned; listed in `unread_files` with reason `too_large`; a would-be `"clean"` verdict becomes `"unscanned"` (could not be checked), entry file or not (Req 21.5b) |
 | Text entry that cannot be decoded | Kept as bytes; `scan_error` signal (Req 5.10); listed in `unread_files` with reason `undecodable` |
 | Tokenizer cannot decide (dense JS/TS) | Stop splitting for the rest of that physical line; no error (Req 19.4f) |
 | Excerpt does not fit the remaining budget | Skipped whole; counted in `signals_dropped` if it carried a signal |
@@ -2272,8 +2296,11 @@ Focus areas:
   an excerpt that does not fit while a later smaller one does, duplicate lines, header
   truncation and `(+N more)`, sensitive-line ordering and ties, `signals_dropped`.
 - Coverage cap (Req 21.5): dropped medium and high signals, dropped low signal only, unreadable
-  entry file, unreadable non-entry file, malicious and suspicious verdicts not downgraded,
-  hard proof.
+  entry file and unreadable non-entry file (both "could not be checked"), an unreferenced
+  binary file in a first version, malicious and suspicious verdicts not downgraded, hard proof.
+- Verified accusations (Req 10.5): a proven medium or high accusation below the suspicious
+  threshold is "suspicious"; a proven low accusation may stay "clean" and is shown in the card
+  notes with its quote.
 - Boundary (Req 22): fake BEGIN/END markers in different case and spacing, zero-width
   characters, nonce reused by retries of one call versus fresh nonces for different calls,
   nonce length and format.

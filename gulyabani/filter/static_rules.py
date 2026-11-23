@@ -226,7 +226,11 @@ def _is_ip(host: str) -> bool:
 
 
 def _clip_evidence(line: str, start: int) -> str:
-    return line[start : start + EVIDENCE_MAX_CHARS]
+    """The line from the hit column, at most EVIDENCE_MAX_CHARS characters; a cut end is marked with `…`."""
+    rest = line[start:]
+    if len(rest) <= EVIDENCE_MAX_CHARS:
+        return rest
+    return rest[: EVIDENCE_MAX_CHARS - 1] + "\u2026"
 
 
 def _manifest_line(file: _File | None, needle: str) -> int | None:

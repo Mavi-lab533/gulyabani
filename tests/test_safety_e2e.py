@@ -141,7 +141,9 @@ def test_scanning_every_scenario_runs_no_code_and_writes_only_to_the_temporary_f
     assert calls == [] and clients == []
     assert set(cards) == set(SCENARIOS)
     assert all(run.server.unexpected == [] for run in runs.values())
-    unreadable = {"oversized", "malformed", "binary_only", "unreadable_text", "coverage_clean"}  # all "could not be checked"
+    unreadable = {  # all "could not be checked"; coverage_entry_unread since Req 21.5(b)
+        "oversized", "malformed", "binary_only", "unreadable_text", "coverage_clean", "coverage_entry_unread",
+    }
     for name, card in cards.items():
         assert (card.verdict.verdict == "unscanned") == (name in unreadable), name
     if stage == "stage2":

@@ -11,11 +11,11 @@ Code paths:
 - gulyabani/filter/identity.py: _clip (26) cuts with ASCII "..." instead of "…"
 - gulyabani/filter/fingerprint.py: _possession_text (486) is NOT affected (text never exceeds 200
   characters), so it has no test.
+
+Fixed in task 20.4; these tests now run as normal tests.
 """
 
 from __future__ import annotations
-
-import pytest
 
 from gulyabani.ai_adapter import cap_strings
 from gulyabani.filter import identity, static_rules
@@ -25,7 +25,6 @@ from gulyabani.xray_card import card_to_text, render_card
 MARK = "\u2026"
 
 
-@pytest.mark.xfail(strict=True, reason="A3: claim not yet fixed")
 def test_card_quote_of_a_multi_line_excerpt_ends_with_the_marker() -> None:
     excerpt = Excerpt(
         number=1, file_path="extension/src/main.js", start_line=1, end_line=2,
@@ -37,21 +36,18 @@ def test_card_quote_of_a_multi_line_excerpt_ends_with_the_marker() -> None:
     assert '"alpha_call();' + MARK + '"' in card_to_text(card)
 
 
-@pytest.mark.xfail(strict=True, reason="A3: claim not yet fixed")
 def test_cap_strings_marks_a_cut_string() -> None:
     out = cap_strings("x" * 50, {"type": "string"}, 10)
     assert len(out) <= 10
     assert out.endswith(MARK)
 
 
-@pytest.mark.xfail(strict=True, reason="A3: claim not yet fixed")
 def test_static_rules_clip_evidence_marks_a_cut_line() -> None:
     out = static_rules._clip_evidence("a" * 300, 0)
     assert len(out) <= static_rules.EVIDENCE_MAX_CHARS
     assert out.endswith(MARK)
 
 
-@pytest.mark.xfail(strict=True, reason="A3: claim not yet fixed")
 def test_identity_clip_marks_a_cut_text_with_the_unicode_marker() -> None:
     out = identity._clip("a" * 300)
     assert len(out) <= identity.EVIDENCE_MAX_CHARS

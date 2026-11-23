@@ -186,7 +186,7 @@ def test_a_provider_timeout_exception_is_a_timeout_error() -> None:
 def test_long_reason_is_truncated_and_enum_is_untouched() -> None:
     reply = json.dumps({**json.loads(VALID), "reasons": ["r" * 50, "short"]})
     result = ask(adapter(FakeProvider([reply]), ai_response_max_chars=10))
-    assert result["reasons"] == ["r" * 10, "short"]
+    assert result["reasons"] == ["r" * 9 + "\u2026", "short"]  # a cut string ends with "…"
     assert result["verdict"] == "malicious"  # longer than 10, but fixed by the enum
 
 
@@ -208,9 +208,9 @@ def test_nested_array_and_object_strings_are_truncated() -> None:
     result = cap_strings(data, schema, 5)
     assert result == {
         "mode": "a-very-long-fixed-value",
-        "notes": [["xxxxx"], ["yyyyy", "z"]],
-        "inner": {"text": "ttttt"},
-        "free": "fffff",
+        "notes": [["xxxx\u2026"], ["yyyy\u2026", "z"]],
+        "inner": {"text": "tttt\u2026"},
+        "free": "ffff\u2026",
     }
 
 
@@ -218,11 +218,11 @@ def test_const_and_any_of_enum_values_are_kept_and_numbers_untouched() -> None:
     schema = {"properties": {"a": {"const": "long-constant"}, "b": {"anyOf": [{"enum": ["long-choice"]}, {"type": "string"}]}}}
     data = {"a": "long-constant", "b": "long-choice", "n": 123456789}
     assert cap_strings(data, schema, 3) == data
-    assert cap_strings({"b": "other-value"}, schema, 3) == {"b": "oth"}
+    assert cap_strings({"b": "other-value"}, schema, 3) == {"b": "ot\u2026"}
 
 
 def test_property_names_are_not_cut() -> None:
-    assert cap_strings({"long_property_name": "abcdef"}, {}, 3) == {"long_property_name": "abc"}
+    assert cap_strings({"long_property_name": "abcdef"}, {}, 3) == {"long_property_name": "ab\u2026"}
 
 
 # --- 13.10 nonce ------------------------------------------------------------------------------------------------

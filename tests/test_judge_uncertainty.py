@@ -208,8 +208,9 @@ def test_unread_files_are_listed_and_extra_files_are_counted() -> None:
     unread = [UnreadFile(f"extension/lib{i}.node", "binary", False) for i in range(7)]
     v = run(grimoire_of(), coverage=coverage_of(unread=unread))
     lines = [r for r in v.reasons if r.startswith(COULD_NOT_BE_CHECKED)]
-    assert len(lines) == 6 and lines[-1] == COULD_NOT_BE_CHECKED + "2 more files were not read"
-    assert v.verdict == "clean"  # unread non-entry files are listed but are not a failed check
+    files = [r for r in lines if r.startswith(COULD_NOT_BE_CHECKED + "file ")]
+    assert len(files) == 5 and lines[-1] == COULD_NOT_BE_CHECKED + "2 more files were not read"
+    assert v.verdict == "unscanned"  # Req 21.5(b): every unread file blocks "clean"
 
 
 def test_skipped_lines_are_not_repeated() -> None:

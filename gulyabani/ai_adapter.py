@@ -182,14 +182,22 @@ def _is_fixed(schema: Any, value: str) -> bool:
     )
 
 
+def clip_with_marker(text: str, max_chars: int) -> str:
+    """`text` cut to at most `max_chars` characters; a cut text ends with `…` so it never looks complete."""
+    if len(text) <= max_chars:
+        return text
+    return text[: max_chars - 1] + "\u2026" if max_chars >= 1 else ""
+
+
 def cap_strings(value: Any, schema: Any, max_chars: int) -> Any:
     """Cut every string that the schema does not fix with an enumeration (Req 11.6).
 
-    Works on strings inside arrays and nested objects. Property names are not changed.
+    Works on strings inside arrays and nested objects. Property names are not changed. A cut string
+    ends with `…` and stays within `max_chars`.
     """
     node = schema if isinstance(schema, dict) else {}
     if isinstance(value, str):
-        return value if _is_fixed(node, value) else value[:max_chars]
+        return value if _is_fixed(node, value) else clip_with_marker(value, max_chars)
     if isinstance(value, list):
         items = node.get("items")
         return [cap_strings(v, items if isinstance(items, dict) else {}, max_chars) for v in value]

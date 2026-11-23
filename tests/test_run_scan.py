@@ -213,12 +213,13 @@ def test_hard_proof_attaches_a_coverage_object(tmp_path: Path) -> None:
     assert card.verdict.coverage is not None and card.verdict.coverage.stage1_only is True
 
 
-def test_an_unreadable_entry_file_makes_a_would_be_clean_verdict_suspicious(tmp_path: Path) -> None:
+def test_an_unreadable_entry_file_makes_a_would_be_clean_verdict_could_not_be_checked(tmp_path: Path) -> None:
+    # Req 21.5(b): an unread file is a check that could not be completed.
     files = {"extension/README.md": "A readme.", "extension/addon.node": b"\x00\x01\x02"}
     manifest = {"name": "tool", "publisher": "acme", "version": "1.0.0", "main": "./addon.node"}
     card = scan(tmp_path, make_deps(files, manifest=manifest))
-    assert card.verdict.verdict == "suspicious" and card.verdict.confidence == 0.5
-    assert card.verdict.reasons[0] == NOT_SHOWN_NOTE and NOT_SHOWN_NOTE in card.notes
+    assert card.verdict.verdict == "unscanned" and card.verdict.confidence == 0.0
+    assert NOT_SHOWN_NOTE not in card.notes
     assert "extension/addon.node (binary file)" in card.to_text()
 
 
