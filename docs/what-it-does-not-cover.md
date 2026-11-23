@@ -255,6 +255,10 @@ These rules go against the written requirements on purpose, to keep the core rul
 - **One file per command.** There is no directory scan, no caching and no storage of contract cards.
 - **No AI and no Judge.** Contract verdicts come only from the rules. There is no malicious-list check, so the card has no list line.
 
+## Local MCP server
+- **Offline only, Stage 1 only.** `python -m gulyabani.mcp_server` never uses the network or an AI model, so its scans can never be "clean": the network checks are always skipped. Details: [mcp-server.md](mcp-server.md).
+- **Hand-written protocol.** Only `initialize`, `ping`, `tools/list`, `tools/call` and the `initialized` notification are supported; batches, resources, prompts and cancellation are not. It was tested with handler-level tests, not with a real MCP client.
+
 ## What the numbers do not show
 
 - Results on the test set describe that set, not all of Open VSX.

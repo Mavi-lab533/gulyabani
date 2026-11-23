@@ -328,14 +328,17 @@ def _selected_lines_excerpt(
     else:
         text = "\n".join(view.lines[n - 1].text for n in lines)
     capped = cap_text(text, settings.excerpt_max_chars)
+    shown = _lines_kept(lines, capped, view.dense)
     excerpt = Excerpt(
         number=0, file_path=view.path, start_line=lines[0], end_line=lines[-1],
         text=capped,
+        # Only lines the excerpt really shows count. A selected line that was cut off adds nothing
+        # here; its signal stays in the coverage object's `signals_dropped` (task 23.0).
         stage1_severity=max_severity(
-            s.severity for s in signals if s.file_path == view.path and s.line_number in lines
+            s.severity for s in signals if s.file_path == view.path and s.line_number in shown
         ),
         kind=kind,  # type: ignore[arg-type]
-        shown_lines=_lines_kept(lines, capped, view.dense),
+        shown_lines=shown,
     )
     if view.dense:
         excerpt.dense = True

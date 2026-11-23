@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "No new xfail in audit tests",
+      "description": "When a file under tests/audit/ is saved, confirm that no new xfail mark was added.",
+      "enabled": true,
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])tests[\\\\/]audit[\\\\/].+\\.py$",
+      "action": {
+        "type": "agent",
+        "prompt": "A file under tests/audit/ was saved. Read it and confirm that it contains no xfail mark (pytest.mark.xfail or pytest.xfail). If it does, report the file, the line and a verbatim quote of the mark, and say that xfail marks may not be used to hide a bug (.kiro/steering/testing.md). Do NOT edit any file and do NOT run any command."
+      }
+    }
+  ]
+}

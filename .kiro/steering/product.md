@@ -6,6 +6,10 @@ inclusion: always
 
 Gulyabani is a ghoul from Turkish folklore that misleads night travellers. In this project it guards AI code editors: it detects malicious, impersonating ("evil twin") and compromised ("possessed") extensions on Open VSX, and explains every verdict with line-level evidence in plain language.
 
+## The two gates
+- **Extension Gate** (the main product): `gulyabani scan <namespace>.<name>` reads an Open VSX extension archive in memory, runs the Stage 1 checks and, when needed, the AI court (Hunter, Gulyabani, Judge), and prints an X-Ray Card. Spec: `.kiro/specs/core-detection-pipeline/`.
+- **Contract Gate** (experimental): `gulyabani scan-contract <file.sol>` reads one Solidity file as text and reports source patterns. It is a pattern scanner, not protocol security, and it never says "clean". Limits: `docs/contract-gate-limits.md`.
+
 ## Users
 Hobbyist and professional developers using Kiro or other Open VSX–based editors; small teams without a security department. Assume the reader is NOT a security expert.
 

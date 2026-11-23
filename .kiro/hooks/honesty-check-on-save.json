@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Honesty check on save",
+      "description": "When a Python file under gulyabani/ is saved, check that no code path can label unread or skipped input as clean, and run only the related tests.",
+      "enabled": true,
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])gulyabani[\\\\/](?!(tests|scripts|\\.kiro)[\\\\/]).+\\.py$",
+      "action": {
+        "type": "agent",
+        "prompt": "A Python file under gulyabani/ was saved. Read it and check it against .kiro/steering/honesty-rules.md: no code path may give the verdict \"clean\" when a check was skipped, a file could not be read, the malicious-list copy is missing or out of date, or the AI step failed (the answer must be \"Could not be checked\"). Report each problem with file, line and a verbatim quote. Do NOT edit any file. The only command you may run is pytest, and only for the tests related to the saved module, for example: uv run pytest -q --no-header -p no:cacheprovider tests/test_<module>.py. Run no other command."
+      }
+    }
+  ]
+}

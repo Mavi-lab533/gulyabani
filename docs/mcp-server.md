@@ -1,0 +1,58 @@
+# Local MCP server
+
+`python -m gulyabani.mcp_server` (or `uv run python -m gulyabani.mcp_server`) starts a small
+Model Context Protocol server on stdio, so an editor such as Kiro can ask Gulyabani questions.
+It is written by hand (no MCP SDK): JSON-RPC 2.0, one message per line on stdin and stdout.
+stdout carries only protocol messages; logs go to stderr (level from `GULYABANI_MCP_LOG`,
+default `WARNING`).
+
+## What it exposes
+
+| Tool | Input | What it returns |
+|---|---|---|
+| `scan_archive` | `path` to a local `.vsix` or `.zip` | The X-Ray Card as JSON, made by the normal pipeline offline with Stage 1 only. |
+| `list_malicious_entries` | none | The entries of the saved copy of the Open VSX malicious list, each with its source URL, and the time the copy was saved. |
+| `explain_verdict` | `verdict`: `malicious`, `suspicious`, `clean` or `could_not_be_checked` | A short plain-English explanation. |
+
+Protocol methods: `initialize` (answers with the client's `protocolVersion` if it is one of
+2024-11-05, 2025-03-26, 2025-06-18, otherwise 2024-11-05), the `notifications/initialized`
+notification (no reply), `ping`, `tools/list`, `tools/call`. Any other method gets a JSON-RPC
+"method not found" error. A line that is not valid JSON gets a parse error; the server keeps running.
+
+## What it does not do
+
+- **No network.** Every check that needs the network (Evil Twin, popular-extensions list,
+  malicious-list refresh) is skipped. Because a check was skipped, a scan with no findings is
+  `could_not_be_checked`, never `clean`. Findings from the code still make it `suspicious`, and a
+  match in the saved malicious-list copy still makes it `malicious`.
+- **No AI.** The Hunter and the Devil's Advocate never run; the verdict is the Stage 1 verdict.
+- **No writes to your data.** The scan uses a temporary database that is deleted afterwards. The
+  saved malicious list is read from your database (`DATABASE_PATH`) in read-only mode and copied
+  into the temporary one. Nothing is cached between calls.
+- **No code is run.** The archive is read in memory, as in a normal scan.
+- **It reads any local path you give it.** The path is not limited to the project folder. Do not
+  auto-approve `scan_archive` in your editor.
+- **A file that cannot be scanned** (missing, not `.vsix`/`.zip`, too large, not a zip, no valid
+  `package.json` with publisher, name and version) gives `could_not_be_checked` with the reason.
+- The version history is not known offline, so Possession (a change between versions) is not checked.
+
+## Registering it in Kiro
+
+Workspace file `.kiro/settings/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "gulyabani": {
+      "command": "uv",
+      "args": ["run", "python", "-m", "gulyabani.mcp_server"],
+      "env": {},
+      "disabled": false,
+      "autoApprove": ["explain_verdict"]
+    }
+  }
+}
+```
+
+Only `explain_verdict` is auto-approved, because it reads nothing. `scan_archive` and
+`list_malicious_entries` read files and must be approved each time.
