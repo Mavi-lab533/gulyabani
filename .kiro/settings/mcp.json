@@ -1,0 +1,1 @@
+{"mcpServers": {"gulyabani": {"command": "uv", "args": ["run", "python", "-m", "gulyabani.mcp_server"], "env": {}, "disabled": false, "autoApprove": ["explain_verdict"]}}}
