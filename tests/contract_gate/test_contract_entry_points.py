@@ -168,6 +168,34 @@ def test_contract_source_is_scanned_offline_and_attached_to_the_extension_card(m
     assert raw["attached_contract"]["contract_verdict"] == "findings"
 
 
+def _scan_with_contract(monkeypatch, tmp_path, extension_kind, contract, fail_on):
+    from tests.test_cli import Stub, make_card
+
+    monkeypatch.setattr(cli, "run_scan", Stub(make_card(extension_kind)))
+    if contract == "empty":
+        source = tmp_path / "empty.sol"
+        source.write_text("", encoding="utf-8")
+    else:
+        source = contract
+    return runner.invoke(cli.app, ["scan", "acme.tool", "--no-ai", "--contract-source", str(source),
+                                   "--fail-on", fail_on])
+
+
+@pytest.mark.parametrize("extension_kind,contract,fail_on,code", [
+    ("clean", WEAK, "suspicious", 1),  # contract findings count as suspicious, extension does not match
+    ("suspicious", QUIET, "suspicious", 1),  # reverse: extension matches, contract does not
+    ("clean", QUIET, "suspicious", 0),  # neither matches
+    ("clean", WEAK, "malicious", 0),  # a contract result never counts as malicious
+    ("clean", WEAK, "could_not_be_checked", 0),  # findings are not could_not_be_checked
+    ("clean", "empty", "could_not_be_checked", 1),  # contract could_not_be_checked maps to itself
+    ("clean", "empty", "suspicious", 0),  # and not to suspicious
+    ("clean", QUIET, "malicious,suspicious,could_not_be_checked", 0),  # no findings by these rules never fails
+])
+def test_fail_on_also_reads_the_attached_contract_card(monkeypatch, tmp_path, extension_kind, contract, fail_on, code):
+    result = _scan_with_contract(monkeypatch, tmp_path, extension_kind, contract, fail_on)
+    assert result.exit_code == code, result.output
+
+
 def test_a_missing_contract_source_fails_before_the_extension_is_scanned(monkeypatch, tmp_path):
     from tests.test_cli import Stub
 

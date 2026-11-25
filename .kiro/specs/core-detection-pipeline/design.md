@@ -709,6 +709,17 @@ COLUMN archive_sha256 TEXT` and `ALTER TABLE fingerprints ADD COLUMN min_blob_de
 stored fingerprint only when both values, and the trusted-publishing flag inside the fingerprint,
 match the current call; a row with `NULL` inputs is computed again. `downgrade` drops both columns.
 
+**Migration `005_contract_cards.py` (Contract Gate, task 25a.2):** creates the table
+`contract_cards` (`id`, `source_name`, `source_sha256` (NULL when the file could not be read),
+`contract_verdict`, `finding_count`, `card_json`, `scanned_at`) and the index
+`contract_cards_scanned_idx` on `scanned_at`. A contract has no `namespace.name@semver` key, so
+there is one row per scan (a history), separate from `xray_cards`. `downgrade` drops the index and
+the table.
+
+**`RULESET_VERSION` is `"4"`** (`gulyabani/constants.py`). It was raised from `"3"` for the
+`wallet_secret_with_outbound` Stage 1 signal, so verdicts stored under an older version are not
+reused and the next scan runs again (Req 14.3).
+
 ---
 
 ## Pipeline Flow
@@ -717,7 +728,7 @@ match the current call; a row with `NULL` inputs is computed again. `downgrade` 
 
 ```mermaid
 flowchart TD
-    Start([gulyabani scan namespace.name]) --> LoadConfig[Load + validate config\nFail fast on missing required vars]
+    Start([gulyabani scan namespace.name]) --> LoadConfig[Load config\nA bad setting value fails; missing LLM settings skip the AI court]
     LoadConfig --> OpenDB[Open SQLite\nRun pending migrations]
     OpenDB --> FetchML[Fetch or refresh\nmalicious-extension list cache]
     FetchML --> CheckCache{Prior SHA-256 known?\nCheck cache validity}
@@ -746,7 +757,13 @@ flowchart TD
 ### Step-by-Step Description
 
 1. **Config load** — `config.py` reads all environment variables. All settings have documented
-   defaults. LLM variables are validated lazily, only when Stage 2 is about to execute.
+   defaults. LLM variables are checked lazily, only when Stage 2 is about to execute. A missing
+   `LLM_PROVIDER`, `LLM_API_KEY` or `LLM_MODEL` is not an error: `pipeline.missing_llm_settings`
+   names the missing variables (never their values), the court is skipped, the scan finishes with
+   exit code 0, and the card carries `AI court skipped: no AI model is configured (<names> not set),
+   so the flagged code was not reviewed by the AI court.` That note is also added to the skipped
+   checks, so a verdict that would be `"clean"` becomes "could not be checked". A provider name that
+   is set but unknown still raises `AIAdapterConfigError` (shown as a `ConfigError`, exit code 1).
 
 2. **Database open + migrate** — `db/__init__.py` opens the SQLite file and attempts WAL mode.
    If WAL is unsupported (network drive, etc.), the default journal mode is used without error.
@@ -834,8 +851,11 @@ flowchart TD
     `AIAdapterSchemaError` after all retries, the pipeline does NOT exit 1. Instead it catches
     the exception, sets `ai_unavailable = True`, and proceeds to the Judge with
     `hunter = None` and `advocate = None` (Stage 1 path), producing an
-    "AI unavailable — Stage 1 only" note in the X-Ray Card. `AIAdapterTimeoutError`,
-    `AIAdapterSchemaError` and `BoundaryError` (Req 22.4) are all handled this way.
+    "AI unavailable — Stage 1 only" note in the X-Ray Card and an `ai_court_note` of the form
+    `AI court skipped: the AI call failed (<reason>), so the flagged code was not reviewed by the AI court.`
+    `AIAdapterTimeoutError`, `AIAdapterSchemaError` and `BoundaryError` (Req 22.4) are all handled
+    this way. Every skip of the court on flagged code (`--no-ai`, no model configured, failed call)
+    is also a skipped check, so the card never says "clean" in that case.
     `build_grimoire` receives the prior archive (diff excerpts, Req 20) and returns the bundle
     with its header and final coverage object. See Stage 2 Court Design below.
 
@@ -846,14 +866,22 @@ flowchart TD
 
 12. **X-Ray Card rendering** — `xray_card.py` converts the `Verdict` into an `XRayCard`
     with a plain-language summary, a "What to do" section (when verdict ≠ clean), and
-    (if Stage 2 ran) a debate summary attributing both agents by role name.
+    (if Stage 2 ran) a debate summary attributing both agents by role name. Every file quote is
+    re-verified against the file text (`verify_finding`) before it is shown: the quote is rebuilt
+    from the file line itself, a clipped quote ends with `…` (and starts with `…` when its
+    beginning was cut), and a quote that cannot be found on its cited line is not shown as a
+    finding (the card says some evidence could not be re-verified). The card shows no numeric
+    confidence: malicious and suspicious cards carry an evidence strength word (`high`, `medium`
+    or `low`, `xray_card.evidence_strength`, set by fixed rules). `Verdict.confidence` is still
+    computed by the Judge (see below) as an internal value.
 
 13. **Persistence** — Signals, Fingerprint, GulyabaniGrimoire (if built), Verdict, and XRayCard
     are written to SQLite. If a row already exists it is overwritten (Req 14.3).
 
 14. **Output** — The card is printed to stdout (plain text or JSON per `--output` flag).
     Exit code 0 on success; 1 on any non-recoverable error (network failure, missing
-    extension, schema violation, missing required env var).
+    extension, schema violation, unknown LLM provider). Missing LLM settings are not an error
+    (see step 1). With `--fail-on`, a finished scan exits 1 when its verdict is listed.
 
 ---
 
@@ -1890,7 +1918,13 @@ Without `--output json`: each top-level X-Ray Card field is printed on its own l
 With `--output json`: the full JSON object is printed.
 
 **Exit codes:** 0 on success; 1 on any non-recoverable error (network failure, missing
-extension, schema violation, missing required env var).
+extension, schema violation, unknown LLM provider) or when the verdict is listed in `--fail-on`;
+2 for a wrong option value. Missing LLM settings are not an error: the AI court is skipped with
+an `AI court skipped: ...` note and the exit code is 0. For CI use
+`--fail-on suspicious,could_not_be_checked`, so that a skipped review also fails the build.
+With `--contract-source <file.sol>`, `--fail-on` also reads the attached contract card: contract
+`findings` counts as `suspicious`, contract `could_not_be_checked` counts as `could_not_be_checked`,
+and no contract result counts as `malicious`.
 
 **`--no-ai` flag (Req 13.8/15.3):** When set, the pipeline runs Stage 1 only. The Hunter,
 Devil's Advocate, and AI Adapter are never invoked. LLM env vars are not required. The
@@ -2279,7 +2313,8 @@ run with `pytest`. Each test is configured to run a minimum of 100 examples
 
 | Error condition | Behavior |
 |---|---|
-| Missing LLM env var when Stage 2 about to execute | Print variable name to stderr; exit 1 |
+| Missing LLM env var when Stage 2 about to execute | Skip the AI court; card note `AI court skipped: no AI model is configured (<names> not set), ...`; a would-be `"clean"` becomes "could not be checked"; exit 0 |
+| Unknown `LLM_PROVIDER` value | `AIAdapterConfigError`; print a plain message to stderr; exit 1 |
 | SQLite file cannot be opened/created | Print human-readable description to stderr (no stack trace); exit 1 |
 | Schema migration fails | Print migration file name and error to stderr; exit 1 |
 | Open VSX API error / unreachable after retries | Print HTTP status or network error to stderr; exit 1 |
@@ -2296,6 +2331,7 @@ run with `pytest`. Each test is configured to run a minimum of 100 examples
 | `--version` with invalid semver or missing version | Print error to stderr; exit 1 |
 | `--fail-on` with an empty list or a value other than `malicious`, `suspicious`, `could_not_be_checked` | Print error and usage line to stderr before any scan; exit 2 (Req 13.10) |
 | Finished scan whose verdict is listed in `--fail-on` | Print the card as usual; exit 1 (Req 13.10). Without `--fail-on` a finished scan exits 0 |
+| `--fail-on` with `--contract-source` | The attached contract card also counts: `findings` as `suspicious`, `could_not_be_checked` as `could_not_be_checked`, never `malicious` (Req 13.10) |
 | JSON output of a verdict stored as `unscanned` | `XRayCard.to_output_json` writes `"could_not_be_checked"` (CLI `--output json` and `POST /scan`); the stored card keeps `unscanned`, and `from_json` maps the output value back (Req 13.9) |
 | Text entry above `max_text_file_bytes` | Kept as bytes, not scanned; listed in `unread_files` with reason `too_large`; a would-be `"clean"` verdict becomes `"unscanned"` (could not be checked), entry file or not (Req 21.5b) |
 | Text entry that cannot be decoded | Kept as bytes; `scan_error` signal (Req 5.10); listed in `unread_files` with reason `undecodable` |
@@ -2404,3 +2440,38 @@ and are run separately from the unit/property test suite. They cover:
 PBT is not used for integration tests because they involve external services and
 infrastructure wiring; example-based tests with 1–3 representative scenarios are more
 appropriate here.
+
+---
+
+## Two Gates, One Court
+
+Full description: `docs/two-gates-one-court.md`. This section lists what the code does, as design.
+
+- **Shared `gate` field.** Every `XRayCard` has `gate`: `"extension"` or `"contract"`. A contract card
+  leaves `extension_id` and `version` empty and puts the file path (or the API `name`) in
+  `display_name`. Extension card JSON keeps its old keys and gains `gate`.
+- **Contract Gate Stage 1.** `gulyabani/contract_gate/` reads Solidity source as text (no compile, no
+  run, no network). Each finding has file, line (or range) and a verbatim quote.
+  `contract_evidence.py` turns a finding into the same `Signal` shape as an extension signal, so the
+  same GulyabaniGrimoire builder and the same nonce-wrapped prompts are used.
+- **Contract court with a deterministic judge.** `court/contract_court.py` runs the Hunter and the
+  Devil's Advocate on flagged lines; `court/contract_judge.py` decides. The rule result is the floor:
+  the AI side can raise a finding's severity by one step or add an `ai_proposed` finding (low,
+  uncertain) with a verbatim quote. It cannot lower or remove a finding, no free text written by the
+  AI reaches the card, and a contract card is never `malicious`. Contract verdict words:
+  `findings`, `no_findings_by_these_rules`, `could_not_be_checked`.
+- **AI court notes.** `contract_pipeline.py` writes `AI court skipped: <reason>` whenever flagged
+  lines were not reviewed: `--no-ai`, no model configured, or the AI call failed.
+- **Storage.** Contract cards go to the `contract_cards` table (migration 005), one row per scan;
+  `GET /contracts` lists them newest first.
+- **Entry points.** `gulyabani scan-contract <file or folder>` (`--json`, `--output`, `--no-ai`,
+  `--fail-on findings,could_not_be_checked`), `POST /scan/contract`, `GET /contracts`.
+- **Chain references (informational only).** The Extension Gate lists hard-coded EVM addresses and
+  wallet words with file, line and quote (`with_chain_references` in `pipeline.py`). They never change
+  the verdict. Only one combination raises a Stage 1 signal (`wallet_secret_with_outbound`: a file
+  that names wallet secrets and also has a raw-IP or tunnel signal). Addresses are never looked up on
+  any chain.
+- **`--contract-source`.** `gulyabani scan <id> --contract-source <file.sol>` scans the file with the
+  Contract Gate and attaches the card as `attached_contract`. It does not change the extension
+  verdict. `--fail-on` reads both cards: contract `findings` counts as `suspicious`, contract
+  `could_not_be_checked` counts as `could_not_be_checked`, no contract result counts as `malicious`.

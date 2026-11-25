@@ -41,7 +41,9 @@ USAGE = (
 FAIL_ON_CHOICES = ("malicious", "suspicious", OUTPUT_VERDICT_COULD_NOT_BE_CHECKED)
 FAIL_ON_HELP = (
     "Comma-separated verdicts that make the command exit with code 1: malicious, suspicious, "
-    "could_not_be_checked. Without this option the exit code is 0 whenever the scan finished."
+    "could_not_be_checked. Without this option the exit code is 0 whenever the scan finished. With "
+    "--contract-source the attached contract card counts too: contract findings count as suspicious, "
+    "contract could_not_be_checked counts as could_not_be_checked, never as malicious."
 )
 USAGE_ERROR_EXIT_CODE = 2
 CONTRACT_USAGE = (
@@ -146,8 +148,9 @@ def scan(
     """Scan one Open VSX extension and print its X-Ray Card.
 
     Exit codes: 0 when the scan finished (whatever the verdict), 1 when the scan failed or when the
-    verdict is one of the --fail-on values, 2 for a wrong option or option value. --fail-on looks at the
-    extension verdict only, not at an attached contract card.
+    verdict is one of the --fail-on values, 2 for a wrong option or option value. With --contract-source,
+    --fail-on also reads the attached contract card: contract findings count as suspicious and a contract
+    that could not be checked counts as could_not_be_checked. A contract result never counts as malicious.
     """
     _use_utf8()
     failing = parse_fail_on(fail_on)
@@ -174,8 +177,25 @@ def scan(
     typer.echo(scrub(text, settings), nl=False)
     if output == "json":
         typer.echo("")
-    if output_verdict(card) in failing:
+    if failing & _verdicts_for_fail_on(card):
         raise typer.Exit(1)
+
+
+def _verdicts_for_fail_on(card: XRayCard) -> frozenset[str]:
+    """The --fail-on values this card matches: its own verdict plus the mapped verdict of an attached contract card.
+
+    Mapping: contract `findings` counts as `suspicious`, contract `could_not_be_checked` counts as
+    `could_not_be_checked`. No contract result ever counts as `malicious`.
+    """
+    matched = {output_verdict(card)}
+    attached = card.attached_contract
+    if attached is not None:
+        contract_verdict = _contract_output_verdict(attached)
+        if contract_verdict == "findings":
+            matched.add("suspicious")
+        elif contract_verdict == OUTPUT_VERDICT_COULD_NOT_BE_CHECKED:
+            matched.add(OUTPUT_VERDICT_COULD_NOT_BE_CHECKED)
+    return frozenset(matched)
 
 
 def _contract_cards(paths: list[str], no_ai: bool, settings: Settings) -> list[XRayCard]:

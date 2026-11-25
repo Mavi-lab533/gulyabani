@@ -49,6 +49,19 @@ Gate and attaches its card to the extension card. **Gulyabani never resolves an 
 It does not contact nodes, explorers or registries, so it cannot tell which contract an address points
 to. You have to supply the matching source.
 
+**`--fail-on` and the attached card.** With `--contract-source`, `gulyabani scan --fail-on ...` exits with
+code 1 when either the extension verdict or the mapped contract verdict is in the list. The mapping is
+fixed:
+
+| Attached contract card | Counts as `--fail-on` value |
+| --- | --- |
+| `findings` | `suspicious` |
+| `could_not_be_checked` | `could_not_be_checked` |
+| `no_findings_by_these_rules` | nothing |
+
+No contract result ever counts as `malicious`. The card still shows both verdicts separately, and the
+extension verdict itself is not changed.
+
 ## What each gate can and cannot see
 
 - **The Extension Gate** sees the files inside one extension version and its registry facts. It does not

@@ -246,7 +246,7 @@ No verdict is ever issued without line-level evidence from the extension archive
 7. IF `--version <semver>` is provided with an invalid semver string or a version that does not exist in Open VSX for the given extension, THEN THE Pipeline SHALL print a plain-language error message to standard error and exit with code 1.
 8. THE Pipeline SHALL accept a `--no-ai` flag; WHEN provided, THE Pipeline SHALL run Stage 1 only and print the X-Ray_Card based on Stage 1 signals alone, with the debate summary section omitted.
 9. IN the JSON output (`--output json`, and the response of Requirement 25), the verdict value of an extension that could not be fully checked SHALL be `"could_not_be_checked"`, the same meaning as "Could not be checked" on the X-Ray_Card; it SHALL never be `"unscanned"`, `"clean"` or null. The stored Verdict MAY keep the value `"unscanned"` (Requirement 14); the mapping is applied only where the JSON leaves the program, and a JSON card with `"could_not_be_checked"` SHALL load back as the same card. The other verdict values (`clean`, `suspicious`, `malicious`) are written unchanged.
-10. THE Pipeline SHALL accept an optional `--fail-on <verdicts>` flag, a comma-separated list taken from `malicious`, `suspicious` and `could_not_be_checked` (spaces around items are allowed). WHEN provided and the scan finished, THE Pipeline SHALL print the X-Ray_Card as usual and exit with code 1 if the verdict is one of the listed values, and with code 0 otherwise. WHEN the flag is absent, the exit codes of criteria 2 and 3 are unchanged. IF the list is empty or holds any other value, THEN THE Pipeline SHALL print a plain-language error naming the bad value and the allowed values, followed by the usage line, to standard error, SHALL NOT start the scan, and SHALL exit with code 2.
+10. THE Pipeline SHALL accept an optional `--fail-on <verdicts>` flag, a comma-separated list taken from `malicious`, `suspicious` and `could_not_be_checked` (spaces around items are allowed). WHEN provided and the scan finished, THE Pipeline SHALL print the X-Ray_Card as usual and exit with code 1 if the verdict is one of the listed values, and with code 0 otherwise. WHEN `--contract-source <file.sol>` is also given, the attached contract card counts too: contract `findings` counts as `suspicious` and contract `could_not_be_checked` counts as `could_not_be_checked`; no contract result counts as `malicious`. WHEN the flag is absent, the exit codes of criteria 2 and 3 are unchanged. IF the list is empty or holds any other value, THEN THE Pipeline SHALL print a plain-language error naming the bad value and the allowed values, followed by the usage line, to standard error, SHALL NOT start the scan, and SHALL exit with code 2.
 
 ---
 
@@ -273,10 +273,10 @@ No verdict is ever issued without line-level evidence from the extension archive
 #### Acceptance Criteria
 
 1. THE Pipeline SHALL read all settings from environment variables; all settings have documented default values as specified in their respective requirements; with the defaults, `gulyabani scan <id> --no-ai` requires zero configuration.
-2. THE Pipeline SHALL treat the LLM API key, LLM provider name, and LLM model identifier as conditionally required: they are required only when Stage 2 is executed; IF Stage 2 is about to execute and any of these three variables is absent, THEN THE Pipeline SHALL report the missing variable name and exit with code 1.
+2. THE Pipeline SHALL treat the LLM API key, LLM provider name, and LLM model identifier as conditionally required: they are required only when Stage 2 is executed; IF Stage 2 is about to execute and any of these three variables is absent, THEN THE Pipeline SHALL skip the AI court, finish the scan with the Stage 1 result and exit code 0, and SHALL put the note `AI court skipped: no AI model is configured (<names> not set), so the flagged code was not reviewed by the AI court.` on the X-Ray_Card. Because flagged code was not reviewed, a verdict that would otherwise be `"clean"` SHALL be "could not be checked" instead. A provider name that is set but not supported is still an error: the scan exits with code 1 and a plain message.
 3. THE Pipeline SHALL accept a `--no-ai` CLI flag; WHEN `--no-ai` is provided, THE Pipeline SHALL execute Stage 1 only and pass Filter signals directly to the Judge, never invoking the Hunter, Devil's_Advocate, or the AI_Adapter, and SHALL NOT require the LLM API key, provider, or model variables to be set.
 4. THE Pipeline SHALL ship a `.env.example` file listing every environment variable (required, conditionally required, and optional) with a placeholder value, its default (if any), and a one-line description; real secrets SHALL NOT appear in `.env.example`.
-5. IF a required LLM environment variable (LLM API key, LLM provider name, or LLM model identifier) is absent when Stage 2 is about to execute, THEN THE Pipeline SHALL report the missing variable name on stderr and exit with code 1.
+5. IF a required LLM environment variable (LLM API key, LLM provider name, or LLM model identifier) is absent when Stage 2 is about to execute, THEN THE Pipeline SHALL name the missing variable (never its value) in the "AI court skipped" note of criterion 2 and continue; it SHALL NOT exit with an error. For CI, `--fail-on suspicious,could_not_be_checked` makes such a skipped review fail the build.
 6. THE Pipeline SHALL never write environment variable values classified as secrets — defined as: LLM API key and any variable whose name contains "KEY", "TOKEN", "SECRET", or "PASSWORD" (case-insensitive) — to stdout, stderr, or any log output.
 
 ---
@@ -423,6 +423,9 @@ No verdict is ever issued without line-level evidence from the extension archive
 3. THE Judge SHALL drop every citation that is not proven and SHALL record a note naming the dropped excerpt numbers. Only proven citations SHALL be used for the accusation score, for rebuttal (Requirement 10.5) and for the verdict's citations.
 4. IF an agent has no proven citation, THEN its claim SHALL be shown on the X-Ray_Card as unproven ("Unproven: ..."); it SHALL never raise or lower the verdict by itself.
 5. THE check SHALL compare against the original excerpt text stored in the GulyabaniGrimoire, not against the prompt text, so that the neutralising of marker look-alikes (Requirement 22.3) never makes a quote of other text fail.
+6. THE X-Ray_Card SHALL re-verify every file quote against the text of the file before it shows it (`xray_card.verify_finding`). A quote that cannot be found on its cited line is not shown as a finding; the card says that some evidence could not be re-verified. Registry facts made by code (`<metadata>`) are kept as they are.
+7. A quote that was shortened SHALL end with `…` (and start with `…` when its beginning was cut), so that a cut quote never looks complete. Quotes are shortened only by `gulyabani/quotes.py`.
+8. THE X-Ray_Card SHALL NOT show a numeric confidence. For malicious and suspicious cards it shows an evidence strength word (`high`, `medium` or `low`) set by fixed rules; `Verdict.confidence` stays an internal value of the Judge and is not a probability.
 
 ---
 
@@ -438,3 +441,22 @@ No verdict is ever issued without line-level evidence from the extension archive
 4. IF the scan fails, THEN THE endpoint SHALL return `{"error": <plain text>}` without a stack trace, with status 422 for an invalid extension ID, 404 for an unknown extension or version, 400 for a configuration error, 502 for a network or checksum problem, and 500 for a database or migration problem, a bad setting, any other pipeline error, and an unexpected error (whose message names only the error type).
 5. EVERY response body SHALL be scrubbed of secret values by the same rule as the CLI (Requirement 15.6).
 6. THE endpoint SHALL add no detection logic: it calls the same scan function as the CLI with the same arguments.
+
+---
+
+### Requirement 26: Two Gates, One Court
+
+**User Story:** As a developer, I want Solidity source to be checked in the same evidence-first way as an extension, so that both kinds of card read alike.
+
+#### Acceptance Criteria
+
+1. EVERY X-Ray_Card SHALL carry a gate field: extension for the Extension Gate and contract for the Contract Gate (gulyabani scan-contract, POST /scan/contract). A contract card leaves extension_id and ersion empty and puts the file path (or the API name) in display_name.
+2. THE Contract Gate SHALL read Solidity source as text only. Its verdict words are indings, 
+o_findings_by_these_rules and could_not_be_checked; it SHALL never output malicious and SHALL never call a contract safe.
+3. EVERY contract finding SHALL carry the file, the line (or range) and a verbatim quote, and SHALL be turned into the same Signal shape as an extension signal so that the GulyabaniGrimoire and the court can use it.
+4. THE contract court SHALL use a deterministic judge: the rule result is the floor. The AI side MAY raise a finding's severity by one step or add an i_proposed finding with a verbatim quote; it SHALL NOT lower or remove a finding, and no free text written by the AI SHALL reach a contract card.
+5. WHEN the AI court did not review flagged lines (--no-ai, no model configured, or the AI call failed), THE contract card SHALL say so with an AI court skipped: <reason> note.
+6. EVERY contract card SHALL be stored in the contract_cards table (migration  05_contract_cards.py), one row per scan.
+7. THE Extension Gate SHALL list hard-coded EVM addresses and wallet words as chain references. They are informational only and SHALL NOT change the verdict. Gulyabani SHALL NOT look an address up on any chain.
+8. WHEN gulyabani scan <id> --contract-source <file.sol> is used, THE contract card SHALL be scanned offline and attached to the extension card; it SHALL NOT change the extension verdict (--fail-on is the only place where both are read, see Requirement 13.10).
+

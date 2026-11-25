@@ -1115,3 +1115,24 @@
   - [x] 22.7 Requirements for behavior that had no requirement (spec catch-up; the code already existed)
     - Requirement 23 (manifest-only accusations are rejected) for the rule built in task 14.7. Requirement 24 (verbatim-quote verification) for the quote check in `court/judge.py` (`quotes_in`, `assess_claim`). Requirement 25 (`POST /scan`) for the endpoint built in task 18.1. Their behavior is covered by existing tests: manifest-only in `tests/test_judge.py` (from `test_manifest_helper` to `test_a_defender_citing_only_a_manifest_excerpt_still_rebuts`), quotes in `tests/test_judge_uncertainty.py` (from `test_quotes_are_found_in_backticks_and_double_quotes_and_short_ones_are_ignored` on), and the endpoint in `tests/test_api.py`.
     - _Requirements: 23, 24, 25_
+
+- [x] 23. Spec catch-up for Groups 24, 25a and 25a-fix (the code already existed; this only brings the text up to date)
+  - [x] 23.1 Missing model settings skip the AI court
+    - A missing `LLM_PROVIDER`, `LLM_API_KEY` or `LLM_MODEL` skips the court with exit code 0 and the card note `AI court skipped: no AI model is configured (<names> not set), ...`; a would-be "clean" becomes "could not be checked". An unknown provider is still an error (exit 1). CI should use `--fail-on suspicious,could_not_be_checked`. This replaces the older wording of tasks and requirements that said a missing variable exits with code 1.
+    - _Requirements: 15.2, 15.5_
+
+  - [x] 23.2 Card quotes and evidence strength
+    - Card quotes are re-verified against the file text; a clipped quote ends with "…"; the card shows an evidence strength word (high, medium, low) and no numeric confidence.
+    - _Requirements: 24.6, 24.7, 24.8_
+
+  - [x] 23.3 `RULESET_VERSION` is 4
+    - Raised from 3 for the `wallet_secret_with_outbound` signal. The older text "Set `RULESET_VERSION = "2"`" (in the task that added migration 002) describes an earlier step, not the current value.
+    - _Requirements: 14.3_
+
+  - [x] 23.4 Two gates, one court
+    - Shared `gate` field, `contract_cards` table (migration 005), contract court with a deterministic judge, chain references (informational only), `--contract-source`.
+    - _Requirements: 26_
+
+  - [x] 23.5 `--fail-on` reads the attached contract card
+    - With `--contract-source`, contract `findings` counts as `suspicious` and contract `could_not_be_checked` counts as `could_not_be_checked`; no contract result counts as `malicious`. Tests: `tests/contract_gate/test_contract_entry_points.py` (`test_fail_on_also_reads_the_attached_contract_card`).
+    - _Requirements: 13.10_
