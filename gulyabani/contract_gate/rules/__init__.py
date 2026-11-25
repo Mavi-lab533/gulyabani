@@ -2,6 +2,8 @@
 
 from . import (
     rule_access_control,
+    rule_ai_injection,
+    rule_arbitrary_external_call,
     rule_arithmetic,
     rule_delegatecall,
     rule_fallback,
@@ -28,4 +30,6 @@ RULES = [
     rule_selfdestruct,
     rule_oracle,
     rule_fallback,
+    rule_arbitrary_external_call,  # Group 25a
+    rule_ai_injection,  # Group 25a: text that talks to reviewers (a red flag, never trust)
 ]

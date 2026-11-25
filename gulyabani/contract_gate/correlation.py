@@ -54,6 +54,11 @@ FILE_PAIRS: Dict[Tuple[str, str], Tuple[str, str, str]] = {
         "The file contains a delegatecall to a target that is not fixed and a "
         "selfdestruct. If the delegatecall target can reach the selfdestruct, the "
         "contract can be destroyed through it."),
+    ("arbitrary_external_call", "unlimited_approval"): (
+        "approvals_spendable_through_arbitrary_call", HIGH,
+        "The file grants unlimited or permanent approvals and also has an external "
+        "call whose target or data the caller chooses. Whoever makes that call can "
+        "spend what was approved."),
 }
 
 

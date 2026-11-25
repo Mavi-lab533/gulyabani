@@ -25,10 +25,11 @@ from gulyabani.filter.fingerprint import ensure_version_rows
 from gulyabani.models import Coverage, GulyabaniGrimoire, Signal, Verdict, XRayCard
 
 __all__ = [
-    "RULESET_VERSION", "StoredVerdict", "load_archive_hash", "load_grimoire", "load_card", "load_signals",
-    "load_verdict", "save_archive_hash", "save_grimoire", "save_card", "save_signals", "save_verdict",
-    "version_id",
+    "RULESET_VERSION", "ContractCardRow", "StoredVerdict", "list_contract_cards", "load_archive_hash",
+    "load_contract_card", "load_grimoire", "load_card", "load_signals", "load_verdict", "save_archive_hash",
+    "save_contract_card", "save_grimoire", "save_card", "save_signals", "save_verdict", "version_id",
 ]
+MAX_CONTRACT_ROWS = 200  # the most rows one listing returns
 
 
 def version_id(namespace: str, name: str, semver: str) -> str:
@@ -144,6 +145,62 @@ def save_card(conn: sqlite3.Connection, vid: str, card: XRayCard) -> None:
 
 def load_card(conn: sqlite3.Connection, vid: str) -> XRayCard | None:
     row = conn.execute("SELECT card_json FROM xray_cards WHERE version_id = ?", (vid,)).fetchone()
+    if row is None:
+        return None
+    try:
+        return XRayCard.from_json(row[0])
+    except (ValueError, TypeError, KeyError):
+        return None
+
+
+# --- contract cards (migration 005, task 25a.2) ------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ContractCardRow:
+    """One stored contract scan, as listed in the history (no card body)."""
+
+    id: int
+    source_name: str
+    source_sha256: str | None
+    contract_verdict: str
+    finding_count: int
+    scanned_at: str
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "id": self.id, "gate": "contract", "source_name": self.source_name, "source_sha256": self.source_sha256,
+            "contract_verdict": self.contract_verdict, "finding_count": self.finding_count, "scanned_at": self.scanned_at,
+        }
+
+
+def save_contract_card(conn: sqlite3.Connection, card: XRayCard, source_sha256: str | None) -> int:
+    """Add one contract card to the history and return its row id. A card of another gate is refused."""
+    if card.subject_kind != "contract" or card.contract_verdict is None:
+        raise ValueError("Only contract cards can be saved as contract cards.")
+    with _transaction(conn):
+        cursor = conn.execute(
+            "INSERT INTO contract_cards (source_name, source_sha256, contract_verdict, finding_count, card_json, "
+            "scanned_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (card.display_name, source_sha256, card.contract_verdict, len(card.findings), card.to_json(), _now()),
+        )
+    return int(cursor.lastrowid or 0)
+
+
+def list_contract_cards(conn: sqlite3.Connection, limit: int = 50) -> list[ContractCardRow]:
+    """The newest contract scans first, at most `limit` (1 to MAX_CONTRACT_ROWS)."""
+    limit = max(1, min(int(limit), MAX_CONTRACT_ROWS))
+    rows = conn.execute(
+        "SELECT id, source_name, source_sha256, contract_verdict, finding_count, scanned_at FROM contract_cards "
+        "ORDER BY id DESC LIMIT ?",
+        (limit,),
+    ).fetchall()
+    return [ContractCardRow(int(r[0]), r[1], r[2], r[3], int(r[4]), r[5]) for r in rows]
+
+
+def load_contract_card(conn: sqlite3.Connection, row_id: int) -> XRayCard | None:
+    """The stored card, or None when there is no such row or it cannot be read."""
+    row = conn.execute("SELECT card_json FROM contract_cards WHERE id = ?", (row_id,)).fetchone()
     if row is None:
         return None
     try:

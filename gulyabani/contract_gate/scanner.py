@@ -98,11 +98,11 @@ def format_result(result: ScanResult) -> str:
         lines.append(f.evidence_text())
     if result.score is not None and result.findings:
         lines.append(f"  risk score: {result.score}/100 ({result.band}); an ordering aid, "
-                     "not a probability and not a safety rating.")
+                     "not a probability and not a guarantee.")
     if result.rules_failed:
         lines.append("  rules that failed: " + ", ".join(r for r, _ in result.rules_failed))
     if result.verdict == Verdict.NO_FINDINGS:
         lines.append(
             f"  The {len(result.rules_run)} rules that ran found nothing. This is NOT a "
-            "statement that the contract is safe: see docs/contract-gate-limits.md.")
+            "statement that the contract has no problems: see docs/contract-gate-limits.md.")
     return "\n".join(lines)

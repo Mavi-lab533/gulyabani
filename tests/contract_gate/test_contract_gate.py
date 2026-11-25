@@ -115,7 +115,8 @@ def test_no_findings_is_not_called_clean():
     result = scan_text("contract A { uint public x; }")
     assert result.verdict == Verdict.NO_FINDINGS
     assert "clean" not in result.verdict
-    assert len(result.rules_run) == len(scanner_module.RULES) == 12
+    # 14 since Group 25a: arbitrary_external_call and ai_injection were added.
+    assert len(result.rules_run) == len(scanner_module.RULES) == 14
 
 
 @pytest.mark.parametrize("text", ["", "   \n\n", "this is not solidity", "contract A { function f( {"])

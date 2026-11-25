@@ -18,14 +18,15 @@ Known limits (also listed in docs/what-it-does-not-cover.md):
 from __future__ import annotations
 
 import os
+import sqlite3
 import sys
+from dataclasses import replace
 from typing import Annotated
 
 import typer
 from pydantic import ValidationError
 
 from gulyabani.config import Settings
-from gulyabani.contract_card import contract_card_from_file
 from gulyabani.ingester import parse_semver
 from gulyabani.models import OUTPUT_VERDICT_COULD_NOT_BE_CHECKED, GulyabaniError, XRayCard
 from gulyabani.pipeline import EXTENSION_ID, PipelineError, map_exception, run_scan
@@ -43,7 +44,19 @@ FAIL_ON_HELP = (
     "could_not_be_checked. Without this option the exit code is 0 whenever the scan finished."
 )
 USAGE_ERROR_EXIT_CODE = 2
-CONTRACT_USAGE = "Usage: gulyabani scan-contract <path-to-file.sol> [--json] [--output text|json]"
+CONTRACT_USAGE = (
+    "Usage: gulyabani scan-contract <file.sol or folder> [--json] [--output text|json] [--no-ai] "
+    "[--fail-on findings,could_not_be_checked]"
+)
+CONTRACT_FAIL_ON_CHOICES = ("findings", OUTPUT_VERDICT_COULD_NOT_BE_CHECKED)
+CONTRACT_FAIL_ON_HELP = (
+    "Comma-separated contract verdicts that make the command exit with code 1: findings, could_not_be_checked. "
+    "With a folder, one matching file is enough. Without this option the exit code is 0 whenever the scan finished."
+)
+CONTRACT_SOURCE_HELP = (
+    "A Solidity source file (.sol) that belongs to this extension. It is scanned offline by the Contract Gate "
+    "and its card is attached to the extension card. Addresses are never looked up on any chain."
+)
 OUTPUT_CHOICES = ("text", "json")
 
 
@@ -77,16 +90,20 @@ def _usage_error(message: str) -> typer.Exit:
     return typer.Exit(USAGE_ERROR_EXIT_CODE)
 
 
-def parse_fail_on(value: str | None) -> frozenset[str]:
+def parse_fail_on(
+    value: str | None, choices: tuple[str, ...] = FAIL_ON_CHOICES, usage_line: str = USAGE
+) -> frozenset[str]:
     """The verdicts named by `--fail-on a,b`. None when the option is absent. Raises typer.Exit(2) for a bad value."""
     if value is None:
         return frozenset()
     items = [item.strip() for item in value.split(",")]
-    unknown = [item for item in items if item not in FAIL_ON_CHOICES]
+    unknown = [item for item in items if item not in choices]
     if unknown or not any(items):
         named = [f"'{item}'" for item in unknown if item]
         shown = ", ".join(named) if named else "an empty value"
-        raise _usage_error(f"--fail-on does not accept {shown}. Use a comma-separated list of: {', '.join(FAIL_ON_CHOICES)}.")
+        message = f"--fail-on does not accept {shown}. Use a comma-separated list of: {', '.join(choices)}."
+        typer.echo(scrub(f"Error: {message}\n{usage_line}"), err=True)
+        raise typer.Exit(USAGE_ERROR_EXIT_CODE)
     return frozenset(items)
 
 
@@ -124,16 +141,20 @@ def scan(
     output: Annotated[str, typer.Option("--output", help="Output format: text or json.")] = "text",
     no_ai: Annotated[bool, typer.Option("--no-ai", help="Run Stage 1 only. No AI calls.")] = False,
     fail_on: Annotated[str | None, typer.Option("--fail-on", help=FAIL_ON_HELP)] = None,
+    contract_source: Annotated[str | None, typer.Option("--contract-source", help=CONTRACT_SOURCE_HELP)] = None,
 ) -> None:
     """Scan one Open VSX extension and print its X-Ray Card.
 
     Exit codes: 0 when the scan finished (whatever the verdict), 1 when the scan failed or when the
-    verdict is one of the --fail-on values, 2 for a wrong option or option value.
+    verdict is one of the --fail-on values, 2 for a wrong option or option value. --fail-on looks at the
+    extension verdict only, not at an attached contract card.
     """
     _use_utf8()
     failing = parse_fail_on(fail_on)
     check_arguments(extension_id, output, version)
     assert extension_id is not None
+    if contract_source is not None and not os.path.isfile(contract_source):
+        raise _fail(f"--contract-source '{contract_source}' is not a file that can be found.", usage=True)
     try:
         settings = load_settings()
     except ValidationError as error:
@@ -146,6 +167,9 @@ def scan(
         raise _fail(str(map_exception(error)), settings) from None
     except Exception as error:  # a bug: say so plainly, without a stack trace or any value
         raise _fail(f"The scan failed unexpectedly ({type(error).__name__}).", settings) from None
+    if contract_source is not None:
+        (attached,) = _contract_cards([contract_source], no_ai, settings)
+        card = replace(card, attached_contract=attached)
     text = card.to_output_json() if output == "json" else card.to_text()
     typer.echo(scrub(text, settings), nl=False)
     if output == "json":
@@ -154,31 +178,68 @@ def scan(
         raise typer.Exit(1)
 
 
+def _contract_cards(paths: list[str], no_ai: bool, settings: Settings) -> list[XRayCard]:
+    """Scan and store each file. Raises typer.Exit(1) with a plain message when the scan cannot finish."""
+    from gulyabani.contract_pipeline import scan_contract_file
+
+    try:
+        return [scan_contract_file(p, settings, no_ai=no_ai) for p in paths]
+    except GulyabaniError as error:
+        raise _fail(str(map_exception(error)), settings) from None
+    except Exception as error:  # a bug or a database problem: say so plainly, without a stack trace or any value
+        if isinstance(error, sqlite3.Error):
+            raise _fail(str(map_exception(error)), settings) from None
+        raise _fail(f"The scan failed unexpectedly ({type(error).__name__}).", settings) from None
+
+
 @app.command("scan-contract")
 def scan_contract(
-    path: Annotated[str | None, typer.Argument(help="Solidity source file (.sol) to scan.")] = None,
+    path: Annotated[str | None, typer.Argument(help="Solidity source file (.sol), or a folder of .sol files.")] = None,
     json_output: Annotated[bool, typer.Option("--json", help="Print the card as JSON.")] = False,
     output: Annotated[str, typer.Option("--output", help="Output format: text or json.")] = "text",
+    no_ai: Annotated[bool, typer.Option("--no-ai", help="Run the rules only. No AI calls.")] = False,
+    fail_on: Annotated[str | None, typer.Option("--fail-on", help=CONTRACT_FAIL_ON_HELP)] = None,
 ) -> None:
-    """Scan one Solidity file with the Contract Gate and print its X-Ray Card.
+    """Scan Solidity source with the Contract Gate and print its X-Ray Card (one per file).
 
-    The file is read as text only. Nothing is compiled, run or fetched.
+    Files are read as text only. Nothing is compiled, run or fetched. Every card is stored in the history.
+    A folder gives one card per .sol file; with --json they are printed as one JSON list.
+    Exit codes: 0 when the scan finished, 1 when it failed or a verdict is one of the --fail-on values,
+    2 for a wrong --fail-on value.
     """
     _use_utf8()
+    failing = parse_fail_on(fail_on, CONTRACT_FAIL_ON_CHOICES, CONTRACT_USAGE)
     if not path:
         raise _fail("The file path is missing.", usage=True, usage_line=CONTRACT_USAGE)
     if output not in OUTPUT_CHOICES:
         raise _fail(f"--output must be 'text' or 'json', not '{output}'.", usage=True, usage_line=CONTRACT_USAGE)
-    if not os.path.isfile(path):
-        raise _fail(f"'{path}' is not a file that can be found.", usage=True, usage_line=CONTRACT_USAGE)
+    folder = os.path.isdir(path)
+    if not folder and not os.path.isfile(path):
+        raise _fail(f"'{path}' is not a file or folder that can be found.", usage=True, usage_line=CONTRACT_USAGE)
+    from gulyabani.contract_pipeline import solidity_files
+
+    paths = solidity_files(path) if folder else [path]
+    if not paths:
+        raise _fail(f"No .sol files were found in '{path}'.", usage=True, usage_line=CONTRACT_USAGE)
     try:
-        card = contract_card_from_file(path)
-    except Exception as error:  # a bug: say so plainly, without a stack trace or any value
-        raise _fail(f"The scan failed unexpectedly ({type(error).__name__}).") from None
-    text = card.to_json() if (json_output or output == "json") else card.to_text()
-    typer.echo(scrub(text), nl=False)
-    if json_output or output == "json":
-        typer.echo("")
+        settings = load_settings()
+    except ValidationError as error:
+        raise _fail(_settings_problem(error)) from None
+    cards = _contract_cards(paths, no_ai, settings)
+    as_json = json_output or output == "json"
+    if as_json:
+        text = cards[0].to_json() if not folder else "[" + ", ".join(c.to_json() for c in cards) + "]"
+        typer.echo(scrub(text, settings))
+    else:
+        typer.echo(scrub("\n".join(c.to_text() for c in cards), settings), nl=False)
+    if any(_contract_output_verdict(c) in failing for c in cards):
+        raise typer.Exit(1)
+
+
+def _contract_output_verdict(card: XRayCard) -> str:
+    return "findings" if card.contract_verdict == "findings" else (
+        OUTPUT_VERDICT_COULD_NOT_BE_CHECKED if card.contract_verdict == OUTPUT_VERDICT_COULD_NOT_BE_CHECKED else "none"
+    )
 
 
 if __name__ == "__main__":

@@ -319,6 +319,26 @@ class MaliciousListInfo:
 
 
 @dataclass
+class ChainReference:
+    """A blockchain-related piece of text in an extension (task 25a.5). Informational, never a finding.
+
+    `kind` is "evm_address" (0x and 40 hex digits) or "wallet_keyword" (for example "mnemonic").
+    `line` is the physical line in the file; `column` is the 1-based column of the match.
+    Gulyabani never looks an address up on any chain.
+    """
+
+    kind: Literal["evm_address", "wallet_keyword"]
+    file_path: str
+    line: int
+    quote: str  # verbatim, cut only by gulyabani/quotes.py (with "…" marks)
+    match: str  # the matched text itself
+    column: int | None = None
+
+
+GATES = ("extension", "contract")
+
+
+@dataclass
 class XRayCard:
     """The plain-language safety label of one extension version."""
 
@@ -344,6 +364,15 @@ class XRayCard:
     subject_kind: Literal["extension", "contract"] = "extension"
     contract_verdict: str | None = None  # the Contract Gate verdict word; contract cards only
     coverage_notes: list[str] = field(default_factory=list)  # what was and was not checked; contract cards only
+    # Extension cards only (task 25a.5): addresses and wallet words found in text files. Informational.
+    chain_references: list[ChainReference] = field(default_factory=list)
+    # Extension cards only (task 25a.5): the Contract Gate card of a contract source the user supplied.
+    attached_contract: XRayCard | None = None
+
+    @property
+    def gate(self) -> str:
+        """Which gate made this card: "extension" or "contract" (task 25a.1). Written into every JSON form."""
+        return self.subject_kind
 
     def to_output_json(self) -> str:
         """The JSON shown to users (CLI `--output json`, `POST /scan`).
@@ -362,17 +391,26 @@ class XRayCard:
         return json.dumps(raw, sort_keys=True)
 
     def to_json(self) -> str:
-        raw = asdict(self)
+        attached = self.attached_contract
+        raw = asdict(replace_attached(self))
         if self.subject_kind == "extension":
-            # Keep the extension JSON exactly as it was before contract cards existed.
+            # Keep the extension JSON as it was before contract cards existed; the new keys appear only when set.
             for key in ("subject_kind", "contract_verdict", "coverage_notes"):
                 del raw[key]
             for finding in raw["findings"]:
                 del finding["confidence"], finding["line_numbers"]
             raw["internal_score_note"] = INTERNAL_SCORE_NOTE  # task 24.5: the score is labelled, never shown
+            if not self.chain_references:
+                del raw["chain_references"]
+            if attached is None:
+                del raw["attached_contract"]
+            else:
+                raw["attached_contract"] = json.loads(attached.to_json())
         else:
             for finding in raw["findings"]:
                 del finding["column"], finding["physical_line"], finding["location_label"]
+            del raw["chain_references"], raw["attached_contract"]  # never set on a contract card
+        raw["gate"] = self.gate
         return json.dumps(raw, sort_keys=True)
 
     @classmethod
@@ -380,6 +418,10 @@ class XRayCard:
         raw = json.loads(data)
         raw.pop("internal_score_note", None)  # a fixed label, not a card field
         raw.pop("version_diff", None)  # output-only field of the MCP scan_archive tool
+        raw.pop("gate", None)  # derived from subject_kind
+        raw["chain_references"] = [ChainReference(**c) for c in raw.get("chain_references", [])]
+        attached = raw.get("attached_contract")
+        raw["attached_contract"] = XRayCard.from_json(json.dumps(attached)) if attached else None
         verdict = dict(raw["verdict"])
         if verdict.get("verdict") == OUTPUT_VERDICT_COULD_NOT_BE_CHECKED:  # the output form (to_output_json)
             verdict["verdict"] = "unscanned"
@@ -393,3 +435,10 @@ class XRayCard:
         from gulyabani.xray_card import card_to_text
 
         return card_to_text(self)
+
+
+def replace_attached(card: XRayCard) -> XRayCard:
+    """A shallow copy without the attached card, so `asdict` does not walk into it (it is written by its own `to_json`)."""
+    import dataclasses
+
+    return dataclasses.replace(card, attached_contract=None)

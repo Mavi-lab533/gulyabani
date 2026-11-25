@@ -13,7 +13,11 @@ Known limits (also listed in docs/what-it-does-not-cover.md):
 
 from __future__ import annotations
 
-from fastapi import FastAPI, Request
+import re
+import sqlite3
+
+from fastapi import FastAPI, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
@@ -102,6 +106,127 @@ async def _validation_error(request: Request, exc: RequestValidationError) -> JS
         f"{'.'.join(str(p) for p in e['loc'] if p != 'body')}: {_plain_message(e['msg'])}" for e in exc.errors()
     ]
     return _error(422, "The request is not valid. " + "; ".join(parts))
+
+
+# --- Contract Gate (task 25a.2) -------------------------------------------------------------------------------
+
+MAX_CONTRACT_BYTES = 2_000_000  # the same limit as the Contract Gate file reader
+MAX_JSON_BODY_BYTES = 2 * MAX_CONTRACT_BYTES + 4096  # escaping can grow the source inside JSON
+API_NO_AI_REASON = "no_ai was requested"
+_NAME = re.compile(r"^[^\x00-\x1f\x7f]{1,200}\Z")
+
+
+class ContractScanRequest(BaseModel):
+    """The JSON body of `POST /scan/contract`. The source is text; nothing is fetched."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source: str
+    name: str = "contract.sol"
+    no_ai: bool = False
+
+    @field_validator("name")
+    @classmethod
+    def _check_name(cls, value: str) -> str:
+        if not _NAME.match(value):
+            raise ValueError("Use 1 to 200 characters with no control characters.")
+        return value
+
+
+async def _read_limited(request: Request, limit: int) -> bytes | None:
+    """The body, or None when it is longer than `limit` bytes (reading stops there)."""
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > limit:
+        return None
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > limit:
+            return None
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def _too_large() -> JSONResponse:
+    return _error(413, f"The contract source is larger than {MAX_CONTRACT_BYTES} bytes.")
+
+
+def _contract_request(content_type: str, body: bytes, query: dict[str, str]) -> ContractScanRequest | JSONResponse:
+    """Parse a JSON body or a raw text/plain body. A bad request is a 4xx response, never a scan."""
+    if content_type == "application/json":
+        try:
+            return ContractScanRequest.model_validate_json(body)
+        except ValidationError as error:
+            parts = [f"{'.'.join(str(p) for p in e['loc'])}: {_plain_message(e['msg'])}" for e in error.errors()]
+            return _error(422, "The request is not valid. " + "; ".join(parts))
+    if content_type == "text/plain":
+        try:
+            text = body.decode("utf-8")
+        except UnicodeDecodeError:
+            return _error(422, "The body is not UTF-8 text.")
+        flag = query.get("no_ai", "false").lower()
+        if flag not in ("true", "false", "1", "0"):
+            return _error(422, "The request is not valid. no_ai: use true or false.")
+        try:
+            return ContractScanRequest(source=text, name=query.get("name", "contract.sol"), no_ai=flag in ("true", "1"))
+        except ValidationError:
+            return _error(422, "The request is not valid. name: use 1 to 200 characters with no control characters.")
+    return _error(415, "Send the source as application/json ({\"source\": ...}) or as text/plain.")
+
+
+@app.post("/scan/contract")
+async def scan_contract(request: Request) -> Response:
+    """Scan Solidity source text with the Contract Gate (and the AI court when allowed) and return its card.
+
+    Offline: the source is taken from the request and nothing is fetched. The card is stored in the history.
+    """
+    content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    limit = MAX_JSON_BODY_BYTES if content_type == "application/json" else MAX_CONTRACT_BYTES
+    body = await _read_limited(request, limit)
+    if body is None:
+        return _too_large()
+    parsed = _contract_request(content_type, body, dict(request.query_params))
+    if isinstance(parsed, JSONResponse):
+        return parsed
+    if len(parsed.source.encode("utf-8")) > MAX_CONTRACT_BYTES:
+        return _too_large()
+    if "\x00" in parsed.source:
+        return _error(422, "The source must be text; it contains a NUL character.")
+    try:
+        settings = load_settings()
+    except ValidationError as error:
+        parts = [f"{'.'.join(str(p) for p in e['loc']).upper()}: {e['msg']}" for e in error.errors()]
+        return _error(500, "A setting has a bad value (" + "; ".join(parts) + ").")
+    from gulyabani.contract_pipeline import scan_contract_source
+
+    try:
+        card = await run_in_threadpool(
+            scan_contract_source, parsed.source, parsed.name, settings, no_ai=parsed.no_ai, skip_reason=API_NO_AI_REASON,
+        )
+    except (GulyabaniError, sqlite3.Error) as error:
+        mapped = map_exception(error)
+        return _error(status_for(mapped), str(mapped), settings)
+    except Exception as error:  # a bug: the type only, no stack trace and no value
+        return _error(500, f"The scan failed unexpectedly ({type(error).__name__}).", settings)
+    return Response(scrub(card.to_output_json(), settings), media_type="application/json")
+
+
+@app.get("/contracts")
+def contracts(limit: int = Query(50, ge=1, le=200)) -> Response:
+    """The stored contract scans, newest first (id, name, verdict, number of findings, time). Read-only."""
+    try:
+        settings = load_settings()
+    except ValidationError:
+        return _error(500, "A setting has a bad value. Check your environment or .env file.")
+    from gulyabani.contract_pipeline import list_history
+
+    try:
+        rows = list_history(settings, limit)
+    except (GulyabaniError, sqlite3.Error) as error:
+        mapped = map_exception(error)
+        return _error(status_for(mapped), str(mapped), settings)
+    return JSONResponse({"contracts": rows})
 
 
 @app.post("/scan")

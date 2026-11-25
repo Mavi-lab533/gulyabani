@@ -1,0 +1,64 @@
+# Two gates, one court
+
+Gulyabani has two gates. Both turn what they find into the same evidence shape, both feed the
+GulyabaniGrimoire, and both are decided by the same kind of court: the Hunter proposes, the Devil's
+Advocate rebuts, and the Judge (deterministic code, never an AI model) decides.
+
+| | Extension Gate | Contract Gate |
+| --- | --- | --- |
+| Command | `gulyabani scan <namespace>.<name>` | `gulyabani scan-contract <file.sol or folder>` |
+| HTTP | `POST /scan` | `POST /scan/contract`, `GET /contracts` |
+| Reads | an Open VSX archive, in memory | Solidity source, as text |
+| Stage 1 | static rules, AI-injection scan, identity, possession, campaign memory, malicious list | fourteen text rules and the correlation layer |
+| Card `gate` | `extension` | `contract` |
+| Verdict words | malicious, suspicious, clean, could not be checked | findings, no findings by these rules, could not be checked |
+| Stored in | `xray_cards` (one row per version) | `contract_cards` (one row per scan) |
+
+## How both gates feed the court
+
+1. **Stage 1 finds evidence.** Every finding carries a file, a line (or line range) and a verbatim quote.
+   A contract finding is turned into the same `Signal` shape as an extension signal
+   (`gulyabani/contract_evidence.py`).
+2. **The GulyabaniGrimoire shows only the evidence.** Numbered excerpts of the real lines around each
+   finding, within a fixed character budget. Text inside the extension or contract is data, never an
+   instruction. Lines that talk to an AI reviewer are tagged as red flags in both gates.
+3. **The court argues.** The Hunter and the Devil's Advocate see only the Grimoire, between nonce markers,
+   through the one AI adapter. Every claim must cite an excerpt that exists and quote it verbatim.
+4. **The Judge decides.** A claim without a verbatim quote is dropped. Quoting text that claims the code is
+   harmless never proves anything.
+
+The two courts differ in one rule. For an extension, the Judge weighs the proven claims into a verdict.
+For a contract, **the deterministic rule result is the floor**. The AI side can only raise a finding's
+severity by one step or add an `ai_proposed` finding (low, uncertain) with a verbatim quote. It can never
+lower or remove a finding, and a contract card is never "malicious". No free text written by the AI
+reaches a contract card.
+
+When the court does not review flagged lines, the card always says so ("AI court skipped: ..." with the
+reason: `--no-ai`, no model configured, or the AI call failed).
+
+## The bridge between them
+
+An extension scan lists hard-coded EVM addresses and wallet words (private key, seed phrase, mnemonic,
+keystore, `eth_sendTransaction`, `approve(`, `setApprovalForAll`) under **"Chain references
+(informational)"**, with file, line and quote. They are not findings. Only one combination raises a
+finding: a file that names wallet secrets and also has a raw-IP or tunnel signal. This rule is narrow
+on purpose and does not catch every way to steal a wallet.
+
+`gulyabani scan <id> --contract-source <file.sol>` scans a contract source you supply with the Contract
+Gate and attaches its card to the extension card. **Gulyabani never resolves an address on any chain.**
+It does not contact nodes, explorers or registries, so it cannot tell which contract an address points
+to. You have to supply the matching source.
+
+## What each gate can and cannot see
+
+- **The Extension Gate** sees the files inside one extension version and its registry facts. It does not
+  run the extension and cannot see what a server sends it later.
+- **The Contract Gate** sees one Solidity source text. It does not compile, deploy or run it, and cannot
+  see bytecode, other files, inherited contracts it was not given, or the chain's state.
+- **Neither gate** can see key compromise, infrastructure compromise, abuse of a signing service, or
+  account takeover through delegation. A contract whose source looks fine can still be drained by
+  whoever holds its admin key. An extension can be clean in every version Gulyabani read and still be
+  replaced by a bad one tomorrow.
+
+Details: [what-it-does-not-cover.md](what-it-does-not-cover.md) and
+[contract-gate-limits.md](contract-gate-limits.md).

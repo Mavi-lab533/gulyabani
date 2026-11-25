@@ -262,15 +262,37 @@ These rules go against the written requirements on purpose, to keep the core rul
 - **Effect on severity table 16.1.** `scan_error` keeps the severity "low", but it no longer counts when the Judge looks for the highest severity.
 
 ## Contract scope (Contract Gate)
-`gulyabani scan-contract PATH` and the contract X-Ray Card cover Solidity source text only. What the rules check, what they miss and which rule types are not written yet is in [contract-gate-limits.md](contract-gate-limits.md). That page is the source of truth and is not copied here. Limits of the card and the command:
+`gulyabani scan-contract PATH`, `POST /scan/contract` and the contract X-Ray Card cover Solidity source text only. What the rules check, what they miss and which rule types are not written yet is in [contract-gate-limits.md](contract-gate-limits.md). That page is the source of truth and is not copied here. How both gates share the court: [two-gates-one-court.md](two-gates-one-court.md). Limits of the card, the court and the entry points:
 
-- **"No findings by these rules" is not a safety result.** The card never uses the word "clean". It lists the rule types that ran and says this is a source pattern scanner, not protocol security.
-- **The card's inner Verdict is a mapped value.** The card model only knows the extension words, so a contract card stores `suspicious` when there are findings and `unscanned` otherwise. The real outcome is in `contract_verdict` and in the printed label. A tool that reads only `verdict.verdict` will see "unscanned" for a contract with no findings.
-- **Contract cards leave `extension_id` and `version` empty** and put the file path in `display_name`. `subject_kind` is `contract`. Extension card JSON is unchanged: the new keys are left out when `subject_kind` is `extension`.
-- **A file is read as text only.** It must be UTF-8 and at most 2,000,000 bytes. Larger, unreadable or non-UTF-8 files give a "could not be checked" card (exit code 0). A path that is not a file is a plain error (exit code 1).
+- **"No findings by these rules" is not a guarantee.** A contract card never uses the words "safe" or "clean" in what Gulyabani writes. A verbatim quote or a file name from the source can still contain them. The card lists the rule types that ran and says this is a source pattern scanner, not protocol security.
+- **The card's inner Verdict is a mapped value.** The card model only knows the extension words, so a contract card stores `suspicious` when there are findings and `unscanned` otherwise. The real outcome is in `contract_verdict` and in the printed label. A tool that reads only `verdict.verdict` will see "unscanned" for a contract with no findings. Every card JSON also carries `gate` (`extension` or `contract`).
+- **Contract cards leave `extension_id` and `version` empty** and put the file path (or the API `name`) in `display_name`. Extension card JSON keeps its old keys. It gains `gate`, plus `chain_references` and `attached_contract` only when they are set.
+- **A file is read as text only.** It must be UTF-8 and at most 2,000,000 bytes. Larger, unreadable or non-UTF-8 files give a "could not be checked" card (exit code 0). A path that is neither a file nor a folder, or a folder with no `.sol` file, is a plain error (exit code 1). A folder scan follows no symbolic links to folders and prints one card per file (a JSON list with `--json`).
+- **`--fail-on` for contracts** accepts `findings` and `could_not_be_checked`. With a folder, one matching file is enough for exit code 1.
 - **Evidence lines are shown whole, not clipped.** They are verbatim, including indentation. The command masks secret-looking environment values in its output, so a source line that contains such a value would show `[REDACTED]` there.
-- **One file per command.** There is no directory scan, no caching and no storage of contract cards.
-- **No AI and no Judge.** Contract verdicts come only from the rules. There is no malicious-list check, so the card has no list line.
+- **Every scan is stored** in the `contract_cards` table (migration 005), one row per scan with no caching: the same file scanned twice gives two rows. `GET /contracts` lists at most 200 rows, newest first, without the card bodies.
+- **The AI court for contracts can only escalate.** It runs only when a rule found something medium or high, the AI is allowed and a model is configured. It sees the source lines around the findings, never the whole contract. Findings that do not fit the bundle budget are not shown to it, and the card says how many. Its effect is limited to raising a finding by one step or adding a low, uncertain `ai_proposed` finding with a verbatim quote. A wrong AI answer can therefore add noise but never hide a rule finding. A contract with only low findings is never reviewed by the AI.
+- **The AI court's text is not shown.** The card shows fixed sentences with counts, never the reviewers' own words, so a reviewer's reasoning cannot be read on the card.
+- **Text that talks to reviewers** is found only when it matches the fixed English phrases of the `ai_injection` rule (see contract-gate-limits.md).
+- **`POST /scan/contract`** accepts a JSON body `{source, name, no_ai}` or a raw `text/plain` body (options as `?name=...&no_ai=true`). File upload as multipart form data is not supported. The body is limited to 2,000,000 bytes of source (about twice that for JSON, to allow for escaping). It fetches nothing; the only outgoing call is the AI model call when the court runs. Like `POST /scan`, it has no login and no rate limit.
+- **There is no malicious-list check for contracts**, so a contract card has no list line.
+
+## Chain references and the extension-to-contract bridge
+- **Gulyabani never resolves an address on any chain.** It does not contact nodes, explorers or registries. A listed address may belong to anything, and nothing says which contract it points to. Use `--contract-source <file.sol>` to supply a source you trust to match.
+- **Chain references are informational.** Hard-coded EVM addresses and wallet words are listed with file, line and quote, at most 25 (the true total is in a note). They never change the verdict, and a bare address is never a finding.
+- **The wallet-theft finding is narrow and not exhaustive.** It is raised only when a file names wallet secrets (private key, seed phrase, mnemonic, keystore) and the same file has a `raw_ip` or `tunnel_service` signal. It does not catch secrets sent to an ordinary web address, split across files, encoded, or gathered without those words.
+- **Only EVM addresses written out in full are listed.** Other chains, ENS names and addresses built at run time are not. Binary files and files that could not be read are not searched.
+- **`--contract-source` is checked offline and separately.** The attached contract card has its own verdict. It does not change the extension verdict, and `--fail-on` on `scan` looks at the extension verdict only. The stored extension card does not include the attached card, but the contract card is stored in the contract history.
+- **Raising `RULESET_VERSION` to 4** (for the new signal) means verdicts stored under version 3 are not reused; the next scan runs again.
+
+## What source-level scanning cannot see
+Reading code, in an extension or in a contract, cannot see:
+- **key compromise**: a stolen admin, deployer or signing key;
+- **infrastructure compromise**: a hacked server, CI system, front end, package registry account or RPC endpoint;
+- **signing-service abuse**: a signing or custody service that is tricked or misused into signing;
+- **delegation-based account takeover**: an account that delegated control (for example an account-level authorization set outside any contract) to an attacker.
+
+A contract whose source raises nothing, or an extension whose files raise nothing, can still be part of any of these.
 
 ## Local MCP server
 - **Offline only, Stage 1 only.** `python -m gulyabani.mcp_server` never uses the network or an AI model, so its scans can never be "clean": the network checks are always skipped. Every card says "AI court skipped: the MCP server works offline and never calls an AI model". Details: [mcp-server.md](mcp-server.md).

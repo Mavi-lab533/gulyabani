@@ -41,6 +41,7 @@ from gulyabani.constants import RULESET_VERSION
 from gulyabani.db import DatabaseError, MigrationError, open_db, run_migrations
 from gulyabani.filter import FilterRunner
 from gulyabani.filter.campaign_memory import find_campaign_links
+from gulyabani.filter.chain_refs import find_chain_references, more_references_note, wallet_secret_signals
 from gulyabani.ingester import (
     BlockedAddressError,
     ChecksumMismatchError,
@@ -457,10 +458,11 @@ def _try_cache(ctx: _Context, archive: ArchiveContents, no_ai: bool = False,
         bundle=store.load_grimoire(ctx.conn, ctx.vid), signals=store.load_signals(ctx.conn, ctx.vid),
         malicious_list=ctx.info, archive=archive,  # task 24.1: quotes are re-verified against the file
     )
-    return replace(
+    card = replace(
         card, debate_summary=decision.card.debate_summary, ai_unavailable=decision.card.ai_unavailable,
         ai_court_note=_reused_court_note(decision.card.ai_court_note, no_ai, ai_skip_reason),
     )
+    return with_chain_references(card, archive)
 
 
 def _unscanned_card(ctx: _Context, reason: str) -> XRayCard:
@@ -502,6 +504,10 @@ def _analyze(
     runner = FilterRunner(ctx.settings, ctx.conn, http=http)
     signals = [*runner(archive, prior, result), *ctx.ml_signals]
     skipped = [*runner.notes, *ctx.extra_skipped]
+    try:  # task 25a.5: wallet secrets in a file that also contacts a raw IP or a tunnel
+        signals += wallet_secret_signals(archive, signals)
+    except Exception as error:  # a failed check is said, never silent
+        skipped.append(f"wallet secret check could not run ({type(error).__name__})")
     line = malicious_list_skip_line(ctx.info)
     if line:
         skipped.append(line)
@@ -540,8 +546,16 @@ def _analyze(
         bundle=bundle, signals=signals, skipped_checks=skipped, malicious_list=ctx.info, ai_court_note=note,
         archive=archive,  # task 24.1: every quote is re-verified against the file text
     )
+    card = with_chain_references(card, archive)
     _save(ctx, card, signals, bundle)
     return card
+
+
+def with_chain_references(card: XRayCard, archive: ArchiveContents) -> XRayCard:
+    """The card with its chain references (informational, task 25a.5). They never change the verdict."""
+    refs, total = find_chain_references(archive)
+    note = more_references_note(len(refs), total)
+    return replace(card, chain_references=refs, notes=[*card.notes, note] if note else card.notes)
 
 
 def _save(ctx: _Context, card: XRayCard, signals: list[Signal], bundle: GulyabaniGrimoire | None) -> None:

@@ -15,8 +15,8 @@ MISSES (known limits)
   - A deadline that is used but compared wrongly.
   - Approvals made through assembly, or through an interface call whose name
     is not in the list above.
-  - This rule works on Solidity source. Wallet-level delegation such as the
-    EIP-7702 authorizations in the October 2026 Binance incident is a
+  - This rule works on Solidity source. Wallet-level delegation (account-level
+    authorizations set outside any contract) is a
     different mechanism and is NOT detectable from contract source.
 """
 

@@ -39,12 +39,12 @@ SCANNER_NOTE = (
 MORE_RULES_NOTE = "Rule types that are not written yet are not covered. See docs/contract-gate-limits.md."
 WHAT_TO_DO = {
     GateVerdict.FINDINGS: "Read the flagged lines and have a person who knows Solidity review them before you use this contract.",
-    GateVerdict.NO_FINDINGS: "Do not treat this as a safety check. Have a person review the contract before you use it.",
+    GateVerdict.NO_FINDINGS: "Do not rely on this result alone. Have a person review the contract before you use it.",
     GateVerdict.COULD_NOT_BE_CHECKED: "Fix the problem named above, then scan again. Until then, nothing is known about this contract.",
 }
 SUMMARIES = {
     GateVerdict.FINDINGS: "{count} thing(s) in this contract match known risky patterns. Each one is listed below with the lines that triggered it.",
-    GateVerdict.NO_FINDINGS: "The rules that ran found nothing to flag. This does not mean the contract is safe: only the listed rule types were checked.",
+    GateVerdict.NO_FINDINGS: "The rules that ran found nothing to flag. This is not a guarantee: only the listed rule types were checked, and a contract can have problems they do not look for.",
     GateVerdict.COULD_NOT_BE_CHECKED: "This contract could not be checked: {reason}.",
 }
 
@@ -156,6 +156,8 @@ def contract_card_to_text(card: XRayCard) -> str:
         f"Summary: {card.plain_summary}",
         *(f"Coverage: {note}" for note in card.coverage_notes),
     ]
+    if card.ai_court_note:
+        lines.append(one_line(card.ai_court_note))
     if card.findings:
         lines.append("Findings (each with its evidence):")
         for i, finding in enumerate(card.findings, 1):
@@ -163,6 +165,9 @@ def contract_card_to_text(card: XRayCard) -> str:
     if card.skipped_checks:
         lines.append("Could not be checked:")
         lines += [f"  - {one_line(item)}" for item in card.skipped_checks]
+    lines += [f"Note: {one_line(note)}" for note in card.notes]
     if card.what_to_do:
         lines.append(f"What to do: {card.what_to_do}")
+    if card.debate_summary:
+        lines.append(f"Court summary: {one_line(card.debate_summary)}")
     return "\n".join(lines) + "\n"

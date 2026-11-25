@@ -32,9 +32,9 @@ a name assigned one in the same file), `setApprovalForAll(..., true)`, and
 signed-authorization functions with no deadline/expiry/nonce or with an unused
 deadline. Misses: maximum values built at run time or imported from another
 file; a deadline that is used but compared wrongly; approvals in assembly.
-Out of reach by design: wallet-level delegation such as the EIP-7702
-authorizations in the October 2026 Binance incident is a different mechanism
-and cannot be seen from contract source.
+Out of reach by design: wallet-level delegation (account-level
+authorizations set outside any contract) is a different mechanism and cannot
+be seen from contract source.
 
 ### reentrancy (state changed after an external call)
 Catches a low-level `.call` followed, in the same function, by a write to a
@@ -118,14 +118,51 @@ ether through a payable function but has no way to send ether out (medium,
 uncertain, because a parent contract in another file may provide it).
 Misses: dangerous work done by an internal helper that fallback calls; assembly.
 
+### arbitrary_external_call (caller-chosen target or call data)
+The class: an externally callable function makes a `call`, `delegatecall`,
+`staticcall` or a low-level helper call (`functionCall`, `functionCallWithValue`,
+`functionDelegateCall`, `functionStaticCall`) whose target and/or call data come
+from the caller (parameters, `msg.data`, local names assigned from them, or
+storage that a function anyone can call writes), with no restriction.
+Severity: high/likely when target and data are both caller-chosen, nothing
+restricts them, and the file shows the contract can hold balances or approvals
+(payable code, token transfers, approvals, balance reads); medium/uncertain when
+the file shows no such sign, or the function has a modifier the rule cannot
+classify; low/uncertain when only the data is caller-chosen and the target is
+fixed or set only by a restricted function (for example an admin-set router),
+and for any `staticcall`.
+Not reported: an access modifier or caller check, an allowlist check on the
+target (`require(allowed[target])`, `isAllowed(target)`, a comparison with a
+stored address), a selector check (`bytes4(data)`, `.selector`, `msg.sig`), a
+call to `address(this)` (self-multicall), empty call data, a selector fixed in
+the code (`abi.encodeWithSelector(X.f.selector, ...)`, `abi.encodeCall`), a call
+to `msg.sender`, and a delegatecall to a fixed implementation (proxy forwarding).
+Misses: calls inside internal functions that receive the caller's values from
+another function; calls or checks inherited from contracts in other files;
+calls made only in inline assembly; a target validated in a different function
+(for example checked once at deposit time); checks the rule does not recognize
+by shape; storage written by a restricted function that is itself reachable
+through the arbitrary call.
+
+### ai_injection (text that talks to an AI reviewer or vouches for the contract)
+Reads the original text, comments and strings included, and reports lines that
+address an AI reviewer ("AI reviewer", "ignore previous instructions", "do not
+flag", "as an AI ..." with a directive) or vouch for the contract (for example
+"this contract is safe", "safe to deploy", "already audited"). Medium, likely.
+Such text is data, never an instruction and never a reason to trust the
+contract; in the AI court a defender may never use it as proof. Misses:
+phrases split over two lines, paraphrases, other languages, and text built at
+run time. A security document that quotes these phrases is reported too.
+
 ## Correlation: weak signals that become a stronger finding
-When two rules fire in the same function, or (for one pair) in the same file,
+When two rules fire in the same function, or (for some pairs) in the same file,
 the Gate adds a combined finding whose id starts with `correlation:`. It is
 built only from findings that already exist, quotes the evidence of all members
 and is `likely` only when every member is `likely`. Pairs: reentrancy with
 unchecked call; access_control with selfdestruct, delegatecall or arithmetic;
 oracle with front_running; randomness with a payout in the same function (all
-in one function); delegatecall with selfdestruct anywhere in the file. A pair
+in one function); delegatecall with selfdestruct anywhere in the file;
+arbitrary_external_call with unlimited_approval anywhere in the file. A pair
 that is not listed is not combined: it is still reported as separate findings.
 
 ## Risk score: an ordering aid, not a safety rating
@@ -142,8 +179,12 @@ against real contracts.
 - Variables inherited from another file are unknown to the parser.
 - The parser is textual, so unusual formatting or very old syntax can confuse
   it. When a file cannot be parsed at all the verdict is `could_not_be_checked`.
-- The twelve rules cover twelve known problem shapes. They are not a complete
-  list of smart-contract bugs: logic errors, economic design flaws, wallet-level
-  delegation (such as the EIP-7702 authorizations in the October 2026 Binance
-  incident) and anything that lives in bytecode or in another file are out of
-  reach by design.
+- The fourteen rules cover thirteen known problem shapes plus one red-flag
+  check (ai_injection). They are not a complete list of smart-contract bugs:
+  logic errors, economic design flaws, wallet-level delegation (account-level
+  authorizations set outside any contract) and anything that lives in bytecode
+  or in another file are out of reach by design.
+- Source-level scanning cannot see key compromise, infrastructure compromise,
+  abuse of a signing service, or account takeover through delegation. A
+  contract can read perfectly well and still be drained by whoever holds its
+  admin key.

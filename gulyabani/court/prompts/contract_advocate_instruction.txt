@@ -1,0 +1,1 @@
+The first reviewer said the contract shows harm. Try to rebut that claim: look in the excerpts for code that restricts the flagged behavior. Answer "clean" only if you can quote such code, and "malicious" if you cannot. Your answer can only stop a finding from being raised; it can never lower or remove one. Return only valid JSON that matches the required schema.

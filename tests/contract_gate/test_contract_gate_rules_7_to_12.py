@@ -39,9 +39,10 @@ def finding(severity, confidence, rule_id="x", line=1):
 
 # ---- registry -----------------------------------------------------------------
 
-def test_twelve_rules_with_unique_ids_that_are_documented():
+def test_fourteen_rules_with_unique_ids_that_are_documented():
+    # 14 since Group 25a: arbitrary_external_call and ai_injection were added.
     ids = [r.RULE_ID for r in RULES]
-    assert len(ids) == 12 and len(set(ids)) == 12
+    assert len(ids) == 14 and len(set(ids)) == 14
     docs = open(os.path.join(os.path.dirname(__file__), "..", "..", "docs",
                              "contract-gate-limits.md"), encoding="utf-8").read()
     for rule_id in ids:
@@ -357,10 +358,13 @@ def test_scan_result_carries_score_and_the_report_explains_it():
     assert result.score == 40 and result.band == "high"
     text = format_result(result)
     assert "risk score: 40/100 (high)" in text
-    assert "not a probability and not a safety rating" in text
+    # Group 25a: a contract result never uses the words "safe" or "clean"; the reminder is reworded.
+    assert "not a probability and not a guarantee" in text
 
 
 def test_report_for_no_findings_keeps_the_not_safe_reminder():
     text = format_result(scan_text("contract A { uint public x; }"))
-    assert "NOT a statement that the contract is safe" in text
+    # Group 25a: reworded so that a contract result never uses the word "safe".
+    assert "NOT a statement that the contract has no problems" in text
+    assert "safe" not in text.lower() and "clean" not in text.lower()
     assert "risk score" not in text

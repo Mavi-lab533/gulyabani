@@ -117,7 +117,14 @@ PHRASES: dict[str, tuple[str, str]] = {
     "unsafe_archive_path": ("has a file name that points outside its own folder", "unsafe archive path"),
     "symlink_entry": ("has a shortcut (symbolic link) inside its package", "symbolic link entry"),
     "svg_active_content": ("has an SVG image that holds script or outside links", "active SVG content"),
+    "wallet_secret_with_outbound": (
+        "mentions wallet secrets in a file that also contacts a numbered internet address or a tunnel",
+        "wallet secret with outbound address",
+    ),
 }
+CHAIN_HEADER = (
+    "Chain references (informational, not findings; Gulyabani never looks these addresses up on any chain):"
+)
 GENERIC_PHRASE = ("has code that was flagged for review", "flagged code")
 
 
@@ -685,4 +692,16 @@ def card_to_text(card: XRayCard) -> str:
         lines.append(f"What to do: {card.what_to_do}")
     if card.debate_summary:
         lines.append(f"Debate summary: {card.debate_summary}")
-    return "\n".join(one_line(line) for line in lines) + "\n"
+    if card.chain_references:
+        lines.append(CHAIN_HEADER)
+        lines += [
+            f'  - {short_name(r.file_path, NAME_CLIP)} line {r.line}: "{show_invisible(r.quote)}"'
+            for r in card.chain_references
+        ]
+    text = "\n".join(one_line(line) for line in lines) + "\n"
+    if card.attached_contract is not None:
+        from gulyabani.contract_card import contract_card_to_text
+
+        attached = contract_card_to_text(card.attached_contract).splitlines()
+        text += "Attached contract (Contract Gate, the source you supplied):\n" + "".join(f"  {a}\n" for a in attached)
+    return text
