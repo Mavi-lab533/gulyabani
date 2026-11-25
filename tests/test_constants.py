@@ -26,9 +26,9 @@ def test_constant_value(name: str, value: float) -> None:
     assert getattr(constants, name) == value
 
 
-def test_ruleset_version_is_2() -> None:
+def test_ruleset_version_is_3() -> None:
     # Text, because verdicts.ruleset_version is a TEXT column.
-    assert constants.RULESET_VERSION == "2"
+    assert constants.RULESET_VERSION == "3"  # raised in Group 24 (new and changed Stage 1 rules)
 
 
 def test_nonce_is_at_least_96_bits() -> None:

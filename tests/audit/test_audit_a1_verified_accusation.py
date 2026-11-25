@@ -19,6 +19,7 @@ import pytest
 from gulyabani.court.judge import judge
 from gulyabani.models import MaliciousListInfo
 from gulyabani.xray_card import WEAK_ACCUSATION_NOTE, render_card
+from tests.card_helpers import archive_for
 from tests.court_helpers import SETTINGS
 from tests.judge_helpers import HIGH, LOW, MEDIUM, agent, ex, grimoire_of
 
@@ -56,7 +57,9 @@ def test_a_weak_low_accusation_may_stay_clean_but_is_shown_in_the_card_notes() -
     verdict = judge(bundle, hunter, None, [], hard_proof=False, settings=SETTINGS)
     assert verdict.verdict == "clean" and verdict.citations == [1]
 
-    card = render_card("acme.tool", "Tool", "1.0.0", verdict, hunter, None, bundle=bundle, malicious_list=NOT_LISTED)
+    # Task 24.1: the card re-verifies the quote against the file text, so the test gives it that text.
+    card = render_card("acme.tool", "Tool", "1.0.0", verdict, hunter, None, bundle=bundle, malicious_list=NOT_LISTED,
+                       archive=archive_for(bundle=bundle))
     expected = f'{WEAK_ACCUSATION_NOTE}: extension/src/a.js, line 1: "{excerpt.text}"'
     assert card.verdict.verdict == "clean"
     assert expected in card.notes

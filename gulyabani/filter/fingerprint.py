@@ -512,7 +512,9 @@ def gained_classes(
 
 def _possession_text(gained: list[str]) -> str:
     phrases = ", ".join(_CLASS_PHRASES[c] for c in gained)
-    return f"New in this version, not in the previous one: {phrases}."[:200]
+    from gulyabani.quotes import clip_head
+
+    return clip_head(f"New in this version, not in the previous one: {phrases}.", 200)
 
 
 def detect_possession(

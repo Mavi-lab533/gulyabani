@@ -10,8 +10,8 @@ default `WARNING`).
 
 | Tool | Input | What it returns |
 |---|---|---|
-| `scan_archive` | `path` to a local `.vsix` or `.zip` | The X-Ray Card as JSON, made by the normal pipeline offline with Stage 1 only. |
-| `list_malicious_entries` | none | The entries of the saved copy of the Open VSX malicious list, each with its source URL, and the time the copy was saved. |
+| `scan_archive` | `path` to a local `.vsix` or `.zip`; optional `previous_path` to an earlier version of the same extension | The X-Ray Card as JSON, made by the normal pipeline offline with Stage 1 only, plus `version_diff`: `{"status": "compared", ...}` or `{"status": "skipped", "note": "version diff skipped: no earlier version available ..."}`. A skipped diff is also listed in `skipped_checks`. |
+| `list_malicious_entries` | none | The entries of the saved copy of the Open VSX malicious list, each with its source URL, the time the copy was saved, its age in seconds and `stale` (older than `MALICIOUS_LIST_MAX_AGE_S`). A database that cannot be read is reported as such, not as "no saved copy". |
 | `explain_verdict` | `verdict`: `malicious`, `suspicious`, `clean` or `could_not_be_checked` | A short plain-English explanation. |
 
 Protocol methods: `initialize` (answers with the client's `protocolVersion` if it is one of
@@ -34,7 +34,10 @@ notification (no reply), `ping`, `tools/list`, `tools/call`. Any other method ge
   auto-approve `scan_archive` in your editor.
 - **A file that cannot be scanned** (missing, not `.vsix`/`.zip`, too large, not a zip, no valid
   `package.json` with publisher, name and version) gives `could_not_be_checked` with the reason.
-- The version history is not known offline, so Possession (a change between versions) is not checked.
+- The version history is not known offline. Possession (a change between versions) is checked only
+  when `previous_path` gives an earlier archive of the same extension; otherwise the result says
+  "version diff skipped: no earlier version available" and never reads as "no changes".
+- **No AI court.** Every card says "AI court skipped: the MCP server works offline and never calls an AI model".
 
 ## Registering it in Kiro
 

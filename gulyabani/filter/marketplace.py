@@ -175,7 +175,8 @@ def check_evil_twin(
         f"{original.repository or 'not listed'}); this extension points to "
         f"{own_repository or 'no repository'} and is named '{own_display_name or ''}'."
     )
-    if len(text) > EVIDENCE_MAX_CHARS:
-        text = text[: EVIDENCE_MAX_CHARS - 3] + "..."
+    from gulyabani.quotes import clip_head
+
+    text = clip_head(text, EVIDENCE_MAX_CHARS)  # task 24.2: one shared helper, "…" marks the cut
     signal = Signal("evil_twin", "medium", None, None, text, {"marketplace_publisher": original.publisher})
     return TwinResult(signal, None)

@@ -25,7 +25,9 @@ _LOW_VERSION = re.compile(r"^0\.0\.(\d{1,3})$")
 
 def _clip(text: str) -> str:
     """At most EVIDENCE_MAX_CHARS characters; a cut text ends with `…`."""
-    return text if len(text) <= EVIDENCE_MAX_CHARS else text[: EVIDENCE_MAX_CHARS - 1] + "\u2026"
+    from gulyabani.quotes import clip_head
+
+    return clip_head(text, EVIDENCE_MAX_CHARS)
 
 
 def _metadata_signal(signal_type: str, severity: str, text: str, **extra: Any) -> Signal:

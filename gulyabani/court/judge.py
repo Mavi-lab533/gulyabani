@@ -68,6 +68,10 @@ UNCHECKED_REASON = (
 )
 INJECTION_CAP_REASON = "Text in the extension talks to the AI reviewers, so it cannot be called clean."
 
+RED_FLAG_TYPES = ("ai_injection", "ai_safe_claim")
+# Task 24.3: the most that excerpts holding only safe claims can add to the accusation score. It is the
+# weight of one medium, reachable excerpt, below the default malicious threshold (3.0).
+SAFE_CLAIM_SCORE_CAP = 2.0
 MIN_QUOTE_CHARS = 8
 MAX_REASON_CHARS = 300
 MAX_MAIN_REASONS = 5
@@ -89,7 +93,9 @@ def severity_rank(verdict: str) -> int:
 
 
 def _clip(text: str) -> str:
-    return text if len(text) <= MAX_REASON_CHARS else text[: MAX_REASON_CHARS - 1] + "…"
+    from gulyabani.quotes import clip_head
+
+    return clip_head(text, MAX_REASON_CHARS)
 
 
 def is_manifest_excerpt(excerpt: Excerpt) -> bool:
@@ -138,6 +144,43 @@ def compute_weighted_score(citations: Iterable[int], bundle: GulyabaniGrimoire, 
     return score
 
 
+def red_flag_texts(signals: Iterable[Signal]) -> list[str]:
+    """The evidence text of every `ai_injection` and `ai_safe_claim` signal, lower case, without cut marks."""
+    from gulyabani.quotes import strip_marks
+
+    return [strip_marks(s.evidence_text).lower() for s in signals if s.signal_type in RED_FLAG_TYPES and s.evidence_text.strip()]
+
+
+def safe_claim_only_excerpts(numbers: Iterable[int], bundle: GulyabaniGrimoire, signals: Sequence[Signal]) -> set[int]:
+    """Excerpts whose only located signals are `ai_safe_claim` signals (at least one)."""
+    found: set[int] = set()
+    for number in numbers:
+        excerpt = bundle.get(number)
+        span = shown_range(excerpt) if excerpt is not None else None
+        if excerpt is None or span is None:
+            continue
+        inside = [s for s in signals if s.file_path == excerpt.file_path and s.line_number
+                  and span[0] <= s.line_number <= span[1]]
+        if inside and all(s.signal_type == "ai_safe_claim" for s in inside):
+            found.add(number)
+    return found
+
+
+def capped_score(
+    accused: Sequence[int], bundle: GulyabaniGrimoire, rebutted: Collection[int], signals: Sequence[Signal]
+) -> float:
+    """The accusation score, with excerpts that hold only safe claims adding at most SAFE_CLAIM_SCORE_CAP.
+
+    Safe claims are red flags and may raise suspicion, but many of them cannot flood the score into
+    "malicious" (task 24.3). SAFE_CLAIM_SCORE_CAP is below the default malicious threshold.
+    """
+    claims = safe_claim_only_excerpts(accused, bundle, signals)
+    rest = [n for n in accused if n not in claims]
+    return compute_weighted_score(rest, bundle, rebutted) + min(
+        SAFE_CLAIM_SCORE_CAP, compute_weighted_score(sorted(claims), bundle, rebutted)
+    )
+
+
 def rebutted_excerpts(accused: Iterable[int], defender_citations: Iterable[int], bundle: GulyabaniGrimoire) -> set[int]:
     """Accused excerpts that a defender also cites and that may be rebutted."""
     wanted = set(defender_citations)
@@ -161,8 +204,20 @@ class Claim:
         return self.response.verdict == "malicious"
 
 
-def assess_claim(role: str, response: AgentResponse, bundle: GulyabaniGrimoire) -> Claim:
-    """Keep only the citations that exist, that pass the manifest rule (accusers), and that carry a quote."""
+def _is_red_flag_quote(quote: str, red_flags: Sequence[str]) -> bool:
+    """True when the quote is (part of) text that talks to reviewers or claims the extension is safe."""
+    q = quote.strip().lower()
+    return any(t and (q in t or t in q) for t in red_flags)
+
+
+def assess_claim(
+    role: str, response: AgentResponse, bundle: GulyabaniGrimoire, red_flags: Sequence[str] = ()
+) -> Claim:
+    """Keep only the citations that exist, that pass the manifest rule (accusers), and that carry a quote.
+
+    A defender ("clean") never proves anything with red-flag text: a quote of text that talks to the
+    reviewers or claims the extension is safe (`red_flags`) does not count (rule 8, task 24.3).
+    """
     existing = verified_citations(response.citations, bundle)
     notes: list[str] = []
     if len(existing) < len(set(response.citations)):
@@ -173,6 +228,14 @@ def assess_claim(role: str, response: AgentResponse, bundle: GulyabaniGrimoire) 
         notes.append(f"{role} cited only package.json, which is not enough to accuse; the claim was dropped.")
         existing = []
     quotes = quotes_in(response.reasons)
+    if response.verdict == "clean" and red_flags:
+        kept = [q for q in quotes if not _is_red_flag_quote(q, red_flags)]
+        if len(kept) < len(quotes):
+            notes.append(
+                f"{role} quoted text from the extension that talks to the reviewers or claims it is safe; "
+                "such text is never proof of innocence, so it was not counted."
+            )
+        quotes = kept
     proven = [n for n in existing if any(q in bundle.get(n).text for q in quotes)]  # type: ignore[union-attr]
     lost = [n for n in existing if n not in proven]
     if lost:
@@ -320,7 +383,7 @@ def _judge_core(
     pairs = [(role, r) for role, r in (("Hunter", hunter), ("Devil's Advocate", advocate)) if r is not None]
     if not pairs:
         return stage1_mapping(signals, bundle, settings, uncertain=uncertain)
-    claims = [assess_claim(role, r, bundle) for role, r in pairs]
+    claims = [assess_claim(role, r, bundle, red_flag_texts(signals)) for role, r in pairs]
     notes = [line for c in claims for line in c.notes]
     accusers = [c for c in claims if c.accuses]
     defenders = [c for c in claims if not c.accuses]
@@ -338,7 +401,7 @@ def _judge_core(
     accused = sorted({n for c in proven_accusers for n in c.proven})
     defender_cites = {n for c in defenders for n in c.proven}
     rebutted = rebutted_excerpts(accused, defender_cites, bundle)
-    score = compute_weighted_score(accused, bundle, rebutted)
+    score = capped_score(accused, bundle, rebutted, signals)
     if score == 0:
         # Nothing proven, or only excerpts without weight: use Stage 1 and never promote the claim.
         # The AI accused something the Judge could not weigh, so "clean" is not allowed either.

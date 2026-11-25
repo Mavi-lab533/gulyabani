@@ -36,7 +36,7 @@ def test_url_in_the_middle_of_a_minified_line_uses_virtual_line_and_physical_col
     signal = only(scan({MIN_JS: text}), "external_url")
     start = text.index("http://")
     assert signal.line_number == 301  # virtual line
-    assert signal.evidence_text == EVIL + '");'  # starts at the hit column
+    assert signal.evidence_text == "\u2026" + EVIL + '");'  # starts at the hit column; task 24.2: "…" marks the cut
     assert dense_extra(signal) == {
         "dense": True,
         "physical_line": 1,
@@ -48,7 +48,7 @@ def test_url_in_the_middle_of_a_minified_line_uses_virtual_line_and_physical_col
 def test_hit_far_to_the_right_is_still_shown() -> None:
     text = "var s=1;" + "a=1," * 2000 + f'x("{EVIL}");'  # one long statement, hit at column > 8,000
     signal = only(scan({MIN_JS: text}), "external_url")
-    assert signal.evidence_text == EVIL + '");'
+    assert signal.evidence_text == "\u2026" + EVIL + '");'  # task 24.2: "…" marks the cut start
     assert signal.extra["col_start"] == text.index("http://") + 1
 
 
@@ -78,7 +78,7 @@ def test_invisible_unicode_on_a_virtual_line() -> None:
     text = PAD + "var z\u200b=1;" + PAD
     signal = only(scan({MIN_JS: text}), "invisible_unicode")
     assert signal.line_number == 301
-    assert signal.evidence_text == "<U+200B>=1;"  # starts at the hit column
+    assert signal.evidence_text == "\u2026<U+200B>=1;"  # starts at the hit column; task 24.2: "…" marks the cut
     assert signal.extra["col_start"] == text.index("\u200b") + 1
 
 

@@ -39,8 +39,13 @@ from gulyabani.court.judge import (
     quotes_in,
 )
 from gulyabani.court.render import METADATA_PATH, short_name
+from gulyabani.court.windows import DIFF_NOTE, TRUNCATION_MARKER
+from gulyabani.quotes import clip_first_line, clip_head, clip_window, show_invisible, strip_marks, unshow_invisible
+from gulyabani.text_view import to_physical
 from gulyabani.models import (
+    INTERNAL_SCORE_NOTE,
     AgentResponse,
+    ArchiveContents,
     Coverage,
     GulyabaniGrimoire,
     Excerpt,
@@ -51,6 +56,8 @@ from gulyabani.models import (
     Verdict,
     XRayCard,
 )
+
+__all__ = ["INTERNAL_SCORE_NOTE", "render_card", "card_to_text", "without_numeric_confidence", "evidence_strength"]
 
 STALE_LIST_LINE = "Open VSX malicious list: the malicious list copy is out of date."
 AI_UNAVAILABLE_NOTICE = "AI unavailable \u2014 Stage 1 only"
@@ -76,6 +83,11 @@ UNREAD_TEXT = {"binary": "binary file", "too_large": "too large to read", "undec
 FAILURE_TEXT = "the check could not be completed"
 _SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2, None: 3}
 _RED_FLAG_TYPES = ("ai_injection", "ai_safe_claim")
+_HARD_PROOF_TYPES = ("campaign_link", "malicious_list_match")
+EVIDENCE_NOT_REVERIFIED = "evidence could not be re-verified"
+BYTE_EVIDENCE_TYPES = ("disguised_file",)
+ARCHIVE_LEVEL_TYPES = ("duplicate_entry", "unsafe_archive_path", "symlink_entry")
+ARCHIVE_LISTING = "the archive's file list"
 _NOT_A_FINDING = ("scan_error",)
 _FILE_LINE = re.compile(r"^(?:file |\d+ more files)")
 
@@ -100,6 +112,11 @@ PHRASES: dict[str, tuple[str, str]] = {
     "low_version_number": ("is a brand-new first release", "low version number"),
     "campaign_link": ("is linked to a known malicious campaign", "campaign link"),
     "malicious_list_match": ("is on the Open VSX list of malicious extensions", "malicious list match"),
+    "disguised_file": ("has a file whose name hides what it really is", "disguised file"),
+    "duplicate_entry": ("has the same file name twice inside its package", "duplicate archive entry"),
+    "unsafe_archive_path": ("has a file name that points outside its own folder", "unsafe archive path"),
+    "symlink_entry": ("has a shortcut (symbolic link) inside its package", "symbolic link entry"),
+    "svg_active_content": ("has an SVG image that holds script or outside links", "active SVG content"),
 }
 GENERIC_PHRASE = ("has code that was flagged for review", "flagged code")
 
@@ -123,13 +140,7 @@ def _clip_quote(text: str) -> str:
     A multi-line text keeps its first line and ends with `…`. A line longer than MAX_QUOTE_CHARS is cut and
     ends with `…`.
     """
-    lines = text.strip().splitlines()
-    if not lines:
-        return ""
-    first, more = lines[0].strip(), len(lines) > 1
-    if len(first) > MAX_QUOTE_CHARS:
-        return first[: MAX_QUOTE_CHARS - 1] + "\u2026"
-    return first + "\u2026" if more else first
+    return clip_first_line(text, MAX_QUOTE_CHARS)
 
 
 def _is_failure(signal: Signal) -> bool:
@@ -137,18 +148,25 @@ def _is_failure(signal: Signal) -> bool:
 
 
 def finding_from_signal(signal: Signal) -> Finding | None:
-    """A finding from a Stage 1 signal, or None when it has no quote to show."""
+    """A candidate finding from a Stage 1 signal, or None when it has no quote to show.
+
+    For a located signal the quote is the signal's evidence as it is; `verify_finding` later finds it on
+    the cited line of the file and replaces it with the verified, clipped quote (task 24.1). A disguised
+    file cites its first bytes as hex (task 24.4). Registry facts and archive-listing facts are made
+    by code from metadata and need no file.
+    """
     quote = signal.evidence_text.strip()
     if not quote or _is_failure(signal):
         return None
-    located = bool(signal.file_path and signal.line_number)
     phrase, technical = phrase_for(signal.signal_type)
-    return Finding(
-        file_path=signal.file_path if located else METADATA_PATH,  # type: ignore[arg-type]
-        start_line=signal.line_number if located else 0,  # type: ignore[arg-type]
-        end_line=signal.line_number if located else 0,  # type: ignore[arg-type]
-        quote=_clip_quote(quote), severity=signal.severity, phrase=phrase, technical=technical,
-    )
+    base = {"severity": signal.severity, "phrase": phrase, "technical": technical}
+    byte_evidence = signal.extra.get("byte_evidence")
+    if signal.signal_type in BYTE_EVIDENCE_TYPES and signal.file_path and isinstance(byte_evidence, str):
+        return Finding(signal.file_path, 0, 0, byte_evidence, location_label=f"{signal.file_path}, first bytes", **base)
+    if signal.file_path and signal.line_number:
+        return Finding(signal.file_path, signal.line_number, signal.line_number, quote, **base)
+    label = ARCHIVE_LISTING if signal.signal_type in ARCHIVE_LEVEL_TYPES else None
+    return Finding(METADATA_PATH, 0, 0, _clip_quote(quote), location_label=label, **base)
 
 
 def quote_lines(excerpt: Excerpt) -> list[str]:
@@ -175,34 +193,121 @@ def _signal_for_excerpt(excerpt: Excerpt, signals: Sequence[Signal]) -> Signal |
     return min(found, key=lambda s: (_SEVERITY_ORDER[s.severity], s.signal_type), default=None)
 
 
-def finding_from_excerpt(excerpt: Excerpt, signals: Sequence[Signal]) -> Finding | None:
-    """A finding from a cited excerpt: its first code line as the quote, or None when there is none.
+def numbered_code_lines(excerpt: Excerpt) -> list[tuple[int, str]]:
+    """(line number, text) of the excerpt's code lines, without labels and without the cut marker."""
+    text = excerpt.text
+    if text.endswith(TRUNCATION_MARKER):
+        text = text[: -len(TRUNCATION_MARKER)]
+    lines = text.split("\n")
+    if lines and lines[0].strip() == DIFF_NOTE:
+        lines = lines[1:]
+    if lines and lines[0].startswith("[dense file]"):
+        lines = lines[1:]
+    numbers = excerpt.shown_lines or list(range(excerpt.start_line, excerpt.start_line + len(lines)))
+    return [(n, t) for n, t in zip(numbers, lines) if t.strip()]
 
-    When the excerpt has more code lines, the quote ends with `…` so it never looks complete.
+
+def finding_from_excerpt(excerpt: Excerpt, signals: Sequence[Signal]) -> Finding | None:
+    """A candidate finding from a cited excerpt, or None when it has nothing to quote.
+
+    The quote is the hit line: the line of the most severe signal inside the excerpt (task 24.1). Only when
+    no signal sits in the excerpt is its first code line used, with that line's own number. A decoded
+    excerpt is never quoted itself: its text is not in the file, so it is cited by its signal only.
     """
-    lines = quote_lines(excerpt)
-    if not lines:
-        return None
-    quote = "\n".join(lines)  # _clip_quote keeps the first line and marks the rest with "…"
     signal = _signal_for_excerpt(excerpt, signals)
+    if signal is not None and (not signal.file_path or not signal.line_number or signal.signal_type in BYTE_EVIDENCE_TYPES):
+        found = finding_from_signal(signal)
+        return replace(found, excerpt_number=excerpt.number) if found is not None else None
     phrase, technical = phrase_for(signal.signal_type) if signal else GENERIC_PHRASE
-    return Finding(
-        file_path=excerpt.file_path, start_line=excerpt.start_line, end_line=excerpt.end_line,
-        quote=_clip_quote(quote), severity=excerpt.stage1_severity or (signal.severity if signal else None),
-        phrase=phrase, technical=technical, excerpt_number=excerpt.number,
+    severity = excerpt.stage1_severity or (signal.severity if signal else None)
+    base = {"severity": severity, "phrase": phrase, "technical": technical, "excerpt_number": excerpt.number}
+    if signal is not None and signal.evidence_text.strip():
+        return Finding(excerpt.file_path, signal.line_number, signal.line_number, signal.evidence_text.strip(), **base)  # type: ignore[arg-type]
+    if excerpt.file_path == METADATA_PATH:
+        quote = _clip_quote(excerpt.text)
+        return Finding(METADATA_PATH, 0, 0, quote, **base) if quote else None
+    lines = numbered_code_lines(excerpt)
+    if not lines or excerpt.kind == "decoded":
+        return None
+    number, text = lines[0]
+    return Finding(excerpt.file_path, number, number, text.strip(), **base)
+
+
+def _entry_bytes(archive: ArchiveContents, path: str) -> bytes | None:
+    entry = archive.entries.get(path)
+    if entry is None:
+        return None
+    return entry.content.encode("utf-8") if isinstance(entry.content, str) else entry.content
+
+
+def verify_finding(f: Finding, archive: ArchiveContents | None) -> Finding | None:
+    """The finding with its quote re-verified against the file text, or None when it cannot be (task 24.1).
+
+    - Registry and archive-listing facts (`<metadata>`) are made by code and are kept as they are.
+    - Byte evidence must equal the file's first bytes.
+    - A line quote, without its cut marks, must appear on the cited line of the file. The shown quote is
+      then rebuilt from the file line itself: the whole line when it fits, otherwise a window around the
+      match with "…" on each cut side, plus the column (task 24.6).
+    Without the archive nothing can be re-verified, so every file quote is dropped.
+    """
+    if f.file_path == METADATA_PATH:
+        return f
+    if archive is None:
+        return None
+    if f.start_line == 0:
+        data = _entry_bytes(archive, f.file_path)
+        try:
+            expected = bytes.fromhex(f.quote.replace(" ", ""))
+        except ValueError:
+            return None
+        return f if data is not None and expected and data.startswith(expected) else None
+    view = archive.view(f.file_path)
+    if view is None or not 1 <= f.start_line <= len(view.lines):
+        return None
+    line = view.lines[f.start_line - 1].text
+    first = (f.quote.removesuffix(TRUNCATION_MARKER).strip().splitlines() or [""])[0]  # one line is one quote
+    core = unshow_invisible(strip_marks(first))
+    offset = line.find(core) if core else -1
+    if offset < 0:
+        return None
+    clipped = clip_window(line, offset, offset + len(core), MAX_QUOTE_CHARS)
+    cut = clipped.cut_start or clipped.cut_end
+    physical, column = to_physical(view, f.start_line, offset + 1)
+    return replace(
+        f, quote=show_invisible(clipped.quote), end_line=f.start_line,
+        column=column if (cut or view.dense) else None,
+        physical_line=physical if view.virtual else None,
     )
 
 
+def verify_all(found: Sequence[Finding | None], archive: ArchiveContents | None) -> tuple[list[Finding | None], int]:
+    """(findings with verified quotes, how many were dropped because their quote could not be re-verified)."""
+    checked: list[Finding | None] = []
+    dropped = 0
+    for f in found:
+        if f is None:
+            checked.append(None)
+            continue
+        verified = verify_finding(f, archive)
+        if verified is None:
+            dropped += 1
+        else:
+            checked.append(verified)
+    return checked, dropped
+
+
 def build_findings(
-    verdict: Verdict, bundle: GulyabaniGrimoire | None, signals: Sequence[Signal]
-) -> tuple[list[Finding], int]:
-    """(findings, how many were left out for lack of evidence).
+    verdict: Verdict, bundle: GulyabaniGrimoire | None, signals: Sequence[Signal],
+    archive: ArchiveContents | None = None,
+) -> tuple[list[Finding], int, int]:
+    """(findings, how many were left out for lack of evidence, how many could not be re-verified).
 
     Malicious and suspicious verdicts show the cited excerpts; without citations they show the
-    signals. A clean verdict shows only red-flag signals. An unscanned verdict shows none.
+    signals. A clean verdict shows only red-flag signals. An unscanned verdict shows none. Every
+    quote is re-verified against `archive` (task 24.1).
     """
     if verdict.verdict == "unscanned":
-        return [], 0
+        return [], 0, 0
     real = sorted(
         (s for s in signals if not _is_failure(s)),
         key=lambda s: (_SEVERITY_ORDER[s.severity], s.signal_type, s.file_path or "", s.line_number or 0),
@@ -216,19 +321,23 @@ def build_findings(
         found = [finding_from_signal(s) for s in real if s.signal_type in _RED_FLAG_TYPES]
     else:
         found = [finding_from_signal(s) for s in real]
+    checked, unverified = verify_all(found, archive)
     shown: list[Finding] = []
     seen: set[tuple[str, int, str]] = set()
-    for f in found:
+    for f in checked:
         if f is not None and f.quote and (f.file_path, f.start_line, f.quote) not in seen:
             seen.add((f.file_path, f.start_line, f.quote))
             shown.append(f)
-    return shown, sum(1 for f in found if f is None or not f.quote)
+    return shown, sum(1 for f in checked if f is None or not f.quote), unverified
 
 
-def weak_accusation_notes(verdict: Verdict, bundle: GulyabaniGrimoire | None, signals: Sequence[Signal]) -> list[str]:
+def weak_accusation_notes(
+    verdict: Verdict, bundle: GulyabaniGrimoire | None, signals: Sequence[Signal], archive: ArchiveContents | None = None,
+) -> list[str]:
     """One note per verified accusation of a "clean" verdict (Req 10.5), with file, line and quote.
 
-    Such accusations are too weak to change the verdict, but they are never hidden from the user.
+    Such accusations are too weak to change the verdict, but they are never hidden from the user. A quote
+    that cannot be re-verified against the file is not shown (task 24.1).
     """
     if verdict.verdict != "clean" or not verdict.citations or bundle is None:
         return []
@@ -237,8 +346,11 @@ def weak_accusation_notes(verdict: Verdict, bundle: GulyabaniGrimoire | None, si
     for number in verdict.citations:
         excerpt = bundle.get(number)
         found = finding_from_excerpt(excerpt, real) if excerpt is not None else None
-        if found is not None:
-            notes.append(f'{WEAK_ACCUSATION_NOTE}: {_where(found)}: "{found.quote}"')
+        verified = verify_finding(found, archive) if found is not None else None
+        if verified is not None:
+            notes.append(f'{WEAK_ACCUSATION_NOTE}: {_where(verified)}: "{verified.quote}"')
+        elif found is not None:
+            notes.append(f"{WEAK_ACCUSATION_NOTE}, but its {EVIDENCE_NOT_REVERIFIED}, so it is not shown")
     return list(dict.fromkeys(notes))
 
 
@@ -277,14 +389,70 @@ def _guard(verdict: Verdict, skipped: Sequence[str]) -> Verdict:
                    citations=[], stage1_signals_note="")
 
 
+# --- no numeric confidence in human-facing text (task 24.5) -----------------------------------------------------
+
+_QUOTED_SPAN = re.compile(r"(`[^`\n]*`|\"[^\"\n]*\"|\u201c[^\u201d\n]*\u201d)")
+_CONFIDENCE_WORDS = r"(?:sure|confident|confidence|certain|certainty|likely|likelihood|probability|probable|chance)"
+_NUMERIC_CONFIDENCE = re.compile(
+    r"\b\d{1,3}(?:[.,]\d+)?\s*(?:%|percent\b)(?:\s+" + _CONFIDENCE_WORDS + r"\b)?"
+    r"|\b" + _CONFIDENCE_WORDS + r"(?:\s+(?:score|level|rating|of|is|was|at|=|:))*\s*[:=]?\s*\d+(?:[.,]\d+)?\s*%?"
+    r"|\b0?[.,]\d+\s+" + _CONFIDENCE_WORDS + r"\b",
+    re.IGNORECASE,
+)
+REMOVED_NUMBER = "(a number was removed)"
+STRENGTH_RANK = {"high": 0, "medium": 1, "low": 2}
+
+
+def without_numeric_confidence(text: str) -> str:
+    """`text` with numeric confidence ("92% sure", "confidence 0.95") replaced by a plain note.
+
+    Text inside backticks or double quotes is a quote from the evidence and is never changed.
+    """
+    parts = _QUOTED_SPAN.split(text)
+    return "".join(part if index % 2 else _NUMERIC_CONFIDENCE.sub(REMOVED_NUMBER, part) for index, part in enumerate(parts))
+
+
+def evidence_strength(verdict: Verdict, findings: Sequence[Finding], signals: Sequence[Signal]) -> str | None:
+    """"high", "medium" or "low" from fixed rules, for malicious and suspicious cards; None otherwise.
+
+    Hard proof is "high". Otherwise it is the severity of the most severe finding shown, and "low" when
+    no finding could be shown with evidence.
+    """
+    if verdict.verdict not in ("malicious", "suspicious"):
+        return None
+    if verdict.verdict == "malicious" and any(s.signal_type in _HARD_PROOF_TYPES for s in signals):
+        return "high"
+    severities = [f.severity for f in findings if f.severity in STRENGTH_RANK]
+    return min(severities, key=lambda s: STRENGTH_RANK[s], default="low")  # type: ignore[arg-type]
+
+
+def evidence_strength_line(card: XRayCard) -> str | None:
+    word = card.evidence_strength
+    if word is None:
+        return None
+    if word == "high" and any(f.technical in ("malicious list match", "campaign link") for f in card.findings):
+        why = "hard proof from the Open VSX malicious list or campaign memory"
+    elif not card.findings:
+        why = "no finding could be shown with evidence"
+    else:
+        why = f"the most severe finding shown is {word} severity"
+    return f"Evidence strength: {word} (set by fixed rules: {why})"
+
+
 # --- summary, advice, debate ---------------------------------------------------------------------------------------------
 
 
 def _where(f: Finding) -> str:
-    return "registry data" if f.file_path == METADATA_PATH else f"{f.file_path}, line {f.start_line}"
+    """Where the evidence is: a place label, "registry data", or file, line and (for cut quotes) column."""
+    if f.location_label:
+        return f.location_label
+    if f.file_path == METADATA_PATH:
+        return "registry data"
+    column = f", column {f.column}" if f.column else ""
+    return f"{f.file_path}, line {f.physical_line or f.start_line}{column}"
 
 
-def _summary_suspicious(verdict: Verdict, findings: Sequence[Finding], omitted: int) -> str:
+def _summary_suspicious(verdict: Verdict, findings: Sequence[Finding], omitted: int, unverified: int = 0) -> str:
     lead = (
         "This extension shows signs of being malicious."
         if verdict.verdict == "malicious" else "This extension looks suspicious."
@@ -293,6 +461,8 @@ def _summary_suspicious(verdict: Verdict, findings: Sequence[Finding], omitted: 
         return "Some parts of this extension could not be shown to the reviewers, so it cannot be called clean."
     if not findings:
         extra = " Some findings could not be shown with evidence, so they are not listed." if omitted else ""
+        if not omitted and unverified:
+            extra = " Some findings could not be re-verified against the file text, so they are not listed."
         return f"{lead}{extra} See the notes below."
     parts: list[tuple[str, str]] = []  # (everyday words, technical detail)
     for f in findings:
@@ -314,7 +484,7 @@ def _unread_summary(unread: Sequence[UnreadFile]) -> str:
 
 def build_summary(
     verdict: Verdict, findings: Sequence[Finding], omitted: int, unscanned_reason: str | None,
-    skipped: Sequence[str],
+    skipped: Sequence[str], unverified: int = 0,
 ) -> str:
     """One to three plain sentences: what the verdict means and why, everyday words first."""
     kind = verdict.verdict
@@ -338,7 +508,7 @@ def build_summary(
         else:
             text += " This is not a guarantee."
         return text
-    return _summary_suspicious(verdict, findings, omitted)
+    return _summary_suspicious(verdict, findings, omitted, unverified)
 
 
 def backed_argument(response: AgentResponse, bundle: GulyabaniGrimoire | None) -> str | None:
@@ -348,7 +518,7 @@ def backed_argument(response: AgentResponse, bundle: GulyabaniGrimoire | None) -
     cited = [e.text for n in response.citations if (e := bundle.get(n)) is not None]
     for reason in response.reasons:
         if any(q in text for q in quotes_in([reason]) for text in cited):
-            return reason if len(reason) <= MAX_REASON_CHARS else reason[: MAX_REASON_CHARS - 1] + "\u2026"
+            return clip_head(reason, MAX_REASON_CHARS)
     return None
 
 
@@ -389,6 +559,8 @@ def render_card(
     skipped_checks: Sequence[str] = (),
     malicious_list: MaliciousListInfo | None = None,
     unscanned_reason: str | None = None,
+    ai_court_note: str | None = None,
+    archive: ArchiveContents | None = None,
 ) -> XRayCard:
     """Build the card from the Judge's verdict.
 
@@ -401,28 +573,37 @@ def render_card(
     if list_line:
         explicit.append(list_line)
     verdict = _guard(verdict, explicit)
-    findings, omitted = build_findings(verdict, bundle, signals)
+    findings, omitted, unverified = build_findings(verdict, bundle, signals, archive)
     skipped = list(dict.fromkeys([*explicit, *_skipped_from_reasons(verdict.reasons)]))
     notes: list[str] = []
     if omitted:
         notes.append(f"{omitted} finding(s) were left out because they had no cited evidence.")
+    if unverified:
+        notes.append(
+            f"{unverified} finding(s) were left out because their {EVIDENCE_NOT_REVERIFIED} against the file text."
+        )
     if len(findings) > MAX_FINDINGS_SHOWN:
         notes.append(f"{len(findings) - MAX_FINDINGS_SHOWN} more finding(s) are in the JSON output.")
     if verdict.stage1_signals_note:
         notes.append(verdict.stage1_signals_note)
     notes += [r for r in verdict.reasons if r in (NOT_SHOWN_NOTE, INJECTION_CAP_REASON)]
-    notes += weak_accusation_notes(verdict, bundle, signals)
+    notes += weak_accusation_notes(verdict, bundle, signals, archive)
+    debate = build_debate_summary(hunter, advocate, bundle)
     return XRayCard(
         extension_id=extension_id, display_name=display_name, version=version, verdict=verdict,
-        plain_summary=build_summary(verdict, findings, omitted, unscanned_reason, skipped),
+        plain_summary=without_numeric_confidence(
+            build_summary(verdict, findings, omitted, unscanned_reason, skipped, unverified)
+        ),
         what_to_do=WHAT_TO_DO.get(verdict.verdict),
-        debate_summary=build_debate_summary(hunter, advocate, bundle),
+        debate_summary=without_numeric_confidence(debate) if debate is not None else None,
         ai_unavailable=ai_unavailable,
         findings=findings,
-        unproven_claims=[r[len(UNPROVEN):] for r in verdict.reasons if r.startswith(UNPROVEN)],
+        unproven_claims=[without_numeric_confidence(r[len(UNPROVEN):]) for r in verdict.reasons if r.startswith(UNPROVEN)],
         skipped_checks=skipped,
         malicious_list=malicious_list,
-        notes=notes,
+        notes=[without_numeric_confidence(n) for n in notes],
+        ai_court_note=ai_court_note,
+        evidence_strength=evidence_strength(verdict, findings, signals),
     )
 
 
@@ -482,6 +663,8 @@ def card_to_text(card: XRayCard) -> str:
         f"Version: {card.version}",
         f"Verdict: {VERDICT_LABELS[v.verdict]}",
         f"Summary: {card.plain_summary}",
+        *([line] if (line := evidence_strength_line(card)) else []),
+        *([card.ai_court_note] if card.ai_court_note else []),
         *coverage_lines(v.coverage),
         malicious_list_line(card.malicious_list),
     ]

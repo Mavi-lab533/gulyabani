@@ -16,10 +16,10 @@ TRAILER_CHARS = 2  # the newline that ends the text plus the blank line
 
 
 def short_name(path: str, limit: int = NAME_CLIP) -> str:
-    """The path shortened to `limit` code points: the first limit-1 plus `…`."""
-    if len(path) <= limit:
-        return path
-    return path[: limit - 1] + "…"
+    """The path shortened to `limit` code points: the first limit-1 plus `…` (gulyabani/quotes.py)."""
+    from gulyabani.quotes import clip_head
+
+    return clip_head(path, limit)
 
 
 def location(excerpt: Excerpt) -> str:

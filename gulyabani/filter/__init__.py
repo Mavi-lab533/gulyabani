@@ -1,7 +1,7 @@
 """Stage 1 coordinator: runs every Stage 1 check and returns one flat signal list.
 
 `FilterRunner` runs, in this fixed order: identity, fingerprint and Possession,
-static rules, AI patterns, campaign memory. The Open VSX malicious-list check is
+static rules, AI patterns, archive shape (odd files and entries), campaign memory. The Open VSX malicious-list check is
 run by the pipeline through `malicious_list.py` and merged into the same list.
 
 A check that raises is caught and recorded as a low `scan_error` signal that says
@@ -31,10 +31,19 @@ from typing import TYPE_CHECKING, Any
 
 from gulyabani.archive_reader import MANIFEST_PATH
 from gulyabani.config import Settings
-from gulyabani.filter import ai_patterns, campaign_memory, identity, marketplace, popular, static_rules
+from gulyabani.filter import (
+    ai_patterns,
+    archive_shape,
+    campaign_memory,
+    identity,
+    marketplace,
+    popular,
+    static_rules,
+)
 from gulyabani.filter.fingerprint import detect_possession, fingerprint_for_version
 from gulyabani.ingester import IngestError, IngestResult, SafeHttp
 from gulyabani.models import ArchiveContents, Fingerprint, Signal
+from gulyabani.quotes import clip_head
 
 if TYPE_CHECKING:
     from gulyabani.version_diff import AddedLine
@@ -66,7 +75,7 @@ def check_failed_signal(check_name: str, exc: BaseException) -> Signal:
         "low",
         None,
         None,
-        text[:EVIDENCE_MAX_CHARS],
+        clip_head(text, EVIDENCE_MAX_CHARS),
         {"check": check_name, "could_not_be_checked": True},
     )
 
@@ -106,6 +115,7 @@ class FilterRunner:
             ("fingerprint and possession", self._possession),
             ("static rules", self._static_rules),
             ("AI patterns", self._ai_patterns),
+            ("archive shape", self._archive_shape),
             ("campaign memory", self._campaign_memory),
         ]
 
@@ -230,6 +240,9 @@ class FilterRunner:
 
     def _ai_patterns(self, context: FilterContext) -> list[Signal]:
         return ai_patterns.scan_archive(context.archive)
+
+    def _archive_shape(self, context: FilterContext) -> list[Signal]:
+        return archive_shape.scan_archive(context.archive)
 
     def _campaign_memory(self, context: FilterContext) -> list[Signal]:
         return campaign_memory.find_campaign_links(self.conn, context.archive)

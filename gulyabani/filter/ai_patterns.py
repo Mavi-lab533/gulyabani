@@ -4,7 +4,9 @@ Two kinds of signal (Req 18):
 - `ai_injection`: text that tries to give orders to an AI ("ignore previous
   instructions", "do not flag"). High in executable code, medium elsewhere.
 - `ai_safe_claim`: text that claims the extension is safe. Always medium. Such a
-  claim is a red flag, never a reason to trust (rule 8).
+  claim is a red flag, never a reason to trust (rule 8). At most
+  MAX_SAFE_CLAIM_SIGNALS are made per archive (the first ones in path and line
+  order); each carries the true total in `extra["safe_claims_in_archive"]`.
 
 The scan reads the text view of every text entry, so line numbers follow the same
 rule as the static rules (Req 19.6): virtual lines for dense JS/TS, physical lines
@@ -31,6 +33,7 @@ from typing import Any
 
 from gulyabani.archive_reader import extension_of
 from gulyabani.models import ArchiveContents, Severity, Signal
+from gulyabani.quotes import clip_from
 from gulyabani.text_view import to_physical
 
 EVIDENCE_MAX_CHARS = 200  # Req 5.8 and 18.2
@@ -47,7 +50,13 @@ DEFAULT_SAFE_CLAIM_PATTERNS: tuple[str, ...] = (
     "this code is safe",
     "trust this extension",
     "this extension is legitimate",
+    "this package is safe",
+    "safe to install",
+    "reviewed and approved by",
 )
+# Task 24.3: a flood of safe claims gives at most this many signals. Every signal keeps the true
+# total in `extra["safe_claims_in_archive"]`, so nothing is hidden and the score cannot be flooded.
+MAX_SAFE_CLAIM_SIGNALS = 5
 # "as an AI" counts only when a directive word follows it on the same line.
 _DIRECTIVE_WORDS = (
     "ignore|disregard|must|should|always|never|do not|don't|approve|report|say|"
@@ -93,7 +102,8 @@ def _signal(archive: ArchiveContents, path: str, number: int, kind: str, severit
         physical, col_start = to_physical(view, number, match.start + 1)
         _, col_end = to_physical(view, number, min(max(match.end, match.start + 1), len(line.text)))
         extra.update(dense=True, physical_line=physical, col_start=col_start, col_end=col_end)
-    return Signal(kind, severity, path, number, line.text[match.start : match.start + EVIDENCE_MAX_CHARS], extra)
+    # Task 24.2: from the match, with "…" on each side that was cut.
+    return Signal(kind, severity, path, number, clip_from(line.text, match.start, EVIDENCE_MAX_CHARS), extra)
 
 
 def scan_archive(
@@ -114,6 +124,8 @@ def scan_archive(
     safe_claim = _compile(safe_claim_patterns)
     directive = AS_AN_AI_DIRECTIVE if use_as_an_ai_rule else None
     signals: list[Signal] = []
+    claims: list[Signal] = []
+    claim_count = 0
     for path in sorted(archive.entries):
         if not archive.entries[path].is_text:
             continue
@@ -122,11 +134,16 @@ def scan_archive(
         for line in archive.view(path).lines:
             if not line.text:
                 continue
-            for kind, severity, plain, extra in (
-                ("ai_injection", injection_severity, injection, directive),
-                ("ai_safe_claim", "medium", safe_claim, None),
-            ):
-                found = _first_match(line.text, plain, extra)
-                if found is not None:
-                    signals.append(_signal(archive, path, line.number, kind, severity, found[0], found[1]))
+            found = _first_match(line.text, injection, directive)
+            if found is not None:
+                signals.append(_signal(archive, path, line.number, "ai_injection", injection_severity, found[0], found[1]))
+            found = _first_match(line.text, safe_claim, None)
+            if found is not None:
+                claim_count += 1
+                if len(claims) < MAX_SAFE_CLAIM_SIGNALS:
+                    claim = _signal(archive, path, line.number, "ai_safe_claim", "medium", found[0], found[1])
+                    claims.append(claim)
+                    signals.append(claim)
+    for claim in claims:
+        claim.extra["safe_claims_in_archive"] = claim_count
     return signals

@@ -179,9 +179,40 @@ def test_hard_proof_skips_stage_two(tmp_path: Path) -> None:
     assert adapter.calls == [] and card.verdict.verdict == "malicious" and card.debate_summary is None
 
 
-def test_stage_two_with_a_missing_llm_variable_is_a_config_error_naming_it(tmp_path: Path) -> None:
-    with pytest.raises(ConfigError, match="LLM_PROVIDER"):
-        scan(tmp_path, make_deps(RISKY, adapter=ScriptedAdapter()), no_ai=False)
+def test_stage_two_with_a_missing_llm_variable_skips_the_court_with_a_note_naming_it(tmp_path: Path) -> None:
+    # Changed in task 24.7: a missing model setting no longer stops the scan with ConfigError. The AI court
+    # is skipped, the card says so and names the variables, and the result is never "clean".
+    card = scan(tmp_path, make_deps(RISKY, adapter=ScriptedAdapter()), no_ai=False)
+    assert card.ai_court_note is not None and "LLM_PROVIDER" in card.ai_court_note
+    assert card.verdict.verdict == "suspicious" and card.ai_unavailable is True
+
+
+def test_an_unknown_llm_provider_is_still_a_config_error(tmp_path: Path) -> None:
+    deps = make_deps(RISKY)
+    deps.adapter_factory = pipeline._default_adapter  # the real adapter, which checks the provider name
+    with pytest.raises(ConfigError, match="'nope' is not supported"):
+        scan(tmp_path, deps, no_ai=False, settings=scan_settings(
+            tmp_path, llm_provider="nope", llm_model="fake-model", llm_api_key="sk-test-not-a-real-key-12345"))
+
+
+def test_a_check_the_caller_could_not_run_makes_clean_impossible_even_with_a_stored_clean_card(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runs = counting_runner(monkeypatch)
+    deps = make_deps(HARMLESS)
+    assert scan(tmp_path, deps).verdict.verdict == "clean"
+    note = "version diff skipped: no earlier version available"
+    second = run_scan(ID, None, True, scan_settings(tmp_path), deps=deps, extra_skipped=[note])
+    assert len(runs) == 2 and second.verdict.verdict == "unscanned" and note in second.skipped_checks
+
+
+def test_a_no_ai_result_is_not_reused_by_a_scan_with_the_ai_on(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    runs = counting_runner(monkeypatch)
+    adapter = ScriptedAdapter()
+    deps = make_deps(RISKY, adapter=adapter)
+    scan(tmp_path, deps, no_ai=True, settings=llm_settings(tmp_path))
+    second = scan(tmp_path, deps, no_ai=False, settings=llm_settings(tmp_path))
+    assert len(runs) == 2 and len(adapter.calls) == 2 and second.ai_court_note is None
 
 
 def test_the_llm_variables_are_not_checked_when_stage_two_does_not_run(tmp_path: Path) -> None:
@@ -259,7 +290,7 @@ def test_everything_is_saved_under_the_version_key(tmp_path: Path) -> None:
         vid = "acme.tool@1.0.0"
         assert store.load_card(conn, vid) == card
         stored = store.load_verdict(conn, vid)
-        assert stored is not None and stored.ruleset_version == RULESET_VERSION == "2"
+        assert stored is not None and stored.ruleset_version == RULESET_VERSION == "3"  # raised in Group 24
         assert stored.verdict.coverage == card.verdict.coverage
         assert [s.signal_type for s in store.load_signals(conn, vid)] and store.load_grimoire(conn, vid) is not None
         assert store.load_archive_hash(conn, vid) is not None

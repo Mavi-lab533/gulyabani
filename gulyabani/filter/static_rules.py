@@ -45,6 +45,7 @@ from gulyabani.filter.fingerprint import (
     find_child_process_call_spans,
 )
 from gulyabani.models import ArchiveContents, Severity, Signal
+from gulyabani.quotes import ELLIPSIS, clip_from, clip_head
 from gulyabani.text_view import TextView, physical_lines, to_physical, to_virtual
 
 EVIDENCE_MAX_CHARS = 200  # Req 5.8
@@ -226,11 +227,11 @@ def _is_ip(host: str) -> bool:
 
 
 def _clip_evidence(line: str, start: int) -> str:
-    """The line from the hit column, at most EVIDENCE_MAX_CHARS characters; a cut end is marked with `…`."""
-    rest = line[start:]
-    if len(rest) <= EVIDENCE_MAX_CHARS:
-        return rest
-    return rest[: EVIDENCE_MAX_CHARS - 1] + "\u2026"
+    """The line from the hit column, at most EVIDENCE_MAX_CHARS characters.
+
+    A text that starts after column 1 begins with `…`, and a cut end ends with `…` (task 24.2).
+    """
+    return clip_from(line, start, EVIDENCE_MAX_CHARS)
 
 
 def _manifest_line(file: _File | None, needle: str) -> int | None:
@@ -266,16 +267,22 @@ def invisible_hits(line: str, line_offset: int) -> list[Hit]:
 
 
 def render_invisible(line: str, start: int) -> str:
-    """Evidence text with invisible characters shown as <U+XXXX>, at most 200 characters."""
+    """Evidence text with invisible characters shown as <U+XXXX>, at most 200 characters.
+
+    A text that starts after column 1 begins with `…`, and a cut end ends with `…` (task 24.2).
+    """
+    lead = ELLIPSIS if start > 0 else ""
+    room = EVIDENCE_MAX_CHARS - len(lead)
     parts: list[str] = []
     length = 0
-    for char in line[start:]:
+    rest = line[start:]
+    for index, char in enumerate(rest):
         piece = char if (char in "\t\r" or char.isprintable()) else f"<U+{ord(char):04X}>"
-        if length + len(piece) > EVIDENCE_MAX_CHARS:
-            break
+        if length + len(piece) > room - (1 if index + 1 < len(rest) else 0):
+            return lead + "".join(parts) + ELLIPSIS
         parts.append(piece)
         length += len(piece)
-    return "".join(parts)
+    return lead + "".join(parts)
 
 
 def blob_hits(line: str, min_decoded_bytes: int) -> list[Hit]:
@@ -451,7 +458,7 @@ def _scan_error(path: str, reason: str, max_bytes: int) -> Signal:
         why = "it is not valid UTF-8 text"
     text = f"{path} could not be read: {why}."
     extra = {"reason": reason, "could_not_be_checked": True}
-    return Signal("scan_error", "low", path, None, text[:EVIDENCE_MAX_CHARS], extra)
+    return Signal("scan_error", "low", path, None, clip_head(text, EVIDENCE_MAX_CHARS), extra)
 
 
 def _first_activation(files: list[_File]) -> tuple[_File, int, int] | None:

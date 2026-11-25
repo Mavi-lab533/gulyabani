@@ -21,19 +21,35 @@ from gulyabani.ai_adapter import cap_strings
 from gulyabani.filter import identity, static_rules
 from gulyabani.models import Excerpt, GulyabaniGrimoire, Verdict
 from gulyabani.xray_card import card_to_text, render_card
+from tests.card_helpers import archive_for
 
 MARK = "\u2026"
 
 
-def test_card_quote_of_a_multi_line_excerpt_ends_with_the_marker() -> None:
+def test_card_quote_of_a_multi_line_excerpt_cites_only_the_line_it_quotes() -> None:
+    # Changed in task 24.1. The old card quoted the first line of a two-line excerpt and cited lines 1-2,
+    # so it marked the quote with "…" ("alpha_call();…"). Now a quote is one verified line of the file and
+    # the card cites exactly that line, so the quote is complete and carries no mark. A3's concern (a quote
+    # that looks complete but is not) still holds: the quote IS the whole of the cited line 1.
     excerpt = Excerpt(
         number=1, file_path="extension/src/main.js", start_line=1, end_line=2,
         text="alpha_call();\nbeta_call();",
     )
+    bundle = GulyabaniGrimoire(excerpts=[excerpt])
     verdict = Verdict("malicious", 0.9, [], [1], "stage2")
-    card = render_card("acme.tool", "Tool", "1.0.0", verdict, bundle=GulyabaniGrimoire(excerpts=[excerpt]))
-    assert [f.quote for f in card.findings] == ["alpha_call();" + MARK]
-    assert '"alpha_call();' + MARK + '"' in card_to_text(card)
+    card = render_card("acme.tool", "Tool", "1.0.0", verdict, bundle=bundle, archive=archive_for(bundle=bundle))
+    assert [(f.quote, f.start_line, f.end_line) for f in card.findings] == [("alpha_call();", 1, 1)]
+    assert 'extension/src/main.js, line 1: "alpha_call();"' in card_to_text(card)
+
+
+def test_card_quote_of_a_cut_long_line_ends_with_the_marker() -> None:
+    long_line = "alpha_call(" + "x" * 400 + ");"
+    excerpt = Excerpt(number=1, file_path="extension/src/main.js", start_line=1, end_line=1, text=long_line)
+    bundle = GulyabaniGrimoire(excerpts=[excerpt])
+    card = render_card("acme.tool", "Tool", "1.0.0", Verdict("malicious", 0.9, [], [1], "stage2"), bundle=bundle,
+                       archive=archive_for(bundle=bundle))
+    (finding,) = card.findings
+    assert finding.quote.endswith(MARK) and long_line.startswith(finding.quote[:-1])
 
 
 def test_cap_strings_marks_a_cut_string() -> None:

@@ -163,12 +163,9 @@ def map_exception(exc: Exception) -> PipelineError:
     return PipelineError(text or "The scan failed.")
 
 
-def validate_llm_settings(settings: Settings) -> None:
-    """Check the three LLM variables before Stage 2 starts (Req 15.2, 15.5).
-
-    Raises ConfigError naming every missing variable. A value is never printed.
-    """
-    missing = [
+def missing_llm_settings(settings: Settings) -> list[str]:
+    """Names of the LLM variables that are not set (empty or blank). A value is never returned."""
+    return [
         name
         for name, value in (
             ("LLM_PROVIDER", settings.llm_provider.strip()),
@@ -177,10 +174,53 @@ def validate_llm_settings(settings: Settings) -> None:
         )
         if not value
     ]
+
+
+def validate_llm_settings(settings: Settings) -> None:
+    """Check the three LLM variables (Req 15.2, 15.5).
+
+    Raises ConfigError naming every missing variable. A value is never printed. The scan itself does not
+    call this: a missing model setting skips the AI court with a visible note (task 24.7).
+    """
+    missing = missing_llm_settings(settings)
     if missing:
-        names = ", ".join(missing)
-        verb = "is" if len(missing) == 1 else "are"
+        names, verb = _names_and_verb(missing)
         raise ConfigError(f"{names} {verb} not set. Set {'it' if len(missing) == 1 else 'them'} to use the AI review, or run with --no-ai.")
+
+
+def _names_and_verb(missing: list[str]) -> tuple[str, str]:
+    return ", ".join(missing), "is" if len(missing) == 1 else "are"
+
+
+# --- AI court notes (task 24.7) -----------------------------------------------------------------------------------
+
+NO_AI_REASON = "--no-ai was used"
+AI_NOT_NEEDED = "Stage 1 found no medium or high signal, so the AI review was not needed"
+AI_NOT_REVIEWED = "so the flagged code was not reviewed by the AI court"
+HARD_PROOF_NOTE = (
+    "AI court not run: hard proof (the Open VSX malicious list or campaign memory) decided the verdict, "
+    "so no AI review was needed."
+)
+
+
+def not_needed_note(no_ai: bool, reason: str | None) -> str:
+    """The note for a scan whose Stage 1 signals did not call for the AI court."""
+    if no_ai:
+        return f"AI court skipped: {reason or NO_AI_REASON}. {AI_NOT_NEEDED}."
+    return f"AI court not run: {AI_NOT_NEEDED}."
+
+
+def no_ai_note(reason: str | None) -> str:
+    return f"AI court skipped: {reason or NO_AI_REASON}, {AI_NOT_REVIEWED}."
+
+
+def no_model_note(missing: list[str]) -> str:
+    names, verb = _names_and_verb(missing)
+    return f"AI court skipped: no AI model is configured ({names} {verb} not set), {AI_NOT_REVIEWED}."
+
+
+def ai_failed_note(reason: str | None) -> str:
+    return f"AI court skipped: the AI call failed ({reason or 'the AI step failed'}), {AI_NOT_REVIEWED}."
 
 
 # --- cache decision (task 16.2) ----------------------------------------------------------------------------------
@@ -197,13 +237,17 @@ class CacheDecision:
 
 
 def decide_cache(
-    conn: sqlite3.Connection, vid: str, archive_sha256: str, settings: Settings, *, hard_proof_now: bool
+    conn: sqlite3.Connection, vid: str, archive_sha256: str, settings: Settings, *, hard_proof_now: bool,
+    no_ai: bool = False,
 ) -> CacheDecision:
     """Reuse a stored verdict only if nothing it depends on has changed (Req 14.3).
 
     It is reused only when the archive SHA-256, the ruleset version and both thresholds are the same,
     the stored card exists, and the stored result was fully checked (not "could not be checked", no
     skipped check, no AI failure). A hard-proof signal that the stored verdict lacked discards it.
+
+    One skipped check may be reused: an AI court skipped by --no-ai, and only by a scan that also uses
+    --no-ai. A scan with the AI on never reuses a result whose flagged code the AI court did not review.
     """
     stored = store.load_verdict(conn, vid)
     if stored is None:
@@ -217,8 +261,12 @@ def decide_cache(
     card = store.load_card(conn, vid)
     if card is None:
         return CacheDecision(False, "the stored card is missing")
-    if stored.verdict.verdict == "unscanned" or card.skipped_checks or card.ai_unavailable:
+    court_skipped = card.ai_court_note is not None and card.ai_court_note in card.skipped_checks
+    others = [s for s in card.skipped_checks if s != card.ai_court_note]
+    if stored.verdict.verdict == "unscanned" or others or card.ai_unavailable:
         return CacheDecision(False, "the stored result was not fully checked")
+    if court_skipped and not no_ai:
+        return CacheDecision(False, "the AI court did not review the stored result")
     # The stored flag decides, never the confidence: a strong Stage 2 verdict also reaches 1.0 (audit A5).
     # An unknown flag (a row saved before migration 003) counts as "no hard proof", so the scan runs again.
     if hard_proof_now and stored.hard_proof is not True:
@@ -311,11 +359,18 @@ def run_scan(
     settings: Settings,
     *,
     deps: PipelineDeps | None = None,
+    ai_skip_reason: str | None = None,
+    extra_skipped: Iterable[str] = (),
 ) -> XRayCard:
     """Scan one extension version and return its X-Ray Card.
 
     Raises a PipelineError (a plain-language message, no stack trace) when the scan cannot finish.
-    An AI failure is not an error: the card says "AI unavailable" and uses the Stage 1 result.
+    An AI failure is not an error: the card says "AI unavailable" and uses the Stage 1 result. A missing
+    LLM setting is not an error either: the AI court is skipped and the card says so. An unknown
+    provider name is still an error (ConfigError). `ai_skip_reason` replaces "--no-ai was used" in
+    the note when the caller turns the AI off for another reason (for example the MCP server).
+    `extra_skipped` are checks the caller already knows could not run (for example "version diff
+    skipped: no earlier version available"). They are listed on the card and make "clean" impossible.
     """
     namespace, name = split_extension_id(extension_id)
     active = deps or PipelineDeps()
@@ -324,7 +379,8 @@ def run_scan(
         try:
             http = active.http_factory(settings)
             try:
-                return _scan(conn, http, namespace, name, version, no_ai, settings, active)
+                return _scan(conn, http, namespace, name, version, no_ai, settings, active, ai_skip_reason,
+                             tuple(extra_skipped))
             finally:
                 http.close()
         finally:
@@ -346,11 +402,12 @@ class _Context:
     info: MaliciousListInfo
     ml_signals: list[Signal]
     sha256: str | None
+    extra_skipped: tuple[str, ...] = ()  # checks the caller already knows could not run
 
 
 def _scan(
     conn: sqlite3.Connection, http: SafeHttp, namespace: str, name: str, version: str | None, no_ai: bool,
-    settings: Settings, deps: PipelineDeps,
+    settings: Settings, deps: PipelineDeps, ai_skip_reason: str | None = None, extra_skipped: tuple[str, ...] = (),
 ) -> XRayCard:
     now = deps.now()
     refresh_if_stale(conn, settings, http, now)
@@ -361,24 +418,36 @@ def _scan(
         conn, settings, extension_id, result.meta.display_name or name, target_version,
         store.version_id(namespace, name, target_version),
         malicious_list_info(extension_id, target_version, conn, settings, now), list(check.signals),
-        result.target.expected_sha256,
+        result.target.expected_sha256, extra_skipped,
     )
     archive, reason = read_target(result, settings)
     if archive is None:
         return _unscanned_card(ctx, reason or "Archive could not be read")
     prior = read_prior(result, settings)
-    cached = _try_cache(ctx, archive)
+    cached = _try_cache(ctx, archive, no_ai, ai_skip_reason)
     if cached is not None:
         return cached
-    return _analyze(ctx, result, archive, prior, http, no_ai, deps)
+    return _analyze(ctx, result, archive, prior, http, no_ai, deps, ai_skip_reason)
 
 
-def _try_cache(ctx: _Context, archive: ArchiveContents) -> XRayCard | None:
-    """Return a card made from stored results, or None when the scan must run (Req 14.3)."""
-    if ctx.sha256 is None:
+def _reused_court_note(stored: str | None, no_ai: bool, reason: str | None) -> str | None:
+    """The AI court note of a reused card. A "not needed" note is rebuilt for this run's --no-ai choice."""
+    if stored is not None and AI_NOT_NEEDED in stored:
+        return not_needed_note(no_ai, reason)
+    return stored
+
+
+def _try_cache(ctx: _Context, archive: ArchiveContents, no_ai: bool = False,
+               ai_skip_reason: str | None = None) -> XRayCard | None:
+    """Return a card made from stored results, or None when the scan must run (Req 14.3).
+
+    A caller that already knows a check could not run (`extra_skipped`) never gets a reused card: a
+    stored "clean" card would hide that skipped check.
+    """
+    if ctx.sha256 is None or ctx.extra_skipped:
         return None
     hard_now = has_hard_proof([*ctx.ml_signals, *find_campaign_links(ctx.conn, archive)])
-    decision = decide_cache(ctx.conn, ctx.vid, ctx.sha256, ctx.settings, hard_proof_now=hard_now)
+    decision = decide_cache(ctx.conn, ctx.vid, ctx.sha256, ctx.settings, hard_proof_now=hard_now, no_ai=no_ai)
     if not decision.reuse or decision.stored is None or decision.card is None:
         return None
     from gulyabani.xray_card import render_card
@@ -386,9 +455,12 @@ def _try_cache(ctx: _Context, archive: ArchiveContents) -> XRayCard | None:
     card = render_card(
         ctx.extension_id, ctx.display_name, ctx.version, decision.stored.verdict,
         bundle=store.load_grimoire(ctx.conn, ctx.vid), signals=store.load_signals(ctx.conn, ctx.vid),
-        malicious_list=ctx.info,
+        malicious_list=ctx.info, archive=archive,  # task 24.1: quotes are re-verified against the file
     )
-    return replace(card, debate_summary=decision.card.debate_summary, ai_unavailable=decision.card.ai_unavailable)
+    return replace(
+        card, debate_summary=decision.card.debate_summary, ai_unavailable=decision.card.ai_unavailable,
+        ai_court_note=_reused_court_note(decision.card.ai_court_note, no_ai, ai_skip_reason),
+    )
 
 
 def _unscanned_card(ctx: _Context, reason: str) -> XRayCard:
@@ -397,7 +469,7 @@ def _unscanned_card(ctx: _Context, reason: str) -> XRayCard:
     from gulyabani.court.judge import judge
     from gulyabani.xray_card import malicious_list_skip_line, render_card
 
-    skipped: list[str] = []
+    skipped: list[str] = [*ctx.extra_skipped]
     line = malicious_list_skip_line(ctx.info)
     if line:
         skipped.append(line)
@@ -420,7 +492,7 @@ def _unscanned_card(ctx: _Context, reason: str) -> XRayCard:
 
 def _analyze(
     ctx: _Context, result: IngestResult, archive: ArchiveContents, prior: ArchiveContents | None,
-    http: SafeHttp, no_ai: bool, deps: PipelineDeps,
+    http: SafeHttp, no_ai: bool, deps: PipelineDeps, ai_skip_reason: str | None = None,
 ) -> XRayCard:
     from gulyabani.court import run_court
     from gulyabani.court.gulyabani_grimoire import build_grimoire
@@ -429,7 +501,7 @@ def _analyze(
 
     runner = FilterRunner(ctx.settings, ctx.conn, http=http)
     signals = [*runner(archive, prior, result), *ctx.ml_signals]
-    skipped = [*runner.notes]
+    skipped = [*runner.notes, *ctx.extra_skipped]
     line = malicious_list_skip_line(ctx.info)
     if line:
         skipped.append(line)
@@ -437,20 +509,36 @@ def _analyze(
     bundle: GulyabaniGrimoire | None = None
     hunter = advocate = None
     ai_unavailable = False
-    if hard or should_trigger_stage2(signals, no_ai):
-        if not hard:
-            validate_llm_settings(ctx.settings)
+    needs_court = should_trigger_stage2(signals, no_ai=False)
+    missing = missing_llm_settings(ctx.settings) if needs_court and not no_ai else []
+    note: str | None
+    if hard:
+        note = HARD_PROOF_NOTE
+    elif not needs_court:
+        note = not_needed_note(no_ai, ai_skip_reason)
+    elif no_ai:
+        note = no_ai_note(ai_skip_reason)
+    elif missing:
+        note, ai_unavailable = no_model_note(missing), True
+    else:
+        note = None
+    if note is not None and needs_court and not hard:
+        skipped.append(note)  # the flagged code was not reviewed: never "clean"
+    if hard or (needs_court and note is None):
         bundle = build_grimoire(archive, signals, ctx.settings, prior_archive=prior)
-        adapter = _NoAdapter() if hard else deps.adapter_factory(ctx.settings)
+        adapter = _NoAdapter() if hard else deps.adapter_factory(ctx.settings)  # an unknown provider raises here
         court = run_court(bundle, signals, adapter, ctx.settings, skipped_checks=skipped)
         verdict, hunter, advocate, ai_unavailable = court.verdict, court.hunter, court.advocate, court.ai_unavailable
+        if court.ai_unavailable:
+            note = ai_failed_note(court.failure_reason)
     else:
         coverage = compute_coverage(archive, signals, ctx.settings, None)
         verdict = judge(GulyabaniGrimoire(excerpts=[]), None, None, signals, hard_proof=False, settings=ctx.settings,
                         coverage=coverage, skipped_checks=skipped)
     card = render_card(
         ctx.extension_id, ctx.display_name, ctx.version, verdict, hunter, advocate, ai_unavailable,
-        bundle=bundle, signals=signals, skipped_checks=skipped, malicious_list=ctx.info,
+        bundle=bundle, signals=signals, skipped_checks=skipped, malicious_list=ctx.info, ai_court_note=note,
+        archive=archive,  # task 24.1: every quote is re-verified against the file text
     )
     _save(ctx, card, signals, bundle)
     return card

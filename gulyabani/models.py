@@ -13,6 +13,11 @@ Severity = Literal["high", "medium", "low"]
 Reachability = Literal["reachable", "not-reachable", "indeterminate"]
 # How the stored verdict "unscanned" is written in user-facing JSON (CLI and API).
 OUTPUT_VERDICT_COULD_NOT_BE_CHECKED = "could_not_be_checked"
+# Added to user-facing JSON so `verdict.confidence` is never read as a probability (task 24.5).
+INTERNAL_SCORE_NOTE = (
+    "verdict.confidence is an internal evidence-strength score made by the Judge's fixed rules. "
+    "It is not a probability and is never shown on the card; see evidence_strength instead."
+)
 
 
 class GulyabaniError(Exception):
@@ -56,6 +61,20 @@ ExcerptKind = Literal["code", "metadata", "manifest", "diff", "decoded", "sensit
 
 
 @dataclass
+class EntryProblem:
+    """Something odd about one entry name in the ZIP directory, found while reading (task 24.4).
+
+    `kind` is "duplicate" (the same name more than once), "unsafe_path" (../, an absolute path or a
+    drive letter) or "symlink" (a symbolic link entry). Nothing is ever extracted or followed.
+    """
+
+    kind: Literal["duplicate", "unsafe_path", "symlink"]
+    path: str  # the entry name as written in the archive
+    detail: str  # plain words: the reason, the link target, or the names the copies were read as
+    other_paths: list[str] = field(default_factory=list)  # duplicates: the names the other copies were read as
+
+
+@dataclass
 class ArchiveContents:
     entries: dict[str, ArchiveEntry]  # file path -> entry
     raw_bytes: bytes  # original .vsix bytes (for SHA-256 hashing)
@@ -64,6 +83,8 @@ class ArchiveContents:
     # changes entries or raw_bytes and is not part of equality or serialization.
     # Values are text_view.TextView (typed Any to keep models free of imports).
     views: dict[str, Any] = field(default_factory=dict, repr=False, compare=False)
+    # Odd entry names found while reading: duplicates, unsafe paths, symbolic links (task 24.4).
+    problems: list[EntryProblem] = field(default_factory=list)
 
     def get(self, path: str) -> ArchiveEntry | NotFoundType:
         """The entry at `path` (text or binary), or NotFound."""
@@ -278,6 +299,10 @@ class Finding:
     # "uncertain"), and the line number of each line in `quote` (quote.split("\n") has the same length).
     confidence: str | None = None
     line_numbers: list[int] = field(default_factory=list)
+    # Extension cards (tasks 24.1, 24.4, 24.6): set when the quote was re-verified against the file.
+    column: int | None = None  # 1-based column of the quote's match; shown for cut quotes and dense files
+    physical_line: int | None = None  # physical line of a virtual line (dense JS/TS); None otherwise
+    location_label: str | None = None  # a place that is not a line, e.g. "extension/a.png, first bytes"
 
 
 @dataclass
@@ -310,6 +335,10 @@ class XRayCard:
     skipped_checks: list[str] = field(default_factory=list)  # checks that did not run, and why
     malicious_list: MaliciousListInfo | None = None  # None: the check was not run
     notes: list[str] = field(default_factory=list)
+    # Why the AI court (Hunter, Gulyabani, AI-assisted Judge) did not run, in plain words. None when it ran.
+    ai_court_note: str | None = None
+    # "high", "medium" or "low", from fixed rules (task 24.5). None for "clean" and "could not be checked".
+    evidence_strength: str | None = None
     # What the card is about. "extension" cards use extension_id and version. "contract" cards (Contract
     # Gate) leave those two empty and put the source name in display_name.
     subject_kind: Literal["extension", "contract"] = "extension"
@@ -324,7 +353,9 @@ class XRayCard:
         card. The stored form keeps "unscanned" so saved rows still load.
         """
         text = self.to_json()
-        if self.subject_kind != "extension" or self.verdict.verdict != "unscanned":
+        if self.subject_kind != "extension":
+            return text
+        if self.verdict.verdict != "unscanned":
             return text
         raw = json.loads(text)
         raw["verdict"]["verdict"] = OUTPUT_VERDICT_COULD_NOT_BE_CHECKED
@@ -338,11 +369,17 @@ class XRayCard:
                 del raw[key]
             for finding in raw["findings"]:
                 del finding["confidence"], finding["line_numbers"]
+            raw["internal_score_note"] = INTERNAL_SCORE_NOTE  # task 24.5: the score is labelled, never shown
+        else:
+            for finding in raw["findings"]:
+                del finding["column"], finding["physical_line"], finding["location_label"]
         return json.dumps(raw, sort_keys=True)
 
     @classmethod
     def from_json(cls, data: str) -> XRayCard:
         raw = json.loads(data)
+        raw.pop("internal_score_note", None)  # a fixed label, not a card field
+        raw.pop("version_diff", None)  # output-only field of the MCP scan_archive tool
         verdict = dict(raw["verdict"])
         if verdict.get("verdict") == OUTPUT_VERDICT_COULD_NOT_BE_CHECKED:  # the output form (to_output_json)
             verdict["verdict"] = "unscanned"

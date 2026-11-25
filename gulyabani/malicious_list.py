@@ -20,6 +20,7 @@ from typing import Any, Literal
 from gulyabani.config import Settings
 from gulyabani.ingester import IngestError, SafeHttp
 from gulyabani.models import MaliciousListInfo, Signal
+from gulyabani.quotes import clip_head
 
 log = logging.getLogger(__name__)
 
@@ -159,7 +160,7 @@ def check_extension(extension_id: str, version: str, conn: sqlite3.Connection) -
         severity="high",
         file_path=None,
         line_number=None,
-        evidence_text=text[:200],
+        evidence_text=clip_head(text, 200),
         extra={"list_entry": entry, "source": MALICIOUS_LIST_URL},
     )
     return MaliciousListCheck("listed", [signal])

@@ -18,6 +18,7 @@ from dataclasses import dataclass
 
 from gulyabani.constants import DENSE_LINE_CLIP, DENSE_WINDOW_LINES
 from gulyabani.models import Excerpt, ExcerptKind, Severity
+from gulyabani.quotes import clip_span
 from gulyabani.text_view import TextView
 
 TRUNCATION_MARKER = "[…truncated]"
@@ -43,15 +44,10 @@ def clip(line: str, start_col: int, limit: int = DENSE_LINE_CLIP) -> str:
     """At most `limit` characters of `line` from `start_col` (1-based), with `…` marks.
 
     A leading `…` is added when the text starts after column 1 and a trailing `…`
-    when more characters follow the clipped part (Req 19.7).
+    when more characters follow the clipped part (Req 19.7). Uses the shared helper
+    in gulyabani/quotes.py (task 24.2).
     """
-    begin = max(start_col, 1) - 1
-    text = line[begin : begin + limit]
-    if start_col > 1:
-        text = ELLIPSIS + text
-    if begin + limit < len(line):
-        text += ELLIPSIS
-    return text
+    return clip_span(line, max(start_col, 1) - 1, limit)
 
 
 def window(view: TextView, hit_lines: Iterable[int]) -> list[WindowSpan]:

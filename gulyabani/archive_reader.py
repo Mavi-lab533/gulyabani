@@ -2,17 +2,25 @@
 
 The archive is opened from bytes with zipfile and BytesIO only. Nothing is
 extracted, written to disk, or executed (Req 2.1).
+
+Odd entries (task 24.4) are read like any other entry and recorded in
+`ArchiveContents.problems`:
+- A name that appears more than once: every copy is read. The last copy keeps the
+  name; each earlier copy is read as `<name>.duplicate-N.<ext>`.
+- An unsafe name (`../`, an absolute path, a drive letter): recorded, read as data.
+- A symbolic link entry: recorded with its target text, read as data, never followed.
 """
 
 from __future__ import annotations
 
 import io
 import json
+import re
 import zipfile
 from pathlib import PurePosixPath
 from typing import Literal
 
-from gulyabani.models import ArchiveContents, ArchiveEntry, GulyabaniError
+from gulyabani.models import ArchiveContents, ArchiveEntry, EntryProblem, GulyabaniError
 
 MANIFEST_PATH = "extension/package.json"
 DEFAULT_MAX_TEXT_FILE_BYTES = 5_242_880
@@ -22,12 +30,13 @@ TEXT_EXTENSIONS = frozenset(
     {
         ".js", ".mjs", ".cjs", ".ts", ".jsx", ".tsx", ".json", ".html", ".css",
         ".md", ".txt", ".xml", ".yml", ".yaml", ".sh", ".ps1", ".py",
+        ".svg",  # task 24.4: SVG is text that can hold script; it is read as text, never rendered
     }
 )
-# Req 3.1: image and font files are never reported as unread.
+# Req 3.1: image and font files are never reported as unread. SVG is not in this list: it is text.
 IMAGE_FONT_EXTENSIONS = frozenset(
     {
-        ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".webp", ".svg", ".tif", ".tiff",
+        ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".webp", ".tif", ".tiff",
         ".woff", ".woff2", ".ttf", ".otf", ".eot",
     }
 )
@@ -115,13 +124,14 @@ def read_archive(
             _check_unpacked_size(archive, max_unpacked_bytes)
             _check_manifest(archive)
             entries: dict[str, ArchiveEntry] = {}
-            for info in archive.infolist():
-                if info.is_dir():
-                    continue
+            problems: list[EntryProblem] = []
+            files = [info for info in archive.infolist() if not info.is_dir()]
+            keys = _entry_keys(files)
+            for info, key in zip(files, keys, strict=True):
                 data = archive.read(info)
-                entries[info.filename] = ArchiveEntry(
-                    info.filename, _decode(info.filename, data, max_text_file_bytes)
-                )
+                entries[key] = ArchiveEntry(key, _decode(key, data, max_text_file_bytes))
+                problems += _name_problems(info, data)
+            problems += _duplicate_problems(files, keys)
     except ArchiveReadError:
         raise
     except (zipfile.BadZipFile, zipfile.LargeZipFile, NotImplementedError, RuntimeError,
@@ -129,7 +139,82 @@ def read_archive(
         raise ArchiveReadError(
             "not_a_zip", f"The file could not be opened as a ZIP archive: {exc}"
         ) from None
-    return ArchiveContents(entries=entries, raw_bytes=raw_bytes, size_bytes=len(raw_bytes))
+    return ArchiveContents(entries=entries, raw_bytes=raw_bytes, size_bytes=len(raw_bytes), problems=problems)
+
+
+# --- odd entry names (task 24.4) --------------------------------------------------------------------
+
+_DRIVE = re.compile(r"^[A-Za-z]:")
+SYMLINK_MODE = 0o120000
+
+
+def duplicate_name(path: str, copy: int, taken: set[str]) -> str:
+    """The name an earlier copy of a duplicate entry is read as: `main.js` -> `main.duplicate-1.js`."""
+    parent, _, name = path.rpartition("/")
+    stem, dot, suffix = name.partition(".") if not name.startswith(".") else (name, "", "")
+    base = f"{stem}.duplicate-{copy}{dot}{suffix}"
+    candidate = f"{parent}/{base}" if parent else base
+    while candidate in taken:  # a real file already has that name
+        copy += 1000
+        base = f"{stem}.duplicate-{copy}{dot}{suffix}"
+        candidate = f"{parent}/{base}" if parent else base
+    return candidate
+
+
+def _entry_keys(files: list[zipfile.ZipInfo]) -> list[str]:
+    """One unique key per entry. The last copy of a name keeps the name (that copy wins when the
+    archive is unpacked); every earlier copy is read under a `.duplicate-N` name, so no copy is skipped."""
+    total: dict[str, int] = {}
+    for info in files:
+        total[info.filename] = total.get(info.filename, 0) + 1
+    taken = set(total)
+    seen: dict[str, int] = {}
+    keys: list[str] = []
+    for info in files:
+        name = info.filename
+        seen[name] = seen.get(name, 0) + 1
+        if seen[name] == total[name]:
+            keys.append(name)
+        else:
+            key = duplicate_name(name, seen[name], taken)
+            taken.add(key)
+            keys.append(key)
+    return keys
+
+
+def unsafe_path_reason(name: str) -> str | None:
+    """Why an entry name could escape the extension folder, or None when it is safe."""
+    if name.startswith(("/", "\\")):
+        return "absolute path"
+    if _DRIVE.match(name):
+        return "Windows drive path"
+    if ".." in re.split(r"[\\/]", name):
+        return "climbs out of its folder (../)"
+    return None
+
+
+def _name_problems(info: zipfile.ZipInfo, data: bytes) -> list[EntryProblem]:
+    """Unsafe names and symbolic links. The names are only recorded; nothing is extracted or followed."""
+    found: list[EntryProblem] = []
+    for name in dict.fromkeys((info.orig_filename, info.filename)):
+        reason = unsafe_path_reason(name)
+        if reason is not None:
+            found.append(EntryProblem("unsafe_path", name, reason))
+            break
+    if (info.external_attr >> 16) & 0o170000 == SYMLINK_MODE:
+        target = data[:200].decode("utf-8", errors="replace")
+        found.append(EntryProblem("symlink", info.filename, target))
+    return found
+
+
+def _duplicate_problems(files: list[zipfile.ZipInfo], keys: list[str]) -> list[EntryProblem]:
+    copies: dict[str, list[str]] = {}
+    for info, key in zip(files, keys, strict=True):
+        copies.setdefault(info.filename, []).append(key)
+    return [
+        EntryProblem("duplicate", name, f"{len(read_as)} copies", [k for k in read_as if k != name])
+        for name, read_as in copies.items() if len(read_as) > 1
+    ]
 
 
 def unread_reason(

@@ -27,6 +27,7 @@ from gulyabani.xray_card import (
     malicious_list_line,
     render_card,
 )
+from tests.card_helpers import archive_for
 from tests.court_helpers import sig
 from tests.judge_helpers import HIGH, LOW, MEDIUM, grimoire_of, coverage_of, ex
 
@@ -42,6 +43,8 @@ def verdict(kind: str, reasons: list[str] | None = None, citations: list[int] | 
 
 def card(v: Verdict, hunter=None, advocate=None, **kw) -> XRayCard:  # type: ignore[no-untyped-def]
     kw.setdefault("malicious_list", NOT_LISTED)
+    # Task 24.1: the card re-verifies quotes against the file text, so the test gives it that text.
+    kw.setdefault("archive", archive_for(kw.get("signals", ()), kw.get("bundle")))
     return render_card("acme.tool", "Acme Tool", "1.2.3", v, hunter, advocate, **kw)
 
 
@@ -94,11 +97,14 @@ def test_the_summary_names_at_most_two_kinds_of_behavior() -> None:
 def test_findings_from_cited_excerpts_use_their_code_line_as_the_quote() -> None:
     bundle = grimoire_of(
         ex(1, path=A_JS, text="[dense file] physical line 1, columns 5-9\nfetch(evilUrl);\nlet x;", severity=MEDIUM),
-        ex(2, path=A_JS, text="added in this version\ncp.exec(cmd);", severity=HIGH),
+        ex(2, path="extension/src/b.js", text="added in this version\ncp.exec(cmd);", severity=HIGH),
     )
     c = card(verdict("suspicious", citations=[1, 2]), bundle=bundle, signals=[RAW_IP])
-    # Excerpt 1 has a second code line ("let x;"), so its quote ends with the "…" marker.
-    assert [f.quote for f in c.findings] == ["fetch(evilUrl);\u2026", "cp.exec(cmd);"]
+    # Task 24.1: each quote is one verified line of the file, cited at that line. Excerpt 1's quote is its
+    # first code line, which is the whole of line 1, so it has no mark (it was "fetch(evilUrl);…"). Excerpt 2
+    # moved to b.js: two different texts cannot both be line 1 of a.js.
+    assert [f.quote for f in c.findings] == ["fetch(evilUrl);", "cp.exec(cmd);"]
+    assert [(f.start_line, f.end_line) for f in c.findings] == [(1, 1), (1, 1)]
     assert [f.excerpt_number for f in c.findings] == [1, 2]
     assert all(f.phrase and f.technical for f in c.findings)
 
@@ -165,7 +171,8 @@ def test_unproven_claims_are_listed_apart_from_findings() -> None:
 
 
 def test_build_findings_for_an_unscanned_verdict_is_empty() -> None:
-    assert build_findings(verdict("unscanned"), None, [RAW_IP]) == ([], 0)
+    # Task 24.1: build_findings also returns how many quotes could not be re-verified.
+    assert build_findings(verdict("unscanned"), None, [RAW_IP]) == ([], 0, 0)
 
 
 def test_a_cut_quote_always_ends_with_an_ellipsis() -> None:
@@ -176,7 +183,9 @@ def test_a_cut_quote_always_ends_with_an_ellipsis() -> None:
     c = card(verdict("suspicious"), signals=[sig("raw_ip", MEDIUM, A_JS, 3, long_line), multi, short, exact])
     quotes = {f.start_line: f.quote for f in c.findings}
     assert quotes[3] == "x" * 159 + "\u2026" and len(quotes[3]) == 160
-    assert quotes[4] == "first line\u2026" and quotes[5] == "whole line" and quotes[6] == "y" * 160
+    # Task 24.1: a quote is one verified line of the file. Line 4 of the file is exactly "first line", so
+    # the quote is that whole line and carries no mark (it was "first line…" when the evidence was quoted).
+    assert quotes[4] == "first line" and quotes[5] == "whole line" and quotes[6] == "y" * 160
 
 
 def test_a_cut_excerpt_quote_is_marked_too() -> None:

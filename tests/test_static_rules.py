@@ -45,13 +45,16 @@ def test_evidence_is_cut_to_200_characters() -> None:
     line = f'var u = "http://evil.example.invalid/{"a" * 400}";'
     (signal,) = of_type(scan({JS: line}), "external_url")
     assert len(signal.evidence_text) == 200
-    assert signal.evidence_text.startswith("http://evil.example.invalid/")
+    # Task 24.2: the text starts after column 1, so it begins with "…" (it was cut at the start).
+    assert signal.evidence_text.startswith("\u2026http://evil.example.invalid/")
+    assert signal.evidence_text.endswith("\u2026")
 
 
 def test_signal_has_path_line_type_and_severity() -> None:
     (signal,) = of_type(scan({JS: f'a();\nvar u = "{EVIL}";'}), "external_url")
     assert (signal.file_path, signal.line_number, signal.severity) == (JS, 2, "low")
-    assert signal.evidence_text == EVIL + '";'  # from the hit column to the end of the line
+    # From the hit column to the end of the line; task 24.2: "…" marks the cut start.
+    assert signal.evidence_text == "\u2026" + EVIL + '";'
 
 
 def test_undecodable_file_gives_a_skipped_check_and_scanning_continues() -> None:
@@ -490,7 +493,8 @@ def test_child_process_signal_cites_the_call_line() -> None:
     code = "const cp = require('child_process');\n\nfunction go() {\n  cp.exec('ls');\n}\n"
     (signal,) = of_type(scan({JS: code}), "child_process")
     assert signal.line_number == 4
-    assert signal.evidence_text.startswith("cp.exec(")
+    # Task 24.2: the line starts with two spaces before the hit, so the evidence begins with "…".
+    assert signal.evidence_text == "\u2026cp.exec('ls');"
 
 
 def test_similarly_named_functions_are_not_flagged() -> None:

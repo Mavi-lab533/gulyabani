@@ -6,10 +6,13 @@ on stdin and stdout. Supported methods: `initialize`, the `notifications/initial
 to stderr.
 
 Tools (none of them uses the network or an AI model):
-- `scan_archive(path)`: scan a local .vsix/.zip file with the normal pipeline, offline and with
-  Stage 1 only, and return the X-Ray Card as JSON. A file that cannot be read gives the verdict
-  "could_not_be_checked" with the reason, never "clean".
-- `list_malicious_entries()`: the entries of the saved copy of the Open VSX malicious list.
+- `scan_archive(path, previous_path=None)`: scan a local .vsix/.zip file with the normal pipeline,
+  offline and with Stage 1 only, and return the X-Ray Card as JSON. A file that cannot be read gives
+  the verdict "could_not_be_checked" with the reason, never "clean". The result always has a
+  `version_diff` field: "compared" with an earlier version, or "skipped" with the reason ("version
+  diff skipped: no earlier version available"), which is also listed in `skipped_checks`.
+- `list_malicious_entries()`: the entries of the saved copy of the Open VSX malicious list, with
+  `stale` when the copy is out of date and a note when the database cannot be read.
 - `explain_verdict(verdict)`: a short plain-English explanation of a verdict value.
 
 Known limits (also listed in docs/mcp-server.md):
@@ -21,6 +24,7 @@ Known limits (also listed in docs/mcp-server.md):
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import logging
 import os
@@ -28,6 +32,7 @@ import sqlite3
 import sys
 import tempfile
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import IO, Any
 
@@ -46,6 +51,8 @@ SERVER_VERSION = "0.1.0"
 DEFAULT_PROTOCOL_VERSION = "2024-11-05"
 SUPPORTED_PROTOCOL_VERSIONS = frozenset({"2024-11-05", "2025-03-26", "2025-06-18"})
 ARCHIVE_SUFFIXES = (".vsix", ".zip")
+VERSION_DIFF_SKIPPED = "version diff skipped: no earlier version available"
+OFFLINE_AI_REASON = "the MCP server works offline and never calls an AI model"
 
 PARSE_ERROR, INVALID_REQUEST, METHOD_NOT_FOUND, INVALID_PARAMS, INTERNAL_ERROR = (
     -32700, -32600, -32601, -32602, -32603,
@@ -125,18 +132,30 @@ def _copy_saved_list(source_db: str, target_db: Path) -> None:
         conn.close()
 
 
-def _load_saved_list(database_path: str) -> tuple[list[str], Any] | None:
-    """(ids, fetched_at) from the database at `database_path`, opened read-only, or None."""
+def _load_saved_list(database_path: str, *, strict: bool = False) -> tuple[list[str], Any] | None:
+    """(ids, fetched_at) from the database at `database_path`, opened read-only, or None when there is none.
+
+    With `strict`, a database that exists but cannot be read raises sqlite3.Error, so the caller can
+    say so instead of reporting "no saved copy". A database without the list table has no copy.
+    """
     path = Path(database_path).expanduser()
     if not path.is_file():
         return None
     try:
         conn = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
     except sqlite3.Error:
+        if strict:
+            raise
         return None
     try:
         return load_cached(conn)
+    except sqlite3.OperationalError as error:
+        if strict and "no such table" not in str(error):
+            raise
+        return None
     except sqlite3.Error:
+        if strict:
+            raise
         return None
     finally:
         conn.close()
@@ -145,56 +164,125 @@ def _load_saved_list(database_path: str) -> tuple[list[str], Any] | None:
 # --- tools ------------------------------------------------------------------------------------------------------
 
 
-def scan_archive(path: str, settings: Settings) -> dict[str, Any]:
-    """Scan a local archive offline (Stage 1 only) and return the X-Ray Card as a JSON object."""
+class _Unreadable(Exception):
+    """A local archive that cannot be scanned. The message is the plain reason."""
+
+
+def _read_local(path: str, settings: Settings) -> tuple[bytes, ExtensionMeta]:
+    """(raw bytes, manifest data) of a local archive. Raises _Unreadable with the plain reason."""
     file = Path(path).expanduser()
     if not file.is_file():
-        return _could_not_be_checked(f"the file {path} does not exist or is not a file")
+        raise _Unreadable(f"the file {path} does not exist or is not a file")
     if file.suffix.lower() not in ARCHIVE_SUFFIXES:
-        return _could_not_be_checked(f"the file {path} is not a .vsix or .zip archive")
+        raise _Unreadable(f"the file {path} is not a .vsix or .zip archive")
     try:
         if file.stat().st_size > settings.max_archive_size_mb * 1024 * 1024:
-            return _could_not_be_checked(f"Archive too large to scan (over {settings.max_archive_size_mb} MB)")
+            raise _Unreadable(f"Archive too large to scan (over {settings.max_archive_size_mb} MB)")
         raw = file.read_bytes()
     except OSError as error:
-        return _could_not_be_checked(f"the file {path} could not be read ({error.strerror or type(error).__name__})")
+        raise _Unreadable(f"the file {path} could not be read ({error.strerror or type(error).__name__})") from None
     try:
         manifest = json.loads(read_archive(raw).entries[MANIFEST_PATH].content)  # type: ignore[arg-type]
     except (ArchiveReadError, KeyError, TypeError, ValueError) as error:
-        return _could_not_be_checked(f"the archive could not be read ({error})")
+        raise _Unreadable(f"the archive could not be read ({error})") from None
     meta = _meta_from_manifest(manifest if isinstance(manifest, dict) else {})
     if meta is None:
-        return _could_not_be_checked("package.json has no valid publisher, name and version")
-    import hashlib
+        raise _Unreadable("package.json has no valid publisher, name and version")
+    return raw, meta
 
-    record = VersionRecord(meta.version, meta, hashlib.sha256(raw).hexdigest(), raw)
-    result = IngestResult(meta, record, None)
+
+def _record(raw: bytes, meta: ExtensionMeta) -> VersionRecord:
+    return VersionRecord(meta.version, meta, hashlib.sha256(raw).hexdigest(), raw)
+
+
+def _earlier_version(
+    previous_path: str | None, meta: ExtensionMeta, settings: Settings
+) -> tuple[VersionRecord | None, dict[str, str]]:
+    """(the earlier version's record or None, the `version_diff` result). A skip always says why."""
+    if previous_path is None:
+        return None, {"status": "skipped", "note": VERSION_DIFF_SKIPPED}
+    try:
+        raw, earlier = _read_local(previous_path, settings)
+    except _Unreadable as error:
+        return None, {"status": "skipped", "note": f"{VERSION_DIFF_SKIPPED} ({error})"}
+    if (earlier.namespace, earlier.name) != (meta.namespace, meta.name):
+        why = f"the earlier archive is a different extension, {earlier.namespace}.{earlier.name}"
+        return None, {"status": "skipped", "note": f"{VERSION_DIFF_SKIPPED} ({why})"}
+    if earlier.version == meta.version:
+        why = f"the earlier archive has the same version, {earlier.version}"
+        return None, {"status": "skipped", "note": f"{VERSION_DIFF_SKIPPED} ({why})"}
+    return _record(raw, earlier), {"status": "compared", "note": f"compared with version {earlier.version}"}
+
+
+def _with_diff(card: dict[str, Any], diff: dict[str, str]) -> dict[str, Any]:
+    card["version_diff"] = diff
+    if diff["status"] == "skipped" and diff["note"] not in card.get("skipped_checks", []):
+        card.setdefault("skipped_checks", []).append(diff["note"])
+    return card
+
+
+def scan_archive(path: str, settings: Settings, previous_path: str | None = None) -> dict[str, Any]:
+    """Scan a local archive offline (Stage 1 only) and return the X-Ray Card as a JSON object.
+
+    `previous_path` is an optional earlier version of the same extension, for the version diff
+    (Possession). Without a usable one, the card says "version diff skipped: no earlier version
+    available" and why; it is never left out silently and never read as "no changes".
+    """
+    no_diff = {"status": "skipped", "note": VERSION_DIFF_SKIPPED}
+    try:
+        raw, meta = _read_local(path, settings)
+    except _Unreadable as error:
+        return _with_diff(_could_not_be_checked(str(error)), no_diff)
+    prior, diff = _earlier_version(previous_path, meta, settings)
+    skipped = [diff["note"]] if diff["status"] == "skipped" else []
+    result = IngestResult(meta, _record(raw, meta), prior)
     with tempfile.TemporaryDirectory(prefix="gulyabani-mcp-") as folder:
         database = Path(folder) / "scan.db"
         _copy_saved_list(settings.database_path, database)
         offline = settings.model_copy(update={"database_path": str(database)})
         deps = PipelineDeps(ingest=lambda *args, **kwargs: result, http_factory=lambda _s: OfflineHttp())  # type: ignore[arg-type,return-value]
         try:
-            card = run_scan(f"{meta.namespace}.{meta.name}", None, True, offline, deps=deps)
+            card = run_scan(f"{meta.namespace}.{meta.name}", None, True, offline, deps=deps,
+                            ai_skip_reason=OFFLINE_AI_REASON, extra_skipped=skipped)
         except (PipelineError, GulyabaniError) as error:
-            return _could_not_be_checked(f"the scan could not finish ({error})", meta.display_name)
-    return json.loads(card.to_output_json())
+            return _with_diff(_could_not_be_checked(f"the scan could not finish ({error})", meta.display_name), diff)
+    return _with_diff(json.loads(card.to_output_json()), diff)
 
 
 def list_malicious_entries(settings: Settings) -> dict[str, Any]:
-    """The saved copy of the Open VSX malicious list, read-only. Nothing is downloaded."""
-    saved = _load_saved_list(settings.database_path)
+    """The saved copy of the Open VSX malicious list, read-only. Nothing is downloaded.
+
+    Says plainly when there is no saved copy, when the database cannot be read, and when the copy is
+    older than MALICIOUS_LIST_MAX_AGE_S (`stale`). An empty list is never shown without a reason.
+    """
+    try:
+        saved = _load_saved_list(settings.database_path, strict=True)
+    except sqlite3.Error as error:
+        return {
+            "entries": [], "source": MALICIOUS_LIST_URL, "fetched_at": None, "stale": None,
+            "note": f"The saved copy could not be read ({type(error).__name__}). Nothing was fetched.",
+        }
     if saved is None:
         return {
-            "entries": [], "source": MALICIOUS_LIST_URL, "fetched_at": None,
+            "entries": [], "source": MALICIOUS_LIST_URL, "fetched_at": None, "stale": None,
             "note": "There is no saved copy of the list. Run a normal scan once to download it. Nothing was fetched.",
         }
     ids, fetched = saved
+    age = int((datetime.now(UTC) - fetched).total_seconds())
+    stale = age > settings.malicious_list_max_age_s
+    note = "This is the saved copy. Nothing was fetched."
+    if stale:
+        note = (
+            f"The saved copy is out of date: it was saved {age} seconds ago and the limit is "
+            f"{settings.malicious_list_max_age_s} seconds. Nothing was fetched."
+        )
     return {
         "entries": [{"id": entry, "source": MALICIOUS_LIST_URL} for entry in sorted(ids)],
         "source": MALICIOUS_LIST_URL,
         "fetched_at": fetched.isoformat(),
-        "note": "This is the saved copy; it may be out of date. Nothing was fetched.",
+        "age_seconds": age,
+        "stale": stale,
+        "note": note,
     }
 
 
@@ -218,7 +306,16 @@ TOOLS: list[dict[str, Any]] = [
         ),
         "inputSchema": {
             "type": "object",
-            "properties": {"path": {"type": "string", "description": "Path to a local .vsix or .zip file."}},
+            "properties": {
+                "path": {"type": "string", "description": "Path to a local .vsix or .zip file."},
+                "previous_path": {
+                    "type": "string",
+                    "description": (
+                        "Optional path to an earlier version of the same extension, for the version diff. "
+                        "Without it the card says the version diff was skipped."
+                    ),
+                },
+            },
             "required": ["path"],
             "additionalProperties": False,
         },
@@ -246,7 +343,10 @@ def _run_tool(name: str, arguments: dict[str, Any], settings_factory: Callable[[
         path = arguments.get("path")
         if not isinstance(path, str) or not path.strip():
             raise ToolInputError("scan_archive needs a 'path' string.")
-        return scan_archive(path, settings_factory())
+        previous = arguments.get("previous_path")
+        if previous is not None and (not isinstance(previous, str) or not previous.strip()):
+            raise ToolInputError("scan_archive 'previous_path' must be a non-empty string when given.")
+        return scan_archive(path, settings_factory(), previous)
     if name == "list_malicious_entries":
         return list_malicious_entries(settings_factory())
     if name == "explain_verdict":

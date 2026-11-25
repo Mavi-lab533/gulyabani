@@ -184,9 +184,9 @@ def _is_fixed(schema: Any, value: str) -> bool:
 
 def clip_with_marker(text: str, max_chars: int) -> str:
     """`text` cut to at most `max_chars` characters; a cut text ends with `…` so it never looks complete."""
-    if len(text) <= max_chars:
-        return text
-    return text[: max_chars - 1] + "\u2026" if max_chars >= 1 else ""
+    from gulyabani.quotes import clip_head
+
+    return clip_head(text, max_chars)
 
 
 def cap_strings(value: Any, schema: Any, max_chars: int) -> Any:
