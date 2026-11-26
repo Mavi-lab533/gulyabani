@@ -16,7 +16,7 @@ import pytest
 
 from gulyabani import store
 from gulyabani.constants import RULESET_VERSION
-from gulyabani.court.judge import STAGE1_BENIGN_NOTE, UNSURE_REASON, judge
+from gulyabani.court.judge import COULD_NOT_BE_CHECKED, STAGE1_BENIGN_NOTE, STAGE1_FLOOR_NOTE, UNSURE_REASON, judge
 from gulyabani.db import open_db, run_migrations
 from gulyabani.models import AgentResponse, Excerpt, MaliciousListInfo, Verdict, XRayCard
 from gulyabani.pipeline import decide_cache
@@ -31,6 +31,9 @@ A_JS = "extension/src/a.js"
 B_JS = "extension/src/b.js"
 REWORDED = (
     "AI reviewers judged these Stage 1 signals benign. They stay listed because AI cannot lower deterministic checks."
+)
+FLOOR_WORDING = (
+    "The AI court's result was lower than these Stage 1 checks. They stay listed because AI cannot lower deterministic checks."
 )
 
 
@@ -58,7 +61,23 @@ def test_a_floor_win_keeps_the_court_citations_and_adds_the_stage_one_ones() -> 
     v = run(bundle, agent("malicious", bundle, [1]), None, [signal])  # a weak accusation: the court says clean
     assert v.verdict == "suspicious" and v.citations == [1, 2]
     assert any("raw ip (medium)" in r for r in v.reasons)
-    assert v.stage1_signals_note == REWORDED
+    # Group 27c: an agent accused, so the models did not judge the signals benign. Old assertion: == REWORDED.
+    assert v.stage1_signals_note == FLOOR_WORDING
+
+
+def test_the_benign_wording_needs_no_accuser_and_two_proven_defenders() -> None:
+    bundle = grimoire_of(ex(1, severity=LOW, reach="indeterminate"))
+    signal = sig("raw_ip", MEDIUM, None, None, "203.0.113.5")
+    v = run(bundle, agent("clean", bundle, [1]), agent("clean", bundle, [1]), [signal])
+    assert v.verdict == "suspicious" and v.stage1_signals_note == REWORDED
+
+
+def test_the_other_wording_is_used_when_an_agent_accused() -> None:
+    bundle = grimoire_of(ex(1, severity=LOW, reach="indeterminate"))
+    signal = sig("raw_ip", MEDIUM, None, None, "203.0.113.5")
+    v = run(bundle, agent("malicious", bundle, [1]), agent("clean", bundle, [1]), [signal])
+    assert v.verdict == "suspicious" and v.stage1_signals_note == FLOOR_WORDING
+    assert STAGE1_FLOOR_NOTE == FLOOR_WORDING
 
 
 def test_unsure_answers_with_a_signal_give_the_floor_not_could_not_be_checked() -> None:
@@ -68,6 +87,17 @@ def test_unsure_answers_with_a_signal_give_the_floor_not_could_not_be_checked() 
     assert (v.verdict, v.confidence) == ("suspicious", 0.4)
     assert v.reasons[0] == UNSURE_REASON  # the unsure court answer stays listed
     assert v.stage1_signals_note == ""  # the models did not judge the signal benign
+
+
+def test_unsure_answers_with_a_signal_set_no_note_and_the_card_keeps_the_unsure_reason() -> None:
+    bundle = grimoire_of(ex(1, severity=MEDIUM))
+    unsure = AgentResponse("clean", 0.5, ["The evidence is ambiguous."], [])
+    signal = sig("raw_ip", MEDIUM, None, None, "203.0.113.5")
+    v = run(bundle, unsure, unsure, [signal])
+    assert v.verdict == "suspicious" and v.stage1_signals_note == ""
+    card = card_of(v, [signal], bundle)
+    assert UNSURE_REASON.removeprefix(COULD_NOT_BE_CHECKED) in card.skipped_checks
+    assert REWORDED not in card.notes and FLOOR_WORDING not in card.notes
 
 
 def test_unsure_answers_without_signals_are_still_could_not_be_checked() -> None:

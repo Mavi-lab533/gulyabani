@@ -57,6 +57,10 @@ NOT_SHOWN_NOTE = "Some evidence was not shown to reviewers."
 STAGE1_BENIGN_NOTE = (
     "AI reviewers judged these Stage 1 signals benign. They stay listed because AI cannot lower deterministic checks."
 )
+STAGE1_FLOOR_NOTE = (
+    "The AI court's result was lower than these Stage 1 checks. "
+    "They stay listed because AI cannot lower deterministic checks."
+)
 COULD_NOT_BE_CHECKED = "Could not be checked: "
 UNPROVEN = "Unproven: "
 RED_FLAG = "Red flag: "
@@ -471,15 +475,29 @@ def _apply_uncertainty_cap(v: Verdict, uncertain: bool) -> Verdict:
     return Verdict("unscanned", 0.0, [UNCHECKED_REASON], [], v.stage)
 
 
+def _both_defenders_proven(
+    hunter: AgentResponse | None, advocate: AgentResponse | None, bundle: GulyabaniGrimoire, signals: Sequence[Signal]
+) -> bool:
+    """True only when both agents answered and neither accused, and each backed its "clean" with a proven quote."""
+    if hunter is None or advocate is None:
+        return False
+    flags = red_flag_texts(signals)
+    claims = [assess_claim(role, r, bundle, flags) for role, r in (("Hunter", hunter), ("Devil's Advocate", advocate))]
+    return all(not c.accuses and c.proven for c in claims)
+
+
 def _apply_stage1_floor(
-    v: Verdict, core: Verdict, signals: Sequence[Signal], bundle: GulyabaniGrimoire, settings: Settings
+    v: Verdict, signals: Sequence[Signal], bundle: GulyabaniGrimoire, settings: Settings, *, benign: bool,
+    court_verdict: str,
 ) -> Verdict:
     """The deterministic floor (Group 27b): the AI court may raise a verdict, never lower it below Stage 1.
 
     The floor is the Stage 1 mapping of the signals alone (`uncertain=False`). When it is more severe than
     the court's verdict (`unscanned` < `clean` < `suspicious` < `malicious`), it wins: the court's reasons
-    and citations are kept and the Stage 1 reasons and citations are added. When both agents judged the
-    signals benign (the court's own answer was "clean"), the verdict carries the note that says so.
+    and citations are kept and the Stage 1 reasons and citations are added. The note (Group 27c) says
+    "judged benign" only when `benign` is true (no agent accused and both defenders were proven). When the
+    court itself returned "clean" or "suspicious" (`court_verdict`), it says the court's result was lower
+    than the Stage 1 checks. For unsure answers or an "unscanned" court result no note is set.
     Hard proof is not touched here: it is already decided by `_judge_core`.
     """
     floor = stage1_mapping(signals, bundle, settings, uncertain=False)
@@ -489,7 +507,12 @@ def _apply_stage1_floor(
         return v
     reasons = [*v.reasons, *(r for r in floor.reasons if r not in v.reasons)]
     citations = sorted({*v.citations, *floor.citations})
-    note = STAGE1_BENIGN_NOTE if core.verdict == "clean" else v.stage1_signals_note
+    if benign:
+        note = STAGE1_BENIGN_NOTE
+    elif court_verdict in ("clean", "suspicious"):
+        note = STAGE1_FLOOR_NOTE
+    else:
+        note = ""  # unsure answers or "unscanned": the card already says why, under "Could not be checked"
     return Verdict(floor.verdict, floor.confidence, reasons, citations, "stage1", note)  # type: ignore[arg-type]
 
 
@@ -545,7 +568,8 @@ def judge(
         _apply_injection_cap(core, signals, bundle, settings), coverage, hard_proof=hard_proof
     )
     capped = _apply_uncertainty_cap(capped, uncertain)
-    capped = _apply_stage1_floor(capped, core, signals, bundle, settings)
+    benign = not hard_proof and _both_defenders_proven(hunter, advocate, bundle, signals)
+    capped = _apply_stage1_floor(capped, signals, bundle, settings, benign=benign, court_verdict=core.verdict)
     extra = [r for r in red_flag_lines(signals) if r not in capped.reasons]
     skipped = skipped_check_lines(signals, skipped_checks, coverage)
     return replace(capped, reasons=[*capped.reasons, *extra, *skipped], coverage=coverage)

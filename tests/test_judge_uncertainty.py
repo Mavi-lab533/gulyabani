@@ -10,7 +10,7 @@ import pytest
 
 from gulyabani.court.judge import (
     COULD_NOT_BE_CHECKED,
-    STAGE1_BENIGN_NOTE,
+    STAGE1_FLOOR_NOTE,
     UNCHECKED_REASON,
     UNPROVEN,
     UNSURE_REASON,
@@ -144,7 +144,8 @@ def test_a_clean_answer_backed_by_a_quote_can_be_clean() -> None:
     unsure = AgentResponse("clean", 0.5, ["Looks fine."], [])
     v = run(bundle, unsure, agent("clean", bundle, [1]), MEDIUM_SIGNAL)
     # Group 27b: a backed "clean" answer cannot lower the Stage 1 floor. Old assertion: "clean" and 0.8.
-    assert v.verdict == "suspicious" and v.confidence == 0.7 and v.stage1_signals_note == STAGE1_BENIGN_NOTE
+    # Group 27c: only one defender was proven, so the note is the floor wording, not "judged benign".
+    assert v.verdict == "suspicious" and v.confidence == 0.7 and v.stage1_signals_note == STAGE1_FLOOR_NOTE
 
 
 def test_clean_is_never_more_certain_than_stage_two_allows() -> None:
