@@ -1,8 +1,7 @@
 # Web UI: Implementation tasks
 
-Built in group 26a. Group 26b added a server program and `gulyabani serve` (task 11). Open items: 8.3 and
-10.2 (the manual browser passes) and 10 as a whole. A person does them in a browser with
-`uv run gulyabani serve` (see `docs/web-ui.md`). Every code task needs tests first or together, and the
+Built in group 26a. Group 26b added a server program and `gulyabani serve` (task 11). The manual browser
+checks (8.3 and 10.2) were done on 2026-11-26. Every code task needs tests first or together, and the
 full suite must stay at 0 failed, 0 xfailed.
 
 - [x] 1. Read the existing storage and API code
@@ -43,19 +42,21 @@ full suite must stay at 0 failed, 0 xfailed.
   - [x] 7.1 Feed markup and script text through a card as quote, file name, display name and reason. Check it is shown as text and makes no element.
   - [x] 7.2 Include invisible and direction-control characters and check they show as `<U+XXXX>`.
 
-- [ ] 8. Accessibility checks (Requirement 7)
+- [x] 8. Accessibility checks (Requirement 7)
   - [x] 8.1 Test headings, table headers, skip link, `<details>` for collapsed evidence and a text equivalent for every icon.
   - [x] 8.2 Check text and background token pairs against 4.5:1 with a small script in `scripts/`.
-  - [ ] 8.3 Manual keyboard pass and 360 px pass, recorded in the report. Not done: needs a browser and a running server.
+  - [x] 8.3 Manual keyboard pass and 360 px pass, recorded in the report. Done on 2026-11-26 (see the note below).
+    - Note, 2026-11-26: Keyboard: Tab order on the contract card page is skip link, "All scans", "Close all evidence", "Evidence" summary; each shows a visible 2 px focus outline. Known small gap: after the last focusable element, focus falls back to the page body with no visible ring (polish item, not a blocker). Width: checked in Chrome DevTools device mode at 360 x 360. No horizontal page scrollbar, long text and file paths wrap, code blocks scroll inside their own box. Not covered by these checks: real phone hardware, other browsers, screen readers.
 
 - [x] 9. Documentation
   - [x] 9.1 Add `docs/web-ui.md` (routes, headers, what the UI does not do).
   - [x] 9.2 Add the limits to `docs/what-it-does-not-cover.md` (read-only, local, no login, no rate limit, as for the API).
   - [x] 9.3 Link the page from `docs/two-gates-one-court.md` and the README.
 
-- [ ] 10. Final check
+- [x] 10. Final check
   - [x] 10.1 Run the full suite and confirm 0 failed, 0 xfailed.
-  - [ ] 10.2 Confirm no network request is made by any UI page (static test plus a manual look at the browser's network panel). The static test is done (`tests/web_ui/test_static_and_injection.py`); the manual look is not.
+  - [x] 10.2 Confirm no network request is made by any UI page (static test plus a manual look at the browser's network panel). The static test is done (`tests/web_ui/test_static_and_injection.py`); the manual network check was done on 2026-11-26 (see the note below).
+    - Note, 2026-11-26: The page made only same-origin requests (page, ui.css, ui.js); Console showed "No issues". Not covered by these checks: real phone hardware, other browsers, screen readers.
 
 - [x] 11. Make the UI openable in a browser (group 26b)
   - [x] 11.1 Add `uvicorn` as a dependency (no extras). The lock file gained `uvicorn` and `click`, both BSD-3-Clause.
