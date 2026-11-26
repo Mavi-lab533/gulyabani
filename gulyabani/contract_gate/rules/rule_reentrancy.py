@@ -27,6 +27,10 @@ from ..finding import HIGH, LIKELY, Finding
 from ..solidity_text import split_statements, variable_write_pattern
 
 RULE_ID = "reentrancy"
+PLAIN_WORDS = (
+    "State is changed after an external call, so a called contract could re-enter this function "
+    "before the update and may see or use old values."
+)
 TITLE = "State changed after an external call"
 
 LOW_LEVEL_CALL = re.compile(r"\.\s*call\s*(?:\{|\()")

@@ -62,6 +62,36 @@ FILE_PAIRS: Dict[Tuple[str, str], Tuple[str, str, str]] = {
 }
 
 
+# One plain sentence per combination, keyed by the part of the rule id after PREFIX.
+# Conditional wording only: a combination is a pattern in the text, not an observed event.
+CORRELATION_PLAIN_WORDS: Dict[str, str] = {
+    "reentrancy+unchecked_call": (
+        "A function could be re-entered by a called contract and also ignores whether a call worked, "
+        "so its bookkeeping may end up wrong."),
+    "access_control+selfdestruct": (
+        "A sensitive function with no caller check also reaches selfdestruct, so the contract "
+        "could be removed by whoever calls it."),
+    "access_control+delegatecall": (
+        "A sensitive function with no caller check also runs a delegatecall to a target that is not "
+        "fixed, which could let outside code run with this contract's storage."),
+    "access_control+arithmetic": (
+        "A sensitive function with no caller check also does arithmetic that may wrap or cut off "
+        "digits without an error."),
+    "oracle+front_running": (
+        "A trade that accepts any price may rest on a price that one transaction could move, "
+        "so both parts of a price-manipulation pattern are present."),
+    "randomness+payout": (
+        "A value that the block producer could influence may decide who is paid, so the outcome "
+        "may be predictable."),
+    "delegatecall+selfdestruct": (
+        "The file has a delegatecall to a target that is not fixed and a selfdestruct, so the "
+        "contract could be removed through the delegatecall if the two are connected."),
+    "arbitrary_external_call+unlimited_approval": (
+        "The file grants unlimited or permanent approvals and has a call whose target or data the "
+        "caller chooses, which could let that caller spend what was approved."),
+}
+
+
 def _function_ranges(ctx: ScanContext):
     ranges = []
     for fn in ctx.functions:

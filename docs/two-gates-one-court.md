@@ -74,4 +74,5 @@ extension verdict itself is not changed.
   replaced by a bad one tomorrow.
 
 Details: [what-it-does-not-cover.md](what-it-does-not-cover.md) and
-[contract-gate-limits.md](contract-gate-limits.md).
+[contract-gate-limits.md](contract-gate-limits.md). Public incidents of the same classes, with what
+Gulyabani's own fixtures do and do not show: [documented-incidents.md](documented-incidents.md).

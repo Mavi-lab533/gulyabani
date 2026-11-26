@@ -21,6 +21,10 @@ from ..finding import HIGH, LIKELY, MEDIUM, UNCERTAIN, Finding
 from ..solidity_text import IDENT, split_statements, split_top_level
 
 RULE_ID = "unchecked_call"
+PLAIN_WORDS = (
+    "The result of a low-level call is ignored, so a call that failed could go unnoticed and the "
+    "contract may carry on as if it had worked."
+)
 TITLE = "Result of a low-level call is not checked"
 
 CALL_RE = re.compile(r"\.\s*(call|delegatecall|staticcall|send)\s*(?:\{|\()")

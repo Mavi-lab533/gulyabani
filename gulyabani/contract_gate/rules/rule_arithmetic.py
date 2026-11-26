@@ -28,6 +28,10 @@ from ..solidity_text import find_matching, split_statements
 from ._common import NUMERIC_OR_UNIT, statements_of
 
 RULE_ID = "arithmetic"
+PLAIN_WORDS = (
+    "Some arithmetic could wrap around or cut off high digits without an error, so a calculated "
+    "amount may differ from what the author intended."
+)
 TITLE_OLD = "Unchecked arithmetic in a pre-0.8 contract"
 TITLE_UNCHECKED = "Arithmetic inside an unchecked block"
 TITLE_CAST = "Narrowing cast can silently truncate"

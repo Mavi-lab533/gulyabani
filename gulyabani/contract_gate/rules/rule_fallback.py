@@ -33,6 +33,10 @@ from ..solidity_text import (
 from ._common import access_state, statements_of
 
 RULE_ID = "fallback"
+PLAIN_WORDS = (
+    "A fallback or receive function may do more than accept plain payments, for example forward "
+    "calls or send ether on, or the contract could take in ether it has no way to send out."
+)
 TITLE = "fallback/receive does more than accept ether"
 TITLE_LOCKED = "Contract can receive ether but has no way to send it out"
 

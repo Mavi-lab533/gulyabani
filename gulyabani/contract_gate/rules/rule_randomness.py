@@ -28,6 +28,10 @@ from ..solidity_text import name_tokens
 from ._common import assigned_name, statements_of
 
 RULE_ID = "randomness"
+PLAIN_WORDS = (
+    "A random number built from block values could be influenced by whoever produces the block, "
+    "so an outcome that depends on it may be predictable."
+)
 TITLE = "Randomness derived from block data"
 
 BLOCK = re.compile(

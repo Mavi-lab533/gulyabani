@@ -28,6 +28,10 @@ from ..finding import HIGH, LIKELY, LOW, MEDIUM, UNCERTAIN, Finding
 from ..solidity_text import IDENT, extend_receiver, find_matching, name_tokens, split_top_level
 
 RULE_ID = "unlimited_approval"
+PLAIN_WORDS = (
+    "An approval with no upper limit or no expiry could let the approved party spend more than "
+    "intended, or for longer than intended."
+)
 TITLE = "Unlimited or non-expiring authorization"
 
 APPROVE_NAMES = r"(?:approve|safeApprove|forceApprove|increaseAllowance|safeIncreaseAllowance)"

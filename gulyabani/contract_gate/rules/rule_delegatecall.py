@@ -21,6 +21,10 @@ from ..finding import HIGH, LIKELY, MEDIUM, UNCERTAIN, Finding
 from ..solidity_text import IDENT, split_statements
 
 RULE_ID = "delegatecall"
+PLAIN_WORDS = (
+    "A delegatecall to an address that is not fixed could let outside code run with this "
+    "contract's storage and balance."
+)
 TITLE = "delegatecall to a target that is not fixed"
 
 DELEGATE = re.compile(r"\.\s*delegatecall\s*(?:\{|\()")

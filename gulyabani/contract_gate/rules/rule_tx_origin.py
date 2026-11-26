@@ -20,6 +20,10 @@ from ..context import ScanContext
 from ..finding import HIGH, LIKELY, LOW, MEDIUM, UNCERTAIN, Finding
 
 RULE_ID = "tx_origin"
+PLAIN_WORDS = (
+    "Using tx.origin to decide who is allowed could let a contract that the owner calls pass the "
+    "check on the owner's behalf."
+)
 TITLE = "tx.origin used for authorization"
 
 ORIGIN = re.compile(r"tx\s*\.\s*origin")

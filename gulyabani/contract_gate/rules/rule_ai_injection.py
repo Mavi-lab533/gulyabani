@@ -25,6 +25,10 @@ from ..context import ScanContext
 from ..finding import LIKELY, MEDIUM, Finding
 
 RULE_ID = "ai_injection"
+PLAIN_WORDS = (
+    "Text in the source speaks to a reviewer or vouches for the contract, which could be meant to "
+    "steer a review, so it is a red flag and never evidence of anything good."
+)
 TITLE = "Text that talks to an AI reviewer or vouches for the contract"
 
 CONTRACT_PATTERNS = (

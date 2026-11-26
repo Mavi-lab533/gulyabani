@@ -28,6 +28,10 @@ from ..finding import HIGH, LIKELY, LOW, MEDIUM, UNCERTAIN, Finding
 from ._common import access_state, statements_of
 
 RULE_ID = "selfdestruct"
+PLAIN_WORDS = (
+    "A selfdestruct could let the contract be removed and its balance sent away, and the check on "
+    "who may call it is missing, unclear or held by one account."
+)
 TITLE = "selfdestruct in the contract"
 
 DESTRUCT = re.compile(r"\b(selfdestruct|suicide)\s*\(")

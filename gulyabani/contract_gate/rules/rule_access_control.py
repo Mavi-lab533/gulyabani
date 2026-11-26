@@ -24,6 +24,10 @@ from ..finding import HIGH, LIKELY, LOW, MEDIUM, UNCERTAIN, Finding
 from ..solidity_text import IDENT, name_tokens, split_statements
 
 RULE_ID = "access_control"
+PLAIN_WORDS = (
+    "A function that looks sensitive, such as one that moves funds or changes settings, may be "
+    "callable by anyone, because no check on the caller was found."
+)
 TITLE = "Sensitive function without a caller check"
 
 SENSITIVE_TOKENS = {

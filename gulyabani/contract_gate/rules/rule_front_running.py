@@ -27,6 +27,10 @@ from ..solidity_text import find_matching, split_top_level
 from ._common import statements_of
 
 RULE_ID = "front_running"
+PLAIN_WORDS = (
+    "A trade or reward could be jumped ahead of by someone who sees the pending transaction, for "
+    "example when any price is accepted or the answer to a reward can be copied."
+)
 TITLE_MIN = "Swap accepts any price (minimum output is 0)"
 TITLE_DEADLINE = "Swap deadline is block.timestamp"
 TITLE_REWARD = "Reward paid for a hash answer that can be copied"

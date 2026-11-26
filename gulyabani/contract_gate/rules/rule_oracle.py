@@ -28,6 +28,10 @@ from ..solidity_text import split_top_level
 from ._common import statements_of
 
 RULE_ID = "oracle"
+PLAIN_WORDS = (
+    "A price used here could be moved within one transaction or could be out of date, so decisions "
+    "made on it may rest on a wrong value."
+)
 TITLE_SPOT = "Spot price can be moved inside one transaction"
 TITLE_STALE = "Oracle answer is used without a freshness check"
 TITLE_BALANCE = "Price or share derived from the contract's own token balance"

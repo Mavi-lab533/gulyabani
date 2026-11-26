@@ -33,3 +33,17 @@ RULES = [
     rule_arbitrary_external_call,  # Group 25a
     rule_ai_injection,  # Group 25a: text that talks to reviewers (a red flag, never trust)
 ]
+
+
+def plain_words_for(rule_id: str) -> str:
+    """The one-sentence plain-words text for a finding's rule id, or "" when there is none.
+
+    Covers every registered rule and every correlated finding ("correlation:<a>+<b>")."""
+    from ..correlation import CORRELATION_PLAIN_WORDS, PREFIX
+
+    for rule in RULES:
+        if rule.RULE_ID == rule_id:
+            return rule.PLAIN_WORDS
+    if rule_id.startswith(PREFIX):
+        return CORRELATION_PLAIN_WORDS.get(rule_id[len(PREFIX):], "")
+    return ""

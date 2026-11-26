@@ -41,6 +41,10 @@ from .rule_access_control import NON_ACCESS_MODIFIERS
 from .rule_delegatecall import _target_expression
 
 RULE_ID = "arbitrary_external_call"
+PLAIN_WORDS = (
+    "An external function could let the caller choose which address is called and with what data, "
+    "which may let the contract act on the caller's behalf, for example where it holds approvals."
+)
 TITLE = "External call with a caller-chosen target or call data"
 
 LOW_LEVEL = re.compile(r"\.\s*(call|delegatecall|staticcall)\s*(\{|\()")
