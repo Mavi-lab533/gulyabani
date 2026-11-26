@@ -1,0 +1,46 @@
+# Measurement protocol
+
+Every number in the README or in other published text must come from a recorded run of the measurement harness. A number from memory, from an exploratory scan, or from an estimate is not a measurement.
+
+## Rules
+
+1. **Define the sample set first.** Write the samples into `measurements/manifest.json` before the first run. Each sample has an `id`, a `kind` (`contract` or `extension`), a local `path`, a `label` (`known_bad`, `known_good` or `unlabelled`) and a one-line `reason` for the label. Do not add, remove or relabel samples after seeing results. Every result file stores the SHA-256 of the manifest, so any later change to the sample set is visible.
+2. **Never tune rules on measured samples.** Rules are tuned on older data. The measured set is used once, on newer data (see the time-split rule in `gulyabani-rules.md`).
+3. **Disclose every rule change made after seeing results.** If a rule changes after a measurement, say so next to the numbers: which rule, why, and that the earlier run came from the older ruleset. Each result file records the ruleset version. Measure again with the changed rules and keep both files.
+4. **Exploratory scans are not measurements.** Scanning an extension to see what happens is fine, but its result is never quoted as a measurement. Only a run of the harness on the declared manifest counts.
+
+## How to run
+
+```
+uv run python scripts/measure.py --manifest measurements/manifest.json
+uv run python scripts/measure.py --manifest measurements/manifest.json --ai
+uv run python scripts/measure_summary.py measurements/<run file>.jsonl
+```
+
+The AI court is off unless `--ai` is given. With `--ai`, set `LLM_PROVIDER`, `LLM_API_KEY` and `LLM_MODEL` in the environment. A run never overwrites an earlier result file.
+
+The harness never downloads anything and never runs extension code. It reads local files only: `.vsix` archives for extensions (opened in memory) and `.sol` files for contracts. Sample files are not committed (`samples/` and `*.vsix` are in `.gitignore`); the manifest records where each one is expected and the result file records the SHA-256 of each file that was read.
+
+## What a result file holds
+
+One JSON Lines file per run, named `run-<UTC time>-<ai|noai>.jsonl`. The first line is the run header. Each following line is one sample:
+
+- `verdict`: the same word the CLI prints (`malicious`, `suspicious`, `clean`, `could_not_be_checked`, or for contracts `findings`, `none`, `could_not_be_checked`), or `error` when the harness could not finish the scan (missing file, unreadable archive, an exception). An `error` is never read as clean.
+- `findings`: rule id and severity of each finding.
+- `ai_court_ran`, `ai_court_note`, `ai_retry_count`, `ai_provider_attempts`: what the AI court did. Retries are counted from the provider calls the adapter made. `token_usage` is null because the adapter does not expose token counts, and it is never estimated.
+- `ruleset_version`, `provider`, `model`, `base_url_host`, `timestamp_utc`, `duration_ms`.
+- `skipped_checks` and `malicious_list_status`: why a sample was `could_not_be_checked`.
+
+No API key and no environment value is written. Only the host part of the base URL is recorded.
+
+## What the summary prints
+
+`scripts/measure_summary.py` prints raw counts with their denominators, for example `known_bad: 12 samples, 9 flagged`. "Flagged" means `malicious` or `suspicious` for an extension, `findings` for a contract. Samples that are `could_not_be_checked` or `error` are counted on their own line. It prints no percentages and no claims. Unlabelled samples are listed and never counted.
+
+## Limits of the harness
+
+- Offline extension scans have no earlier version and no network. The version diff and the Evil Twin checks are skipped, and the card says so, so an extension is never `clean` in a harness run. The saved Open VSX malicious-list copy is read from the database at `DATABASE_PATH` when there is one; `malicious_list_status` records what it said. Without a saved copy, that check is also skipped.
+- The Contract Gate has no ruleset version, so `ruleset_version` is null for contract samples.
+- With the AI court off, `provider`, `model` and `base_url_host` are null because they were not used.
+- `base_url_host` is recorded only for the `openai` provider. Other providers do not set a base URL.
+- The numbers describe the declared sample set only. They say nothing about extensions outside it.
