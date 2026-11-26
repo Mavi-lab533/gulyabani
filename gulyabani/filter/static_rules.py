@@ -102,6 +102,15 @@ _BLOB = re.compile(r"[A-Za-z0-9+/]{%d,}={0,2}" % BLOB_MIN_CHARS)
 _IPV6_CANDIDATE = re.compile(r"(?<![\w:.])\[?((?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4})\]?(?![\w:])")
 _HOST_TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9.-]*")
 _URL_TAIL = re.compile(r"[^\s'\"`<>)\]}]*")
+# Group 28b: XML/SVG namespace identifiers are names, not network requests. A URL
+# is skipped only when its whole text is exactly one of these (case-sensitive).
+NAMESPACE_IDENTIFIERS: frozenset[str] = frozenset({
+    "http://www.w3.org/2000/svg",
+    "http://www.w3.org/1999/xhtml",
+    "http://www.w3.org/1999/xlink",
+    "http://www.w3.org/2000/xmlns/",
+    "http://www.w3.org/XML/1998/namespace",
+})
 _QUOTES = "'\"`"
 
 # Comment scanners. Strings come first in each pattern so a `//` or `#` inside a
@@ -306,7 +315,10 @@ def url_hits(line: str, allowed_hosts: frozenset[str]) -> list[Hit]:
         if _is_ip(host) or host in allowed_hosts:
             continue
         tail = _URL_TAIL.match(line, match.end())
-        hits.append(Hit(match.start(), tail.end() if tail else match.end(), {"host": host}))
+        end = tail.end() if tail else match.end()
+        if line[match.start():end] in NAMESPACE_IDENTIFIERS:
+            continue
+        hits.append(Hit(match.start(), end, {"host": host}))
     return hits
 
 

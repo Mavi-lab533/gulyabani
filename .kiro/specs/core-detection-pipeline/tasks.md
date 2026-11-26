@@ -1160,6 +1160,12 @@
   - [x] 28a.4 Tests: `tests/test_llm_base_url.py` (a fake `openai` module; no real client, no network).
   - [x] 28a.5 Docs: `docs/what-it-does-not-cover.md` (a third-party server is not tested live; what the provider receives).
   - [x] 28a.6 Full suite green (last run: 2554 passed, 0 failed, 0 xfailed)
+- [x] 28b. XML/SVG namespace identifiers are not an external-URL signal (2026-11-26)
+  - [x] 28b.1 `static_rules.url_hits` skips a URL match only when its whole matched text is exactly one of the five strings in `NAMESPACE_IDENTIFIERS` (`http://www.w3.org/2000/svg`, `http://www.w3.org/1999/xhtml`, `http://www.w3.org/1999/xlink`, `http://www.w3.org/2000/xmlns/`, `http://www.w3.org/XML/1998/namespace`). Full string, case-sensitive, no prefix match. `https` variants, extra path, query or fragment, other `w3.org` URLs and other hosts are still reported; a real URL on the same line is still reported. The "AI may not lower" floor and the Contract Gate are unchanged.
+  - [x] 28b.2 Source: one exploratory scan, where an `xmlns` attribute in an inline SVG template string gave a lone low-severity `external_url` finding. This is not part of any measurement, and no false-alarm rate is claimed.
+  - [x] 28b.3 `RULESET_VERSION` raised to "6". Version-string tests updated: `tests/test_constants.py::test_ruleset_version_is_6` (was `_is_5`), `tests/test_store.py::test_the_ruleset_version_is_six` (was `_is_five`), `tests/test_judge_floor.py::test_the_ruleset_version_was_raised_for_the_floor`, `tests/test_run_scan.py::test_everything_is_saved_under_the_version_key`, `tests/test_store.py::test_verdict_save_load_and_overwrite_with_the_rules_it_was_made_under` (stored version only; thresholds unchanged).
+  - [x] 28b.4 Tests: `tests/test_namespace_identifiers.py` (synthetic strings only). Docs: design.md, URL allowlist section.
+  - [x] 28b.5 Full suite green (last run: 2593 passed, 0 failed, 0 xfailed)
 - [x] 27c. Two wordings for the floor note
   - [x] 27c.1 `STAGE1_BENIGN_NOTE` only when no agent accused and both defenders were proven; `STAGE1_FLOOR_NOTE` when the court itself returned "clean" or "suspicious" and the floor raised it; no note for unsure answers or an "unscanned" court result. Tests: `tests/test_judge_floor.py`, `tests/test_judge_uncertainty.py`.
   - [x] 27c.2 Full suite green (last run: 2503 passed, 0 failed, 0 xfailed)

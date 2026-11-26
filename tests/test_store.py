@@ -46,8 +46,8 @@ def verdict(kind: str = "suspicious", cov: Coverage | None = None, note: str = "
     return Verdict(kind, 0.7, ["reason one", "reason two"], [1, 2], "stage2", note, cov)  # type: ignore[arg-type]
 
 
-def test_the_ruleset_version_is_five() -> None:
-    assert store.RULESET_VERSION == RULESET_VERSION == "5"  # raised in Group 27b (was "4" since Group 25a)
+def test_the_ruleset_version_is_six() -> None:
+    assert store.RULESET_VERSION == RULESET_VERSION == "6"  # raised in Group 28b (was "5" since Group 27b)
 
 
 # --- 16.1 save, load, overwrite -------------------------------------------------------------------------------------
@@ -80,7 +80,7 @@ def test_verdict_save_load_and_overwrite_with_the_rules_it_was_made_under(conn: 
     loaded = store.load_verdict(conn, VID)
     assert loaded is not None
     assert loaded.verdict == verdict()
-    assert (loaded.ruleset_version, loaded.malicious_threshold, loaded.suspicious_threshold) == ("5", 4.0, 1.5)  # Group 27b
+    assert (loaded.ruleset_version, loaded.malicious_threshold, loaded.suspicious_threshold) == ("6", 4.0, 1.5)  # Group 28b
     store.save_verdict(conn, VID, verdict("malicious"), SETTINGS)
     again = store.load_verdict(conn, VID)
     assert again is not None and again.verdict.verdict == "malicious" and again.malicious_threshold == 3.0

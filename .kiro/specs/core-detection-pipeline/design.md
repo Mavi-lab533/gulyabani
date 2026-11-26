@@ -1063,6 +1063,18 @@ Runs over all text entries in the archive. Each rule operates line-by-line and r
 `open-vsx.org`, `npmjs.com`. URLs in comments, README files, and `package.json` metadata
 fields (`repository`, `homepage`, `bugs`, `funding`) are ignored entirely.
 
+**XML/SVG namespace identifiers (Group 28b, 2026-11-26):** a URL match is not reported as
+`external_url` only when its whole matched text is exactly one of
+`http://www.w3.org/2000/svg`, `http://www.w3.org/1999/xhtml`, `http://www.w3.org/1999/xlink`,
+`http://www.w3.org/2000/xmlns/`, `http://www.w3.org/XML/1998/namespace`
+(`static_rules.NAMESPACE_IDENTIFIERS`; full string, case-sensitive, no prefix match). These
+are names, not network requests. An `https` variant, any extra path, query or fragment,
+any other `w3.org` URL and any other host are still reported, and a real URL on the same
+line as a namespace is still reported. This exception came from one exploratory scan
+(an `xmlns` attribute in an inline SVG template string gave a lone low-severity
+`external_url` finding) and is not part of any measurement. No false-alarm rate is claimed.
+`RULESET_VERSION` was raised to `"6"`.
+
 **Tunnel-service pattern list (Req 5.4):** `ngrok`, `pipedream`, `requestcatcher`,
 `webhook.site`, `localtunnel`, `serveo`.
 
