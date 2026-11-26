@@ -76,3 +76,4 @@ extension verdict itself is not changed.
 Details: [what-it-does-not-cover.md](what-it-does-not-cover.md) and
 [contract-gate-limits.md](contract-gate-limits.md). Public incidents of the same classes, with what
 Gulyabani's own fixtures do and do not show: [documented-incidents.md](documented-incidents.md).
+Stored cards of both gates can be read in the read-only web UI: [web-ui.md](web-ui.md).

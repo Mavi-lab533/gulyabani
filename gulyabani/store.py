@@ -25,7 +25,8 @@ from gulyabani.filter.fingerprint import ensure_version_rows
 from gulyabani.models import Coverage, GulyabaniGrimoire, Signal, Verdict, XRayCard
 
 __all__ = [
-    "RULESET_VERSION", "ContractCardRow", "StoredVerdict", "list_contract_cards", "load_archive_hash",
+    "RULESET_VERSION", "ContractCardRow", "ScanRow", "StoredVerdict", "list_contract_cards", "list_scan_rows",
+    "load_card_by_id", "load_contract_card_by_id", "load_archive_hash",
     "load_contract_card", "load_grimoire", "load_card", "load_signals", "load_verdict", "save_archive_hash",
     "save_contract_card", "save_grimoire", "save_card", "save_signals", "save_verdict", "version_id",
 ]
@@ -207,6 +208,72 @@ def load_contract_card(conn: sqlite3.Connection, row_id: int) -> XRayCard | None
         return XRayCard.from_json(row[0])
     except (ValueError, TypeError, KeyError):
         return None
+
+
+# --- listing and lookup by id (migration 006, web UI) ----------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ScanRow:
+    """One stored extension scan, as listed in the history (no card body)."""
+
+    id: int
+    extension_id: str
+    version: str
+    verdict: str  # the stored verdict word; "unreadable" when the stored card cannot be read
+    scanned_at: str
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "id": self.id, "extension_id": self.extension_id, "version": self.version, "verdict": self.verdict,
+            "scanned_at": self.scanned_at,
+        }
+
+
+UNREADABLE_VERDICT = "unreadable"
+
+
+def _stored_verdict_word(card_json: str) -> str:
+    try:
+        return str(json.loads(card_json)["verdict"]["verdict"])
+    except (ValueError, TypeError, KeyError):
+        return UNREADABLE_VERDICT
+
+
+def list_scan_rows(conn: sqlite3.Connection, limit: int = MAX_CONTRACT_ROWS) -> list[ScanRow]:
+    """The newest extension scans first, at most `limit` (1 to MAX_CONTRACT_ROWS). A single read."""
+    limit = max(1, min(int(limit), MAX_CONTRACT_ROWS))
+    rows = conn.execute(
+        "SELECT id, version_id, card_json, rendered_at FROM xray_cards ORDER BY id DESC LIMIT ?", (limit,)
+    ).fetchall()
+    result = []
+    for row_id, vid, card_json, scanned_at in rows:
+        name, _, semver = str(vid).rpartition("@")
+        result.append(ScanRow(int(row_id), name, semver, _stored_verdict_word(card_json), scanned_at))
+    return result
+
+
+def _card_by_id(conn: sqlite3.Connection, table: str, row_id: int) -> tuple[bool, XRayCard | None]:
+    """(row exists, card). The card is None when the row is missing or its JSON cannot be read."""
+    if table not in ("xray_cards", "contract_cards"):  # fixed names only, never user input
+        raise ValueError("Unknown card table.")
+    row = conn.execute(f"SELECT card_json FROM {table} WHERE id = ?", (row_id,)).fetchone()  # noqa: S608
+    if row is None:
+        return False, None
+    try:
+        return True, XRayCard.from_json(row[0])
+    except (ValueError, TypeError, KeyError):
+        return True, None
+
+
+def load_card_by_id(conn: sqlite3.Connection, row_id: int) -> tuple[bool, XRayCard | None]:
+    """The stored extension card with this id, as (row exists, card)."""
+    return _card_by_id(conn, "xray_cards", row_id)
+
+
+def load_contract_card_by_id(conn: sqlite3.Connection, row_id: int) -> tuple[bool, XRayCard | None]:
+    """The stored contract card with this id, as (row exists, card)."""
+    return _card_by_id(conn, "contract_cards", row_id)
 
 
 # --- verdict ---------------------------------------------------------------------------------------------------

@@ -229,6 +229,82 @@ def contracts(limit: int = Query(50, ge=1, le=200)) -> Response:
     return JSONResponse({"contracts": rows})
 
 
+# --- Read-only data routes for the web UI (spec web-ui, tasks 2.1 and 2.2) -----------------------------------
+
+MAX_SCAN_ROWS = 200
+NO_SUCH_SCAN = "There is no stored extension scan with this id."
+NO_SUCH_CONTRACT = "There is no stored contract scan with this id."
+CARD_NOT_READABLE = "The stored card could not be read."
+HISTORY_NOT_LOADED = "The scan history could not be loaded."
+
+
+def _open_store(settings: Settings) -> sqlite3.Connection:
+    from gulyabani.db import open_db, run_migrations
+
+    conn = open_db(settings.database_path)
+    try:
+        run_migrations(conn)
+    except BaseException:
+        conn.close()
+        raise
+    return conn
+
+
+@app.get("/scans")
+def scans() -> Response:
+    """The stored extension scans, newest first, at most 200, without card bodies. Read-only."""
+    from gulyabani import store
+
+    try:
+        settings = load_settings()
+        conn = _open_store(settings)
+    except (ValidationError, GulyabaniError, sqlite3.Error):
+        return _error(500, HISTORY_NOT_LOADED)
+    try:
+        rows = [row.to_dict() for row in store.list_scan_rows(conn, MAX_SCAN_ROWS)]
+    except sqlite3.Error:
+        return _error(500, HISTORY_NOT_LOADED)
+    finally:
+        conn.close()
+    return JSONResponse({"limit": MAX_SCAN_ROWS, "scans": rows})
+
+
+def _stored_card(row_id: int, kind: str) -> Response:
+    """One stored card as JSON, 404 when there is no such row, 500 when the row cannot be read."""
+    from gulyabani import store
+
+    missing = NO_SUCH_SCAN if kind == "extension" else NO_SUCH_CONTRACT
+    loader = store.load_card_by_id if kind == "extension" else store.load_contract_card_by_id
+    try:
+        settings = load_settings()
+        conn = _open_store(settings)
+    except (ValidationError, GulyabaniError, sqlite3.Error):
+        return _error(500, "The stored card could not be loaded.")
+    try:
+        exists, card = loader(conn, row_id)
+    except sqlite3.Error:
+        return _error(500, "The stored card could not be loaded.")
+    finally:
+        conn.close()
+    if not exists:
+        return _error(404, missing)
+    if card is None:
+        return _error(500, CARD_NOT_READABLE)
+    return Response(scrub(card.to_output_json(), settings), media_type="application/json")
+
+
+@app.get("/scans/{row_id}")
+def scan_by_id(row_id: int) -> Response:
+    """One stored extension card. It never starts a scan."""
+    return _stored_card(row_id, "extension")
+
+
+@app.get("/contracts/{row_id}")
+def contract_by_id(row_id: int) -> Response:
+    """One stored contract card. It never starts a scan."""
+    return _stored_card(row_id, "contract")
+
+
 @app.post("/scan")
 def scan(payload: ScanRequest) -> Response:
     """Scan one extension version and return its X-Ray Card as JSON."""
@@ -248,3 +324,10 @@ def scan(payload: ScanRequest) -> Response:
         return _error(500, f"The scan failed unexpectedly ({type(error).__name__}).", settings)
     # The output form: a stored "unscanned" verdict is written as "could_not_be_checked".
     return Response(scrub(card.to_output_json(), settings), media_type="application/json")
+
+
+# --- Read-only web UI (spec web-ui): pages under /ui, GET only, with strict security headers ------------------
+
+from gulyabani.web_ui import install as _install_web_ui  # noqa: E402  (mounted after every API route)
+
+_install_web_ui(app)

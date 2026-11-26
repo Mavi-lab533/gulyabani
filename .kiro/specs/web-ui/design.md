@@ -175,8 +175,27 @@ Tests live in `tests/web_ui/` and use FastAPI's test client with an in-memory or
 - Property tests (Hypothesis) for the escape function: for any text, the output holds no raw `<`, `>`,
   `&` or quote character that is not part of an entity.
 
+## Storage findings (task 1)
+
+- `xray_cards` (migration 001) had `version_id TEXT PRIMARY KEY`, `card_json` and `rendered_at`. It had a
+  time column but no integer id, and the stored verdict lives only inside `card_json`.
+- `contract_cards` (migration 005) has `id INTEGER PRIMARY KEY AUTOINCREMENT`, `contract_verdict` and
+  `scanned_at`. No change needed.
+- Decision: a new migration `006_xray_cards_id.py` rebuilds `xray_cards` with `id INTEGER PRIMARY KEY
+  AUTOINCREMENT` and keeps `version_id` unique. Saving a card again (`INSERT OR REPLACE`) replaces the row
+  and gives it a new, higher id, so "newest first" is `ORDER BY id DESC`. The verdict word in `GET /scans`
+  is read from `card_json`; a row whose JSON cannot be read lists as `unreadable`.
+
+## Decisions made while building (group 26a)
+
+- The list page has a name filter, added by `ui.js` only. Without JavaScript there is no filter box.
+- Finding evidence sits in `<details open>`: shown by default, and it can be closed with the keyboard. The
+  debate summary and chain references are collapsed by default.
+- Unknown ids, non-numeric ids and unknown static file names give the HTML 404 page.
+- A stored card of the wrong gate (an extension id that points to a contract row) cannot happen: each gate
+  has its own table and route.
+
 ## Open decisions
 
-- Whether `xray_cards` already has an id and a scan-time column that `GET /scans` can use. Read
-  `gulyabani/store.py` and the migrations first. If not, add a new numbered migration.
-- Whether the list page should offer a text filter. It would need `ui.js`, so it is optional.
+- How to start the app: no server program (such as Uvicorn) is installed, and adding one is a new
+  dependency. See `docs/web-ui.md`.

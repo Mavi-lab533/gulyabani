@@ -53,6 +53,8 @@ Every scan ends with a card a non-expert can read: the verdict, one plain senten
 
 _Example card: pending (added with the first working scan)._
 
+Stored cards can also be read in a read-only web UI: [docs/web-ui.md](docs/web-ui.md).
+
 ## Quick start
 
 _Pending: install and run instructions are added when the CLI is working._

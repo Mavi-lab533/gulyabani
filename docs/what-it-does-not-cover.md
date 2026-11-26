@@ -236,6 +236,17 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **No CORS setup.** A web page on another origin cannot call the endpoint from a browser.
 - **The API imports the command line module** (for `load_settings`), so it needs Typer installed.
 
+## Web UI limits
+See [web-ui.md](web-ui.md).
+- **It cannot be started yet.** Like the API, it needs a server program that is not installed.
+- **Read-only and local.** Pages under `/ui` accept only `GET` and never write. There is no upload and no scan button.
+- **No login and no rate limit**, as for the API. Anyone who can reach the app can read every stored card. Run it only on a machine you control.
+- **Quotes are not re-checked by the page.** It shows each quote as the stored card holds it. The card checked quotes when the scan ran.
+- **Saving an extension card again moves it to the top.** The history keeps one row per extension version (migration 006), so a rescan replaces the earlier row and gets a new id; an old link to that version then gives "not found".
+- **The list is cut at 200 rows per gate.** A sentence says so; older scans are not shown.
+- **A stored card that cannot be read** shows a page that says so, never part of the card. In the list its verdict reads "The stored card could not be read".
+- **The keyboard and 360 px checks are not automated.** Tests check the markup (headings, table headers, skip link, focus order, icon titles); a manual pass in a browser has not been done yet.
+
 ## Group 19: end-to-end test limits
 - **The end-to-end runs use a fake world.** The Open VSX metadata is the recorded fixture with its identity fields changed; the archives, the malicious list and the scripted AI are synthetic. They prove the parts fit together and that the rules hold. They do not show how the tool does on real extensions, and the Open VSX and Marketplace answers were not re-recorded for these scenarios. The measurement spec covers real data.
 - **The scripted AI is not a model.** In the Stage 2 runs it quotes the first excerpt that holds a chosen word and accuses it. It checks that the Judge, the card and the boundary work on well-formed answers. It says nothing about how a real model answers, how often it would say "unsure", or whether it could be tricked.
