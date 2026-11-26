@@ -25,9 +25,9 @@ from dataclasses import dataclass, field, replace
 
 from gulyabani.court.judge import assess_claim, quotes_in
 from gulyabani.models import AgentResponse, Finding, GulyabaniGrimoire
+from gulyabani.never_lower import SEVERITY_RANK, never_lower  # noqa: F401  (re-exported for callers and tests)
 
 STEP_UP = {"low": "medium", "medium": "high", "high": "high"}
-SEVERITY_RANK = {"low": 0, "medium": 1, "high": 2}
 AI_PROPOSED = "ai_proposed"
 AI_PROPOSED_PHRASE = "The AI Hunter pointed at this line and quoted it; the rules did not flag it. A person must review it"
 
@@ -106,15 +106,3 @@ def judge_contract(
             "was raised. A rebuttal never lowers or removes a finding."
         )
     return ruling
-
-
-def never_lower(before: Sequence[Finding], after: Sequence[Finding]) -> bool:
-    """True when every finding in `before` is still in `after` at the same place with an equal or higher severity."""
-    if len(after) < len(before):
-        return False
-    for old, new in zip(before, after):
-        same_place = (old.file_path, old.start_line, old.technical, old.quote) == (
-            new.file_path, new.start_line, new.technical, new.quote)
-        if not same_place or SEVERITY_RANK[new.severity or "low"] < SEVERITY_RANK[old.severity or "low"]:
-            return False
-    return True

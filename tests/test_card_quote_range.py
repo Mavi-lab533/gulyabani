@@ -34,8 +34,14 @@ def test_an_excerpt_without_a_signal_is_quoted_from_inside_its_own_range() -> No
     bundle = GulyabaniGrimoire(excerpts=[excerpt(10, 14)])
     distractor = sig("raw_ip", "medium", PATH, 3, FILE_LINES[2])  # a signal elsewhere in the same file
     found, left_out, unverified = build_findings(suspicious(1), bundle, [distractor], archive_of({PATH: FILE_TEXT}))
-    assert (left_out, unverified) == (0, 0) and len(found) == 1
-    finding = found[0]
+    # Group 27b: the card also lists the distractor Stage 1 signal (line 3), so the excerpt's finding is found
+    # by its excerpt number instead of by `len(found) == 1`.
+    assert (left_out, unverified) == (0, 0)
+    excerpt_findings = [f for f in found if f.excerpt_number == 1]
+    others = [f for f in found if f.excerpt_number is None]
+    assert len(excerpt_findings) == 1
+    assert [(f.start_line, f.quote) for f in others] == [(3, FILE_LINES[2])]  # the distractor signal itself
+    finding = excerpt_findings[0]
     assert 10 <= finding.start_line <= finding.end_line <= 14
     assert finding.quote == FILE_LINES[finding.start_line - 1]
 

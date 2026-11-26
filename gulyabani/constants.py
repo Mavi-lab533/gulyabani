@@ -30,4 +30,4 @@ NONCE_BYTES = 16
 # Version of the detection rules, stored with each verdict (verdicts.ruleset_version).
 # A cached verdict is reused only while this is unchanged (Req 14.3). Raised from
 # "1" to "2" together with migration 002 (coverage, Requirements 19-22).
-RULESET_VERSION = "4"  # Raised from "3" in Group 25a: the wallet_secret_with_outbound Stage 1 signal.
+RULESET_VERSION = "5"  # Raised from "4" in Group 27b: the Stage 1 floor (AI may not lower deterministic checks).

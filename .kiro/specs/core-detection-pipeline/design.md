@@ -1585,6 +1585,12 @@ def judge(
 
         # Both-zero fallback (no accusers, or all accused excerpts have zero weight)
         if not accusers:
+            # NOTE 2026-11-26 (Group 27b): SUPERSEDED. After this core and the caps, judge() takes the
+            # more severe of the result and stage1_mapping(signals, uncertain=False) when that floor is
+            # "suspicious" or "malicious". Two "clean" agents on a Stage 1 signal therefore give
+            # "suspicious", stage "stage1", with the note "AI reviewers judged these Stage 1 signals
+            # benign. They stay listed because AI cannot lower deterministic checks." The text below is
+            # the original pseudo-code.
             # Both agents agreed "clean" (or only defenders responded).
             # Do NOT fall back to Stage 1 — Stage 1 always has ≥1 medium signal when
             # Stage 2 runs, so falling back would always return "suspicious", erasing

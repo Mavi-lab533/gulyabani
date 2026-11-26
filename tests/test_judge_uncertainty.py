@@ -10,6 +10,7 @@ import pytest
 
 from gulyabani.court.judge import (
     COULD_NOT_BE_CHECKED,
+    STAGE1_BENIGN_NOTE,
     UNCHECKED_REASON,
     UNPROVEN,
     UNSURE_REASON,
@@ -17,7 +18,8 @@ from gulyabani.court.judge import (
     judge,
     quotes_in,
 )
-from gulyabani.models import AgentResponse, Signal, UnreadFile
+from gulyabani.models import AgentResponse, MaliciousListInfo, Signal, UnreadFile
+from gulyabani.xray_card import render_card
 from tests.court_helpers import SETTINGS, sig
 from tests.judge_helpers import HIGH, LOW, MEDIUM, agent, grimoire_of, coverage_of, ex, metadata
 
@@ -34,6 +36,7 @@ def failure(check: str = "identity") -> Signal:
 
 
 MEDIUM_SIGNAL = [sig("raw_ip", MEDIUM, None, None, "203.0.113.5")]
+NOT_LISTED = MaliciousListInfo("not_listed", "https://example.invalid/list.json", "2026-11-16T10:00:00+00:00", 720, False)
 
 
 # --- quotes ----------------------------------------------------------------------------------------------------
@@ -116,7 +119,9 @@ def test_unsure_clean_answers_are_could_not_be_checked_not_clean() -> None:
     hunter = AgentResponse("clean", 0.5, ["The evidence is ambiguous."], [])
     advocate = AgentResponse("clean", 0.5, ["I cannot find anything either."], [])
     v = run(bundle, hunter, advocate, MEDIUM_SIGNAL)
-    assert v.verdict == "unscanned" and v.confidence == 0.0 and v.stage == "stage2"
+    # Group 27b: with a Stage 1 signal the floor wins over unsure answers. Old assertion:
+    # v.verdict == "unscanned" and v.confidence == 0.0 and v.stage == "stage2". The unsure reason stays listed.
+    assert v.verdict == "suspicious" and v.confidence == 0.7 and v.stage == "stage1"
     assert v.reasons[0] == UNSURE_REASON and v.reasons[0].startswith(COULD_NOT_BE_CHECKED)
     assert v.stage1_signals_note == "" and v.citations == []
 
@@ -124,19 +129,22 @@ def test_unsure_clean_answers_are_could_not_be_checked_not_clean() -> None:
 def test_a_clean_answer_that_cites_but_does_not_quote_is_still_unsure() -> None:
     bundle = grimoire_of(ex(1, severity=MEDIUM, reach="reachable"))
     v = run(bundle, agent("clean", bundle, [1], quoted=False), agent("clean", bundle, [1], quoted=False), MEDIUM_SIGNAL)
-    assert v.verdict == "unscanned"
+    assert v.verdict == "suspicious"  # Group 27b: the floor wins over unsure answers. Old assertion: "unscanned".
 
 
 def test_a_single_unsure_clean_answer_is_could_not_be_checked() -> None:
     bundle = grimoire_of(ex(1))
-    assert run(bundle, AgentResponse("clean", 0.9, [], []), None, MEDIUM_SIGNAL).verdict == "unscanned"
+    # Group 27b: the floor wins over an unsure answer when Stage 1 had a signal. Old assertion: "unscanned".
+    assert run(bundle, AgentResponse("clean", 0.9, [], []), None, MEDIUM_SIGNAL).verdict == "suspicious"
+    assert run(bundle, AgentResponse("clean", 0.9, [], []), None, []).verdict == "unscanned"  # no signals: unchanged
 
 
 def test_a_clean_answer_backed_by_a_quote_can_be_clean() -> None:
     bundle = grimoire_of(ex(1, severity=MEDIUM, reach="reachable"))
     unsure = AgentResponse("clean", 0.5, ["Looks fine."], [])
     v = run(bundle, unsure, agent("clean", bundle, [1]), MEDIUM_SIGNAL)
-    assert v.verdict == "clean" and v.confidence == 0.8
+    # Group 27b: a backed "clean" answer cannot lower the Stage 1 floor. Old assertion: "clean" and 0.8.
+    assert v.verdict == "suspicious" and v.confidence == 0.7 and v.stage1_signals_note == STAGE1_BENIGN_NOTE
 
 
 def test_clean_is_never_more_certain_than_stage_two_allows() -> None:
@@ -186,8 +194,17 @@ def test_a_file_that_could_not_be_read_is_a_skipped_check_not_a_low_finding() ->
 def test_a_skipped_check_also_stops_a_stage_two_clean() -> None:
     bundle = grimoire_of(ex(1, severity=MEDIUM, reach="reachable"))
     agents = (agent("clean", bundle, [1]), agent("clean", bundle, [1]))
-    assert run(bundle, *agents, MEDIUM_SIGNAL).verdict == "clean"
-    assert run(bundle, *agents, MEDIUM_SIGNAL, skipped_checks=["Name collision check skipped."]).verdict == "unscanned"
+    # Group 27b: first assertion only. Old assertion: == "clean".
+    assert run(bundle, *agents, MEDIUM_SIGNAL).verdict == "suspicious"
+    # Group 27b: with a Stage 1 signal the floor gives "suspicious" (old assertion: == "unscanned"). The skipped
+    # check must still be said: it stays in the verdict's reasons and on the card under "Could not be checked".
+    skipped = run(bundle, *agents, MEDIUM_SIGNAL, skipped_checks=["Name collision check skipped."])
+    assert skipped.verdict == "suspicious" and skipped.verdict != "clean"
+    assert COULD_NOT_BE_CHECKED + "Name collision check skipped." in skipped.reasons
+    card = render_card("acme.tool", "Acme Tool", "1.0.0", skipped, signals=MEDIUM_SIGNAL, bundle=bundle,
+                       malicious_list=NOT_LISTED)
+    assert "Name collision check skipped." in card.skipped_checks
+    assert "  - Name collision check skipped." in card.to_text()
 
 
 @pytest.mark.parametrize("kind", ["malicious", "suspicious", "unscanned"])

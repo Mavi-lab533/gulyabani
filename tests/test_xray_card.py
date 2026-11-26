@@ -103,9 +103,11 @@ def test_findings_from_cited_excerpts_use_their_code_line_as_the_quote() -> None
     # Task 24.1: each quote is one verified line of the file, cited at that line. Excerpt 1's quote is its
     # first code line, which is the whole of line 1, so it has no mark (it was "fetch(evilUrl);…"). Excerpt 2
     # moved to b.js: two different texts cannot both be line 1 of a.js.
-    assert [f.quote for f in c.findings] == ["fetch(evilUrl);", "cp.exec(cmd);"]
-    assert [(f.start_line, f.end_line) for f in c.findings] == [(1, 1), (1, 1)]
-    assert [f.excerpt_number for f in c.findings] == [1, 2]
+    # Group 27b: the uncited RAW_IP Stage 1 signal is listed too, after the two cited excerpts.
+    assert [f.quote for f in c.findings] == ["fetch(evilUrl);", "cp.exec(cmd);", "const host = '203.0.113.5';"]
+    assert [(f.start_line, f.end_line) for f in c.findings] == [(1, 1), (1, 1), (3, 3)]
+    assert [f.excerpt_number for f in c.findings] == [1, 2, None]
+    assert (c.findings[2].file_path, c.findings[2].technical) == (A_JS, "raw IP address")
     assert all(f.phrase and f.technical for f in c.findings)
 
 
@@ -147,10 +149,14 @@ def test_every_shown_finding_has_a_place_and_a_quote() -> None:
 
 
 def test_a_clean_card_shows_only_red_flag_findings_and_an_unscanned_card_none() -> None:
+    # Group 27b: the old name stays, the rule changed. Every real Stage 1 signal is listed under every verdict
+    # word, so an AI answer cannot hide a deterministic check. Old assertions: only ["AI safe claim"] for a
+    # clean card, and [] for an unscanned card.
     claim = sig("ai_safe_claim", MEDIUM, A_JS, 2, "this extension is safe")
     clean = card(verdict("clean"), signals=[RAW_IP, claim])
-    assert [f.technical for f in clean.findings] == ["AI safe claim"]
-    assert card(verdict("unscanned"), signals=[RAW_IP, claim]).findings == []
+    assert [f.technical for f in clean.findings] == ["AI safe claim", "raw IP address"]
+    unscanned = card(verdict("unscanned"), signals=[RAW_IP, claim])
+    assert [f.technical for f in unscanned.findings] == ["AI safe claim", "raw IP address"]
 
 
 def test_at_most_ten_findings_are_printed_and_the_json_keeps_all() -> None:
@@ -172,7 +178,13 @@ def test_unproven_claims_are_listed_apart_from_findings() -> None:
 
 def test_build_findings_for_an_unscanned_verdict_is_empty() -> None:
     # Task 24.1: build_findings also returns how many quotes could not be re-verified.
-    assert build_findings(verdict("unscanned"), None, [RAW_IP]) == ([], 0, 0)
+    # Group 27b: the old name stays, the rule changed. An unscanned verdict next to Stage 1 signals still lists
+    # them (old assertion: ([], 0, 0) for [RAW_IP]). Without the archive the quote cannot be re-verified, so it is
+    # counted; with it the signal is shown. With no signals at all the list is empty.
+    assert build_findings(verdict("unscanned"), None, []) == ([], 0, 0)
+    assert build_findings(verdict("unscanned"), None, [RAW_IP]) == ([], 0, 1)
+    found, left_out, unverified = build_findings(verdict("unscanned"), None, [RAW_IP], archive_for([RAW_IP], None))
+    assert [f.technical for f in found] == ["raw IP address"] and (left_out, unverified) == (0, 0)
 
 
 def test_a_cut_quote_always_ends_with_an_ellipsis() -> None:

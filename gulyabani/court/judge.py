@@ -54,7 +54,9 @@ REACHABILITY_WEIGHT: dict[str | None, float] = {
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 NOT_SHOWN_NOTE = "Some evidence was not shown to reviewers."
-STAGE1_BENIGN_NOTE = "Stage 1 signals reviewed and judged benign by AI agents."
+STAGE1_BENIGN_NOTE = (
+    "AI reviewers judged these Stage 1 signals benign. They stay listed because AI cannot lower deterministic checks."
+)
 COULD_NOT_BE_CHECKED = "Could not be checked: "
 UNPROVEN = "Unproven: "
 RED_FLAG = "Red flag: "
@@ -469,6 +471,28 @@ def _apply_uncertainty_cap(v: Verdict, uncertain: bool) -> Verdict:
     return Verdict("unscanned", 0.0, [UNCHECKED_REASON], [], v.stage)
 
 
+def _apply_stage1_floor(
+    v: Verdict, core: Verdict, signals: Sequence[Signal], bundle: GulyabaniGrimoire, settings: Settings
+) -> Verdict:
+    """The deterministic floor (Group 27b): the AI court may raise a verdict, never lower it below Stage 1.
+
+    The floor is the Stage 1 mapping of the signals alone (`uncertain=False`). When it is more severe than
+    the court's verdict (`unscanned` < `clean` < `suspicious` < `malicious`), it wins: the court's reasons
+    and citations are kept and the Stage 1 reasons and citations are added. When both agents judged the
+    signals benign (the court's own answer was "clean"), the verdict carries the note that says so.
+    Hard proof is not touched here: it is already decided by `_judge_core`.
+    """
+    floor = stage1_mapping(signals, bundle, settings, uncertain=False)
+    # The floor only ever raises to "suspicious" or "malicious". A floor of "clean" or "unscanned" claims
+    # nothing, so it must never replace "could not be checked" (honesty rule 1).
+    if severity_rank(floor.verdict) < severity_rank("suspicious") or severity_rank(floor.verdict) <= severity_rank(v.verdict):
+        return v
+    reasons = [*v.reasons, *(r for r in floor.reasons if r not in v.reasons)]
+    citations = sorted({*v.citations, *floor.citations})
+    note = STAGE1_BENIGN_NOTE if core.verdict == "clean" else v.stage1_signals_note
+    return Verdict(floor.verdict, floor.confidence, reasons, citations, "stage1", note)  # type: ignore[arg-type]
+
+
 def red_flag_lines(signals: Sequence[Signal]) -> list[str]:
     """`ai_injection` and `ai_safe_claim` signals as red flags. They never raise confidence (Req 18.4, 18.5)."""
     lines: list[str] = []
@@ -521,6 +545,7 @@ def judge(
         _apply_injection_cap(core, signals, bundle, settings), coverage, hard_proof=hard_proof
     )
     capped = _apply_uncertainty_cap(capped, uncertain)
+    capped = _apply_stage1_floor(capped, core, signals, bundle, settings)
     extra = [r for r in red_flag_lines(signals) if r not in capped.reasons]
     skipped = skipped_check_lines(signals, skipped_checks, coverage)
     return replace(capped, reasons=[*capped.reasons, *extra, *skipped], coverage=coverage)

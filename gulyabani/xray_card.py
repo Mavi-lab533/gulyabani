@@ -309,25 +309,21 @@ def build_findings(
 ) -> tuple[list[Finding], int, int]:
     """(findings, how many were left out for lack of evidence, how many could not be re-verified).
 
-    Malicious and suspicious verdicts show the cited excerpts; without citations they show the
-    signals. A clean verdict shows only red-flag signals. An unscanned verdict shows none. Every
-    quote is re-verified against `archive` (task 24.1).
+    Group 27b: the card always lists every real Stage 1 signal, whatever the verdict says, because an AI
+    answer may not hide a deterministic check. Cited excerpts come first (the Judge's citations); every
+    signal that a cited excerpt does not already show follows, most severe first. The de-duplication on
+    file, line and quote removes repeats. Every quote is re-verified against `archive` (task 24.1).
     """
-    if verdict.verdict == "unscanned":
-        return [], 0, 0
     real = sorted(
         (s for s in signals if not _is_failure(s)),
         key=lambda s: (_SEVERITY_ORDER[s.severity], s.signal_type, s.file_path or "", s.line_number or 0),
     )
-    found: list[Finding | None]
+    found: list[Finding | None] = []
     if verdict.verdict in ("malicious", "suspicious") and verdict.citations and bundle is not None:
         found = [
             finding_from_excerpt(e, real) if (e := bundle.get(n)) is not None else None for n in verdict.citations
         ]
-    elif verdict.verdict == "clean":
-        found = [finding_from_signal(s) for s in real if s.signal_type in _RED_FLAG_TYPES]
-    else:
-        found = [finding_from_signal(s) for s in real]
+    found += [finding_from_signal(s) for s in real]
     checked, unverified = verify_all(found, archive)
     shown: list[Finding] = []
     seen: set[tuple[str, int, str]] = set()

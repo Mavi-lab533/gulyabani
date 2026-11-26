@@ -230,12 +230,17 @@ def one(severity: str | None, reach: str | None):  # type: ignore[no-untyped-def
 
 @pytest.mark.parametrize(
     ("severity", "reach", "verdict"),
+    # Group 27b: with MEDIUM_SIGNAL the Stage 1 floor is "suspicious", so the low/indeterminate row (score 0.5,
+    # below the suspicious threshold) is now "suspicious" (it was "clean"). The court's own "clean" for that
+    # score is still checked below, without Stage 1 signals.
     [(HIGH, "reachable", "malicious"), (MEDIUM, "reachable", "suspicious"), (LOW, "reachable", "suspicious"),
-     (LOW, "indeterminate", "clean"), (HIGH, "indeterminate", "suspicious")],
+     (LOW, "indeterminate", "suspicious"), (HIGH, "indeterminate", "suspicious")],
 )
 def test_score_against_the_default_thresholds(severity: str, reach: str, verdict: str) -> None:
     bundle, hunter = one(severity, reach)
     assert run(bundle, hunter, None, MEDIUM_SIGNAL).verdict == verdict
+    if (severity, reach) == (LOW, "indeterminate"):
+        assert run(bundle, hunter, None, []).verdict == "clean"  # no Stage 1 signal: "clean" is still possible
 
 
 def test_score_exactly_at_each_threshold_and_just_around_it() -> None:
@@ -249,8 +254,10 @@ def test_score_exactly_at_each_threshold_and_just_around_it() -> None:
 
 def test_both_agents_clean_with_proof_is_clean_from_stage_two_with_the_note() -> None:
     bundle = grimoire_of(ex(1, severity=MEDIUM, reach="reachable"))
+    # Group 27b: the old name stays, the rule changed. Both agents judged the medium signal benign, but the
+    # Stage 1 floor holds: suspicious, decided by Stage 1, with the note. Old assertion: ("clean", 0.8, "stage2").
     v = run(bundle, agent("clean", bundle, [1]), agent("clean", bundle, [1]), MEDIUM_SIGNAL)
-    assert (v.verdict, v.confidence, v.stage) == ("clean", 0.8, "stage2")
+    assert (v.verdict, v.confidence, v.stage) == ("suspicious", 0.7, "stage1")
     assert v.stage1_signals_note == STAGE1_BENIGN_NOTE and v.citations == []
 
 
@@ -321,8 +328,14 @@ def test_safe_claim_never_changes_a_clean_confidence_and_is_listed_as_a_red_flag
     claim = sig("ai_safe_claim", MEDIUM, "extension/src/a.js", 3, "this extension is safe")
     without = run(bundle, *agents, [])
     with_claim = run(bundle, *agents, [claim])
-    assert (without.verdict, with_claim.verdict) == ("clean", "clean")
-    assert without.confidence == with_claim.confidence == 0.8
+    # Group 27b: the safe claim is a medium Stage 1 signal, so the floor makes it "suspicious" (old: "clean").
+    # The point kept: the safe claim does not raise confidence by itself. The confidence is the plain
+    # Stage 1 value for one medium signal (0.7), the same as any other medium signal would give, and the
+    # Stage 2 "clean" without it stays at 0.8.
+    other_medium = run(bundle, *agents, [sig("raw_ip", MEDIUM, "extension/src/a.js", 3, "203.0.113.5")])
+    assert (without.verdict, with_claim.verdict) == ("clean", "suspicious")
+    assert without.confidence == 0.8
+    assert with_claim.confidence == other_medium.confidence == 0.7
     assert any(r.startswith("Red flag:") and "this extension is safe" in r for r in with_claim.reasons)
 
 

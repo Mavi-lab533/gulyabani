@@ -15,8 +15,9 @@ from gulyabani.ai_adapter import (
     BoundaryError,
 )
 from gulyabani.court import CourtResult, describe_failure, run_court
-from gulyabani.court.judge import COULD_NOT_BE_CHECKED, UNCHECKED_REASON
-from gulyabani.models import Coverage, GulyabaniGrimoire, Signal
+from gulyabani.court.judge import COULD_NOT_BE_CHECKED, UNCHECKED_REASON, UNSURE_REASON
+from gulyabani.models import Coverage, GulyabaniGrimoire, MaliciousListInfo, Signal
+from gulyabani.xray_card import render_card
 from gulyabani.sensitive_lines import without_bundle
 from tests.court_helpers import SETTINGS, sig
 from tests.helpers.replay_adapter import ReplayAdapter
@@ -25,6 +26,7 @@ from tests.judge_helpers import HIGH, MEDIUM, agent, grimoire_of, ex, metadata
 COVERAGE = Coverage(1000, 10, 6, [], [], False)
 CAMPAIGN_TEXT = "Matches the network endpoint evil.example.invalid from the known campaign 'Test'."
 MEDIUM_SIGNAL = [sig("raw_ip", MEDIUM, None, None, "203.0.113.5")]
+NOT_LISTED = MaliciousListInfo("not_listed", "https://example.invalid/list.json", "2026-11-16T10:00:00+00:00", 720, False)
 
 
 def court_grimoire() -> GulyabaniGrimoire:
@@ -72,7 +74,13 @@ def test_a_tiny_budget_bundle_is_not_mistaken_for_empty_evidence() -> None:
     adapter = ReplayAdapter([say("clean", court_grimoire(), [1])])
     result = run_court(tiny, MEDIUM_SIGNAL, adapter, SETTINGS)
     assert len(adapter.calls) == 2  # the agents run, and cannot prove anything
-    assert result.verdict.verdict == "unscanned"  # never clean
+    # Group 27b: with a Stage 1 signal the floor gives "suspicious" (old assertion: == "unscanned"); never clean.
+    # What could not be checked must still be said: the unsure-answer reason stays, and the card lists it.
+    assert result.verdict.verdict == "suspicious"
+    assert UNSURE_REASON in result.verdict.reasons
+    card = render_card("acme.tool", "Acme Tool", "1.0.0", result.verdict, bundle=tiny, signals=MEDIUM_SIGNAL,
+                       malicious_list=NOT_LISTED)
+    assert UNSURE_REASON.removeprefix(COULD_NOT_BE_CHECKED) in card.skipped_checks
 
 
 def test_hunter_failure_falls_back_and_is_not_clean() -> None:

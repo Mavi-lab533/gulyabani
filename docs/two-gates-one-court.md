@@ -27,11 +27,20 @@ Advocate rebuts, and the Judge (deterministic code, never an AI model) decides.
 4. **The Judge decides.** A claim without a verbatim quote is dropped. Quoting text that claims the code is
    harmless never proves anything.
 
-The two courts differ in one rule. For an extension, the Judge weighs the proven claims into a verdict.
-For a contract, **the deterministic rule result is the floor**. The AI side can only raise a finding's
-severity by one step or add an `ai_proposed` finding (low, uncertain) with a verbatim quote. It can never
-lower or remove a finding, and a contract card is never "malicious". No free text written by the AI
-reaches a contract card.
+Both gates have a deterministic floor: **the deterministic result is never lowered by an AI answer**.
+AI interprets, code decides.
+
+- For an extension (since Group 27b), the Judge weighs the proven claims into a verdict, but the verdict
+  can never fall below what the Stage 1 checks produced, and no Stage 1 finding leaves the card. Two
+  agents who both answer "clean" on a Stage 1 signal give `suspicious` with the note "AI reviewers judged
+  these Stage 1 signals benign. They stay listed because AI cannot lower deterministic checks." The AI may
+  still raise a verdict, up to `malicious`.
+- For a contract, the AI side can only raise a finding's severity by one step or add an `ai_proposed`
+  finding (low, uncertain) with a verbatim quote. It can never lower or remove a finding, and a contract
+  card is never "malicious". No free text written by the AI reaches a contract card.
+
+Both gates use the same check in tests: `gulyabani/never_lower.py`. The two courts still differ in what
+the AI may raise to. The false-alarm rate of the Stage 1 checks is not measured yet.
 
 When the court does not review flagged lines, the card always says so ("AI court skipped: ..." with the
 reason: `--no-ai`, no model configured, or the AI call failed).

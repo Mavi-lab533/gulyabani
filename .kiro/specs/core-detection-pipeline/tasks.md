@@ -763,6 +763,7 @@
     - _Property 12_
 
   - [x] 14.10 Judge: thresholds and Stage 2 clean outcome
+    - (Superseded by Group 27b, 2026-11-26: the Stage 2 `clean` below holds only when Stage 1 had no signals; with signals the Stage 1 floor gives `suspicious`, and the note now reads "AI reviewers judged these Stage 1 signals benign. They stay listed because AI cannot lower deterministic checks.")
     - Apply `malicious_threshold` (3.0) and `suspicious_threshold` (1.0) to the score. If no agent argued malicious, return `clean` from Stage 2 (no Stage 1 fallback) with `stage1_signals_note="Stage 1 signals reviewed and judged benign by AI agents."`, or `suspicious` if any excerpt is `reachable` with high severity. If both thresholds yield no accusation weight, fall back to the Stage 1 mapping.
     - Unit tests: score at and around each threshold, both agents clean, both agents clean with a reachable-high excerpt, zero-weight accusation falls back to Stage 1.
     - _Requirements: 10.5_
@@ -1136,3 +1137,20 @@
   - [x] 23.5 `--fail-on` reads the attached contract card
     - With `--contract-source`, contract `findings` counts as `suspicious` and contract `could_not_be_checked` counts as `could_not_be_checked`; no contract result counts as `malicious`. Tests: `tests/contract_gate/test_contract_entry_points.py` (`test_fail_on_also_reads_the_attached_contract_card`).
     - _Requirements: 13.10_
+- [ ] 27b. A deterministic floor for the Extension Gate (open only for 27b.8) (AI may raise a verdict, never lower it below Stage 1)
+  - [x] 27b.1 Shared `never_lower` in `gulyabani/never_lower.py`
+    - Findings are matched by (file, start line, technical name), not by list position; a verdict-rank check; `restore_missing` adds back missing or lowered floor findings instead of raising. `court/contract_judge.py` imports it. Tests: `tests/test_never_lower.py`; the Contract Gate court tests pass unchanged.
+  - [x] 27b.2 The Stage 1 floor in `court/judge.py`
+    - `_apply_stage1_floor` runs after the caps: when `stage1_mapping(signals, uncertain=False)` is `suspicious` or `malicious` and ranks above the result, the floor wins; the court's reasons and citations are kept and the Stage 1 ones are added. The note is reworded and set when the court's own answer was `clean`. Caps, the advocate-only cap and the rebuttal multiplier are unchanged. Tests: `tests/test_judge_floor.py`.
+  - [x] 27b.3 The card lists every real Stage 1 signal (`xray_card.build_findings`)
+    - The "clean shows only red-flag signals" branch and the "unscanned shows none" early return are gone. Tests: `tests/test_judge_floor.py`, `tests/test_judge_floor_properties.py`.
+  - [x] 27b.4 `RULESET_VERSION` raised to "5"
+    - Verdicts stored under "4" are analysed again. Contract cards have no ruleset column and no cache, so they are not affected. Test: `tests/test_judge_floor.py::test_a_card_stored_under_the_older_ruleset_is_analysed_again`.
+  - [x] 27b.5 Approved test changes, new tests, docs and spec notes
+    - Docs: `docs/two-gates-one-court.md`, `docs/what-it-does-not-cover.md` (Group 27 entry and a deliberate deviation). Spec: dated notes under Requirement 10 criterion 5, the design pseudo-code and task 14.10.
+  - [x] 27b.6 Eleven more existing tests updated for the floor and the version bump (approved by the human)
+    - The skipped-check and tiny-budget tests now also assert that the card still lists what could not be checked.
+    - `tests/audit/test_audit_a6_injection_cap_citations.py::test_the_capped_verdict_cites_only_the_injection_excerpt`, `tests/test_card_quote_range.py::test_an_excerpt_without_a_signal_is_quoted_from_inside_its_own_range`, `tests/test_constants.py::test_ruleset_version_is_4`, `tests/test_judge.py::test_score_against_the_default_thresholds[low-indeterminate-clean]`, `tests/test_judge.py::test_safe_claim_never_changes_a_clean_confidence_and_is_listed_as_a_red_flag`, `tests/test_judge_uncertainty.py::test_a_skipped_check_also_stops_a_stage_two_clean` (second assertion), `tests/test_run_court.py::test_a_tiny_budget_bundle_is_not_mistaken_for_empty_evidence`, `tests/test_run_scan.py::test_everything_is_saved_under_the_version_key`, `tests/test_store.py::test_the_ruleset_version_is_four`, `tests/test_store.py::test_verdict_save_load_and_overwrite_with_the_rules_it_was_made_under`, `tests/test_xray_card.py::test_findings_from_cited_excerpts_use_their_code_line_as_the_quote`.
+  - [x] 27b.7 Full suite green (last run: 2500 passed, 0 failed, 0 xfailed)
+  - [ ] 27b.8 `scripts/smoke_ui.py` (not run; needs human approval)
+  - _Requirements: 10.5, 10.6, 12, 14.3_

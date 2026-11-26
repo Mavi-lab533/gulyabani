@@ -66,8 +66,13 @@ def test_injection_capped_card_shows_the_injection_line() -> None:
 def test_the_capped_verdict_cites_only_the_injection_excerpt() -> None:
     verdict, card = _scenario()
     assert verdict.citations == [2]  # not the clean verdict's old citation [1]
-    assert [f.file_path for f in card.findings] == [B_JS]
-    assert card.findings[0].quote == INJECTION_TEXT
+    # Group 27b: the card also lists every Stage 1 signal that no cited excerpt shows, so the uncited a.js
+    # child_process signal is listed after the cited injection excerpt. It is the Stage 1 signal, not excerpt 1.
+    assert [f.file_path for f in card.findings] == [B_JS, A_JS]
+    assert card.findings[0].quote == INJECTION_TEXT and card.findings[0].excerpt_number == 2
+    extra = card.findings[1]
+    assert (extra.start_line, extra.technical, extra.excerpt_number) == (1, "child process", None)
+    assert extra.quote == "fetch(url1); // excerpt number 1"
 
 
 def test_the_weak_accusation_stays_visible_in_the_debate_summary() -> None:
