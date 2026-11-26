@@ -262,5 +262,39 @@ def _contract_output_verdict(card: XRayCard) -> str:
     )
 
 
+LOOPBACK_HOSTS = ("127.0.0.1", "::1", "localhost")
+SERVE_REFUSAL = (
+    "The web UI has no login and is for local use only. Use --host 127.0.0.1, ::1 or localhost."
+)
+
+
+def is_loopback_host(host: str) -> bool:
+    """True only for the three loopback names. No other address or hostname is accepted."""
+    return host in LOOPBACK_HOSTS
+
+
+def check_serve_host(host: str) -> None:
+    """Raise typer.Exit(2) with a plain message when the host is not a loopback address."""
+    if not is_loopback_host(host):
+        typer.echo(scrub(f"Error: '{host}' is not allowed. {SERVE_REFUSAL}"), err=True)
+        raise typer.Exit(USAGE_ERROR_EXIT_CODE)
+
+
+@app.command()
+def serve(
+    host: Annotated[str, typer.Option("--host", help="Address to listen on. Loopback only: 127.0.0.1, ::1 or localhost.")] = "127.0.0.1",
+    port: Annotated[int, typer.Option("--port", min=1, max=65535, help="Port to listen on.")] = 8000,
+) -> None:
+    """Start the web UI and the HTTP API on this computer only.
+
+    The UI has no login, so any host that is not a loopback address is refused with exit code 2.
+    Open http://127.0.0.1:8000/ui in a browser.
+    """
+    check_serve_host(host)
+    import uvicorn
+
+    uvicorn.run("gulyabani.api:app", host=host, port=port)
+
+
 if __name__ == "__main__":
     app()

@@ -227,7 +227,7 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 
 ## Group 18: HTTP endpoint limits
 - **No login, no rate limit, no queue.** `POST /scan` lets anyone who can reach it start a scan. A scan makes outgoing requests and can spend AI credits. Run it only on a machine you control, on localhost or a private network, and never expose it to the internet as it is.
-- **No server program is installed.** The project depends on FastAPI but not on a server such as Uvicorn, so `gulyabani.api:app` cannot be started yet. Adding one is a new dependency and needs your decision.
+- **Start it with `uv run gulyabani serve`.** The command runs `gulyabani.api:app` with Uvicorn and accepts only a loopback host (`127.0.0.1`, `::1`, `localhost`). Any other host is refused with exit code 2. Starting Uvicorn yourself with another host skips this check.
 - **A scan holds one worker until it ends.** With the AI review on, this can take a while, and several scans at the same time share one SQLite database file, which may fail with a database error.
 - **Status codes are my choice.** The spec names none. Bad request: 422. Extension or version not found: 404. A missing setting (`ConfigError`): 400. Open VSX or hash problems: 502. Database or migration problems and unexpected errors: 500. A finished scan is always 200, including for `malicious`, `suspicious` and `could not be checked`; read the verdict in the JSON.
 - **Validation errors name the field and the rule, never the value sent.** The default FastAPI 422 body repeats the input, which could echo a secret, so it is replaced.
@@ -238,7 +238,7 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 
 ## Web UI limits
 See [web-ui.md](web-ui.md).
-- **It cannot be started yet.** Like the API, it needs a server program that is not installed.
+- **Start it with `uv run gulyabani serve`** and open `http://127.0.0.1:8000/ui`. The UI has no login and listens only on this computer.
 - **Read-only and local.** Pages under `/ui` accept only `GET` and never write. There is no upload and no scan button.
 - **No login and no rate limit**, as for the API. Anyone who can reach the app can read every stored card. Run it only on a machine you control.
 - **Quotes are not re-checked by the page.** It shows each quote as the stored card holds it. The card checked quotes when the scan ran.

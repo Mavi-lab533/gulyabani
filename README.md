@@ -53,7 +53,7 @@ Every scan ends with a card a non-expert can read: the verdict, one plain senten
 
 _Example card: pending (added with the first working scan)._
 
-Stored cards can also be read in a read-only web UI: [docs/web-ui.md](docs/web-ui.md).
+Stored cards can also be read in a read-only web UI: run `uv run gulyabani serve` and open `http://127.0.0.1:8000/ui`. The UI has no login and listens only on this computer. Details: [docs/web-ui.md](docs/web-ui.md).
 
 ## Quick start
 

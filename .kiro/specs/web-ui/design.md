@@ -197,5 +197,5 @@ Tests live in `tests/web_ui/` and use FastAPI's test client with an in-memory or
 
 ## Open decisions
 
-- How to start the app: no server program (such as Uvicorn) is installed, and adding one is a new
-  dependency. See `docs/web-ui.md`.
+- How to start the app: decided in group 26b. `uv run gulyabani serve` runs `gulyabani.api:app` with
+  Uvicorn and accepts only a loopback host (`127.0.0.1`, `::1`, `localhost`). See `docs/web-ui.md`.

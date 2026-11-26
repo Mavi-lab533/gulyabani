@@ -1,8 +1,9 @@
 # Web UI: Implementation tasks
 
-Built in group 26a. Open items: 8.3 and 10.2 (the manual browser passes) and 10 as a whole. They need a
-running server, and no server program is installed (see `docs/web-ui.md`). Every code task needs tests
-first or together, and the full suite must stay at 0 failed, 0 xfailed.
+Built in group 26a. Group 26b added a server program and `gulyabani serve` (task 11). Open items: 8.3 and
+10.2 (the manual browser passes) and 10 as a whole. A person does them in a browser with
+`uv run gulyabani serve` (see `docs/web-ui.md`). Every code task needs tests first or together, and the
+full suite must stay at 0 failed, 0 xfailed.
 
 - [x] 1. Read the existing storage and API code
   - [x] 1.1 Read `gulyabani/store.py`, `gulyabani/api.py` and the migrations. Note the columns of `xray_cards` and `contract_cards` (id, time, verdict).
@@ -55,3 +56,10 @@ first or together, and the full suite must stay at 0 failed, 0 xfailed.
 - [ ] 10. Final check
   - [x] 10.1 Run the full suite and confirm 0 failed, 0 xfailed.
   - [ ] 10.2 Confirm no network request is made by any UI page (static test plus a manual look at the browser's network panel). The static test is done (`tests/web_ui/test_static_and_injection.py`); the manual look is not.
+
+- [x] 11. Make the UI openable in a browser (group 26b)
+  - [x] 11.1 Add `uvicorn` as a dependency (no extras). The lock file gained `uvicorn` and `click`, both BSD-3-Clause.
+  - [x] 11.2 Add `gulyabani serve --host --port`. Only `127.0.0.1`, `::1` and `localhost` are accepted; any other host exits with code 2. Tests: `tests/test_cli_serve.py` (never starts a server).
+  - [x] 11.3 Replace the "cannot be started" wording in `docs/web-ui.md`, `docs/what-it-does-not-cover.md`, `docs/two-gates-one-court.md`, the README and `design.md` with `uv run gulyabani serve` and `http://127.0.0.1:8000/ui`.
+  - [x] 11.4 Add `scripts/smoke_ui.py` (real server on 127.0.0.1, temporary database, `urllib` only) and run it once. Helper tests: `tests/test_smoke_ui_script.py` (no server).
+  - [x] 11.5 Run the full suite and confirm 0 failed, 0 xfailed.

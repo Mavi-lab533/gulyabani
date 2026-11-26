@@ -5,22 +5,33 @@ past scans and show one X-Ray Card with its evidence. Spec: `.kiro/specs/web-ui/
 
 ## Starting it
 
-**The app cannot be started yet.** The project depends on FastAPI but not on a server program such as
-Uvicorn (see "Group 18: HTTP endpoint limits" in [what-it-does-not-cover.md](what-it-does-not-cover.md)).
-Adding one is a new dependency and needs the maintainer's decision.
-
-Once a server is added, it would be started on your own machine only, for example with Uvicorn:
+Start it on your own computer:
 
 ```
-uv run uvicorn gulyabani.api:app --host 127.0.0.1 --port 8000
+uv run gulyabani serve
 ```
 
-and the UI would be at `http://127.0.0.1:8000/ui`. This command does not work in the current setup.
+Then open `http://127.0.0.1:8000/ui` in a browser. Stop it with Ctrl+C.
+
+The UI has no login and listens only on this computer.
+
+`gulyabani serve` takes two options:
+
+- `--host` (default `127.0.0.1`). Only `127.0.0.1`, `::1` and `localhost` are accepted. Any other value,
+  such as `0.0.0.0` or a network address, is refused with exit code 2 and a message that the UI is for
+  local use only. There is no option to turn this check off.
+- `--port` (default `8000`).
+
+The command starts the same app (`gulyabani.api:app`) with Uvicorn, so the HTTP API routes are on the
+same address.
 
 The pages read the same database as the CLI (`DATABASE_PATH`). Scans you ran with `gulyabani scan` or
 `gulyabani scan-contract` appear in the list.
 
-Today the pages are checked only with FastAPI's in-process test client (`tests/web_ui/`).
+The pages are checked with FastAPI's in-process test client (`tests/web_ui/`). `scripts/smoke_ui.py`
+starts a real server on `127.0.0.1` with a temporary database and checks the status codes, the security
+headers and that no page links outside `127.0.0.1`. Keyboard use and narrow screens are not checked
+automatically.
 
 ## Pages
 

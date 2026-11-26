@@ -76,4 +76,5 @@ extension verdict itself is not changed.
 Details: [what-it-does-not-cover.md](what-it-does-not-cover.md) and
 [contract-gate-limits.md](contract-gate-limits.md). Public incidents of the same classes, with what
 Gulyabani's own fixtures do and do not show: [documented-incidents.md](documented-incidents.md).
-Stored cards of both gates can be read in the read-only web UI: [web-ui.md](web-ui.md).
+Stored cards of both gates can be read in the read-only web UI: run `uv run gulyabani serve` and open
+`http://127.0.0.1:8000/ui`. The UI has no login and listens only on this computer. Details: [web-ui.md](web-ui.md).
