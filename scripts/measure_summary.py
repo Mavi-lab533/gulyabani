@@ -20,6 +20,10 @@ from typing import Any
 FLAGGED_VERDICTS = frozenset({"malicious", "suspicious", "findings"})
 RATE_LABELS = ("known_bad", "known_good")
 UNLABELLED = "unlabelled"
+FLAGGED_DEFINITION = (
+    "Flagged = verdict malicious or suspicious (extension) or findings (contract). "
+    "could_not_be_checked and error are counted separately, never as flagged and never as clean."
+)
 
 
 def read_records(path: Path) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
@@ -43,7 +47,7 @@ def read_records(path: Path) -> tuple[dict[str, Any] | None, list[dict[str, Any]
 def summarize(header: dict[str, Any] | None, samples: Iterable[dict[str, Any]], name: str) -> list[str]:
     """The lines to print for one result file."""
     items = list(samples)
-    lines = [f"File: {name}"]
+    lines = [FLAGGED_DEFINITION, f"File: {name}"]
     if header is not None:
         lines.append(
             f"Manifest SHA-256: {header.get('manifest_sha256')}; ruleset version: {header.get('ruleset_version')}; "

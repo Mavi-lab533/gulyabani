@@ -296,3 +296,47 @@ def test_the_summary_refuses_a_file_that_is_not_json_lines(tmp_path: Path, capsy
     bad.write_text("not json\n", encoding="utf-8")
     assert measure_summary.main([str(bad)]) == 1
     assert "not valid JSON" in capsys.readouterr().err
+
+
+# --- malicious-list fields and the flagged definition (Group 29b) -----------------------------------------------
+
+
+def _vsix(tmp_path: Path) -> Path:
+    vsix = tmp_path / "tool.vsix"
+    vsix.write_bytes(make_vsix({"extension/package.json": json.dumps(MANIFEST_JSON),
+                                "extension/main.js": "console.log('hello');\n"}))
+    return vsix
+
+
+def test_a_present_malicious_list_copy_is_recorded_as_used_with_its_save_time(tmp_path: Path) -> None:
+    from gulyabani.db import open_db, run_migrations
+    from gulyabani.malicious_list import store_list
+
+    conn = open_db(str(tmp_path / "user.db"))
+    run_migrations(conn)
+    store_list(conn, ["other.thing"], datetime(2025, 1, 1, 12, 30, 0, tzinfo=UTC))
+    conn.close()
+    record = run(tmp_path, [entry("e1", "extension", str(_vsix(tmp_path)), "known_good")])[1]
+    assert record["malicious_list_used"] is True
+    assert record["malicious_list_saved_at"] == "2025-01-01T12:30:00Z"
+
+
+def test_a_missing_malicious_list_copy_is_recorded_as_not_used_and_never_as_not_listed(tmp_path: Path) -> None:
+    record = run(tmp_path, [entry("e1", "extension", str(_vsix(tmp_path)), "known_good")])[1]
+    assert record["malicious_list_used"] is False
+    assert record["malicious_list_saved_at"] is None
+    assert record["malicious_list_status"] != "not_listed"
+
+
+def test_contract_samples_have_null_malicious_list_fields(tmp_path: Path) -> None:
+    record = run(tmp_path, [entry("c1", "contract", str(write_contract(tmp_path)), "known_bad")])[1]
+    assert record["malicious_list_used"] is None and record["malicious_list_saved_at"] is None
+
+
+def test_the_summary_header_defines_flagged_and_prints_no_percentages() -> None:
+    lines = measure_summary.summarize(None, [record("a", "known_bad", "malicious")], "run.jsonl")
+    assert lines[0] == measure_summary.FLAGGED_DEFINITION
+    assert "malicious or suspicious (extension) or findings (contract)" in lines[0]
+    assert "could_not_be_checked and error are counted separately" in lines[0]
+    assert "%" not in "\n".join(lines)
+    assert measure_summary.FLAGGED_VERDICTS == {"malicious", "suspicious", "findings"}

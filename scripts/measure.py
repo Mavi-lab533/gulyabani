@@ -27,6 +27,8 @@ Known limits (also in docs/measurement-protocol.md):
   checks are skipped and the card says so. An extension can therefore be "suspicious", "malicious" or
   "could_not_be_checked", but never "clean". The saved Open VSX malicious-list copy is read from the
   database at DATABASE_PATH when there is one. Its status is recorded with each extension sample.
+- Every extension sample records `malicious_list_used` and `malicious_list_saved_at`. Without a saved copy they
+  are false and null, which means the check was skipped, never "not on the list". Contract samples get null.
 - The Contract Gate has no ruleset version, so `ruleset_version` is null for contract samples.
 - With the AI court off, provider, model and base URL host are null: they were not used.
 """
@@ -60,6 +62,7 @@ from gulyabani.mcp_server import (  # noqa: E402
     VERSION_DIFF_SKIPPED,
     OfflineHttp,
     _copy_saved_list,
+    _load_saved_list,
     _read_local,
     _record,
     _Unreadable,
@@ -221,8 +224,20 @@ def _cut(text: str, settings: Settings) -> str:
     return safe if len(safe) <= MAX_TEXT_CHARS else safe[: MAX_TEXT_CHARS - 1] + "…"
 
 
-def scan_extension_file(
-    path: Path, settings: Settings, *, no_ai: bool, adapter_factory: Callable[[Settings], Any]
+def saved_list_time(settings: Settings) -> str | None:
+    """When the saved malicious-list copy was saved (ISO UTC), or None when there is no usable copy.
+
+    None means "no copy". It never means "not on the list": without a copy the check is skipped.
+    """
+    saved = _load_saved_list(settings.database_path)
+    if saved is None:
+        return None
+    moment = saved[1]
+    moment = moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
+    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def scan_extension_file(    path: Path, settings: Settings, *, no_ai: bool, adapter_factory: Callable[[Settings], Any]
 ) -> XRayCard:
     """Scan a local .vsix in memory, offline. Raises _Unreadable when the archive cannot be read at all."""
     raw, meta = _read_local(str(path), settings)
@@ -275,6 +290,7 @@ def measure_sample(
         "record": "sample", "manifest_sha256": manifest_sha256, "sample_id": sample.id, "kind": sample.kind,
         "path": sample.path, "label": sample.label, "label_reason": sample.reason, "file_sha256": None,
         "verdict": ERROR_VERDICT, "error": None, "findings": [], "skipped_checks": [], "malicious_list_status": None,
+        "malicious_list_used": None, "malicious_list_saved_at": None,
         "ai_enabled": ai, "ai_court_ran": False, "ai_court_note": None, "ai_retry_count": None,
         "ai_provider_attempts": None, "token_usage": None,
         "ruleset_version": RULESET_VERSION if sample.kind == "extension" else None,
@@ -283,6 +299,10 @@ def measure_sample(
         "base_url_host": base_url_host(settings) if ai else None,
         "timestamp_utc": started.strftime("%Y-%m-%dT%H:%M:%SZ"), "duration_ms": None,
     }
+    saved_at = saved_list_time(settings) if sample.kind == "extension" else None
+    if sample.kind == "extension":
+        record["malicious_list_used"] = False  # becomes True only when a scan finished with a saved copy
+        record["malicious_list_saved_at"] = saved_at
     clock_start = time.perf_counter()
     try:
         path = _resolve(sample)
@@ -294,6 +314,8 @@ def measure_sample(
         else:
             card = scan_contract_path(path, sample.path, settings, no_ai=not ai, adapter_factory=factory)
         record.update(_card_fields(card, sample.kind, settings, counter, adapters, ai))
+        if sample.kind == "extension":
+            record["malicious_list_used"] = saved_at is not None
     except _Unreadable as error:
         record["error"] = _cut(f"the archive could not be read: {error}", settings)
     except FileNotFoundError as error:

@@ -1170,3 +1170,12 @@
   - [x] 27c.1 `STAGE1_BENIGN_NOTE` only when no agent accused and both defenders were proven; `STAGE1_FLOOR_NOTE` when the court itself returned "clean" or "suspicious" and the floor raised it; no note for unsure answers or an "unscanned" court result. Tests: `tests/test_judge_floor.py`, `tests/test_judge_uncertainty.py`.
   - [x] 27c.2 Full suite green (last run: 2503 passed, 0 failed, 0 xfailed)
   - _Requirements: 10.5, 10.6, 12, 14.3_
+- [x] 29. Offline measurement harness (no real samples run; nothing measured yet)
+  - [x] 29.1 `scripts/measure.py` runs the existing scan code over a pre-declared local manifest and writes one JSON Lines file per run. `scripts/measure_summary.py` prints raw counts with denominators and no percentages. It reads local files only (no download, no extension code run). Docs: `docs/measurement-protocol.md`.
+  - [x] 29.2 Tests: `tests/test_measure.py` (synthetic data, fake AI provider, no network).
+  - [x] 29.3 No real samples were run. Nothing is measured yet, so no number is claimed.
+- [x] 29b. Reproducible harness records and exact wording (no real samples run; nothing measured yet)
+  - [x] 29b.1 Every extension result line records `malicious_list_used` (true/false) and `malicious_list_saved_at` (ISO UTC, or null when no saved copy exists). No copy means the check was skipped, never "not on the list". Contract lines get null for both. Only fields, wording and tests were added; no scan rule, verdict or existing behaviour changed.
+  - [x] 29b.2 "Flagged" is taken from `FLAGGED_VERDICTS` (`malicious`, `suspicious` for extensions; `findings` for contracts), written in `docs/measurement-protocol.md` and printed as the first line of the summary. `could_not_be_checked` and `error` are reported separately and are neither clean nor a hit. The protocol also states that offline extension scans cannot be `clean` and defines a false alarm for extensions.
+  - [x] 29b.3 Tests added in `tests/test_measure.py`: copy present, copy missing, contract null, summary header without percentages.
+  - [x] 29b.4 No real samples were run. Nothing is measured yet.

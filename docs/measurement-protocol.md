@@ -30,15 +30,28 @@ One JSON Lines file per run, named `run-<UTC time>-<ai|noai>.jsonl`. The first l
 - `ai_court_ran`, `ai_court_note`, `ai_retry_count`, `ai_provider_attempts`: what the AI court did. Retries are counted from the provider calls the adapter made. `token_usage` is null because the adapter does not expose token counts, and it is never estimated.
 - `ruleset_version`, `provider`, `model`, `base_url_host`, `timestamp_utc`, `duration_ms`.
 - `skipped_checks` and `malicious_list_status`: why a sample was `could_not_be_checked`.
+- `malicious_list_used` and `malicious_list_saved_at`: whether the saved copy of the Open VSX malicious list was available to the scan (`true` or `false`), and when that copy was saved (ISO UTC, for example `2025-01-02T03:04:05Z`). When no copy exists, the values are `false` and `null`: the malicious-list check was skipped. That is never the same as "not on the list". Contract samples have `null` for both fields.
 
 No API key and no environment value is written. Only the host part of the base URL is recorded.
 
 ## What the summary prints
 
-`scripts/measure_summary.py` prints raw counts with their denominators, for example `known_bad: 12 samples, 9 flagged`. "Flagged" means `malicious` or `suspicious` for an extension, `findings` for a contract. Samples that are `could_not_be_checked` or `error` are counted on their own line. It prints no percentages and no claims. Unlabelled samples are listed and never counted.
+`scripts/measure_summary.py` prints raw counts with their denominators, for example `known_bad: 12 samples, 9 flagged`. The first line of its output is the definition below, so every printed count is read with it.
+
+**Flagged** means exactly these verdict values, taken from `FLAGGED_VERDICTS` in `scripts/measure_summary.py`:
+
+- extension: `malicious` or `suspicious`
+- contract: `findings`
+
+The line the summary prints at the top: `Flagged = verdict malicious or suspicious (extension) or findings (contract). could_not_be_checked and error are counted separately, never as flagged and never as clean.`
+
+`could_not_be_checked` and `error` are reported on their own line. They are counted neither as clean nor as a hit. Unlabelled samples are listed and never counted. The summary prints no percentages and no claims.
+
+For extensions, a **false alarm** is a `known_good` sample whose verdict is flagged (`malicious` or `suspicious`). A `known_good` sample that ends as `could_not_be_checked` or `error` is not a false alarm and not a clean pass.
 
 ## Limits of the harness
 
+- **Offline extension scans cannot be `clean`.** The version diff and the network checks (Evil Twin, malicious-list refresh) are skipped, so an offline extension scan ends as `could_not_be_checked` unless something is found. Apart from `error`, only `malicious`, `suspicious` or `could_not_be_checked` can come out of an extension run.
 - Offline extension scans have no earlier version and no network. The version diff and the Evil Twin checks are skipped, and the card says so, so an extension is never `clean` in a harness run. The saved Open VSX malicious-list copy is read from the database at `DATABASE_PATH` when there is one; `malicious_list_status` records what it said. Without a saved copy, that check is also skipped.
 - The Contract Gate has no ruleset version, so `ruleset_version` is null for contract samples.
 - With the AI court off, `provider`, `model` and `base_url_host` are null because they were not used.
