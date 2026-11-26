@@ -1,6 +1,7 @@
 """Command line entry point: `gulyabani scan <namespace>.<name>` (Requirement 13).
 
-Every failure is one plain line on stderr and exit code 1. Nothing prints a stack trace, and
+Every failure is one plain line on stderr and exit code 1 (a bad LLM_BASE_URL exits with code 2,
+Group 28a). Nothing prints a stack trace, and
 every line that is printed is scrubbed of secret values first.
 
 `--fail-on malicious,suspicious,could_not_be_checked` makes a finished scan exit with code 1 when
@@ -86,6 +87,17 @@ def load_settings() -> Settings:
     return Settings()
 
 
+# Settings whose bad value is a usage error (exit code 2), not a failed scan (Group 28a).
+USAGE_ERROR_SETTINGS = ("llm_base_url",)
+
+
+def _settings_failure(error: ValidationError) -> typer.Exit:
+    """Print the plain settings message. A bad LLM_BASE_URL exits with code 2; other bad settings with 1."""
+    usage = any(e["loc"] and e["loc"][0] in USAGE_ERROR_SETTINGS for e in error.errors())
+    exit_ = _fail(_settings_problem(error))
+    return typer.Exit(USAGE_ERROR_EXIT_CODE) if usage else exit_
+
+
 def _usage_error(message: str) -> typer.Exit:
     """A wrong option value: one plain line and the usage line on stderr, exit code 2 (like Typer's own)."""
     typer.echo(scrub(f"Error: {message}\n{USAGE}"), err=True)
@@ -161,7 +173,7 @@ def scan(
     try:
         settings = load_settings()
     except ValidationError as error:
-        raise _fail(_settings_problem(error)) from None
+        raise _settings_failure(error) from None
     try:
         card = run_scan(extension_id, version, no_ai, settings)
     except PipelineError as error:
@@ -244,7 +256,7 @@ def scan_contract(
     try:
         settings = load_settings()
     except ValidationError as error:
-        raise _fail(_settings_problem(error)) from None
+        raise _settings_failure(error) from None
     cards = _contract_cards(paths, no_ai, settings)
     as_json = json_output or output == "json"
     if as_json:

@@ -51,6 +51,7 @@ MIN_MAX_TOKENS = 1
 MAX_MAX_TOKENS = 32_768
 MIN_NONCE_HEX_CHARS = 24  # 96 bits (Req 22.1)
 MARKER_REPLACEMENT = "[marker-like text removed]"
+OPENAI_DEFAULT_BASE_URL = "https://api.openai.com/v1"
 
 SYSTEM_PROMPT_PREFIX = load_prompt("untrusted_data_system_prefix")
 UNTRUSTED_DATA_NOTICE = load_prompt("untrusted_data_notice")
@@ -107,20 +108,35 @@ def _api_key(settings: Settings, provider: str) -> str:
     return key
 
 
+def openai_base_url(settings: Settings) -> str:
+    """The base URL for the "openai" provider: LLM_BASE_URL when set, otherwise the OpenAI default.
+
+    It is always passed explicitly, so the client library never picks an address from OPENAI_BASE_URL.
+    LLM_BASE_URL was already checked when the settings were loaded (`config.check_llm_base_url`).
+    """
+    return settings.llm_base_url.strip() or OPENAI_DEFAULT_BASE_URL
+
+
 def _openai_provider(settings: Settings) -> Provider:
     def call(request: ProviderRequest) -> str:
         import openai  # the only place this library is imported
 
-        client = openai.OpenAI(api_key=_api_key(settings, "openai"), timeout=request.timeout_s, max_retries=0)
+        client = openai.OpenAI(
+            api_key=_api_key(settings, "openai"), base_url=openai_base_url(settings),
+            timeout=request.timeout_s, max_retries=0,
+        )
+        options: dict[str, Any] = {}
+        if settings.llm_json_mode:
+            options["response_format"] = {"type": "json_object"}
         try:
             reply = client.chat.completions.create(
                 model=request.model,
                 max_tokens=request.max_tokens,
-                response_format={"type": "json_object"},
                 messages=[
                     {"role": "system", "content": request.system_prompt},
                     {"role": "user", "content": request.user_prompt},
                 ],
+                **options,
             )
         except openai.APITimeoutError as exc:
             raise TimeoutError(str(exc)) from None

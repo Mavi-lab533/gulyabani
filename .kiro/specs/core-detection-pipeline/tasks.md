@@ -1153,6 +1153,13 @@
     - `tests/audit/test_audit_a6_injection_cap_citations.py::test_the_capped_verdict_cites_only_the_injection_excerpt`, `tests/test_card_quote_range.py::test_an_excerpt_without_a_signal_is_quoted_from_inside_its_own_range`, `tests/test_constants.py::test_ruleset_version_is_4`, `tests/test_judge.py::test_score_against_the_default_thresholds[low-indeterminate-clean]`, `tests/test_judge.py::test_safe_claim_never_changes_a_clean_confidence_and_is_listed_as_a_red_flag`, `tests/test_judge_uncertainty.py::test_a_skipped_check_also_stops_a_stage_two_clean` (second assertion), `tests/test_run_court.py::test_a_tiny_budget_bundle_is_not_mistaken_for_empty_evidence`, `tests/test_run_scan.py::test_everything_is_saved_under_the_version_key`, `tests/test_store.py::test_the_ruleset_version_is_four`, `tests/test_store.py::test_verdict_save_load_and_overwrite_with_the_rules_it_was_made_under`, `tests/test_xray_card.py::test_findings_from_cited_excerpts_use_their_code_line_as_the_quote`.
   - [x] 27b.7 Full suite green (last run: 2500 passed, 0 failed, 0 xfailed)
   - [ ] 27b.8 `scripts/smoke_ui.py` (not run; needs human approval)
+- [x] 28a. Optional base URL for OpenAI-compatible providers
+  - [x] 28a.1 Settings `llm_base_url` (`LLM_BASE_URL`, default empty) and `llm_json_mode` (`LLM_JSON_MODE`, default true), with commented lines in `.env.example`.
+  - [x] 28a.2 The `openai` provider always passes an explicit `base_url`: `LLM_BASE_URL` when set, otherwise `https://api.openai.com/v1` (so `OPENAI_BASE_URL` is never read). `response_format` is sent only when `LLM_JSON_MODE` is on.
+  - [x] 28a.3 `config.check_llm_base_url`, run when the settings are loaded (no DNS lookup, no network): https only; no user name or password; no `localhost`, `.local` or `.internal`; no private, loopback, link-local or unspecified IP literal. `LLM_BASE_URL` is allowed only with `LLM_PROVIDER=openai`. A bad value exits with code 2; the message never repeats the URL or the key.
+  - [x] 28a.4 Tests: `tests/test_llm_base_url.py` (a fake `openai` module; no real client, no network).
+  - [x] 28a.5 Docs: `docs/what-it-does-not-cover.md` (a third-party server is not tested live; what the provider receives).
+  - [x] 28a.6 Full suite green (last run: 2554 passed, 0 failed, 0 xfailed)
 - [x] 27c. Two wordings for the floor note
   - [x] 27c.1 `STAGE1_BENIGN_NOTE` only when no agent accused and both defenders were proven; `STAGE1_FLOOR_NOTE` when the court itself returned "clean" or "suspicious" and the floor raised it; no note for unsure answers or an "unscanned" court result. Tests: `tests/test_judge_floor.py`, `tests/test_judge_uncertainty.py`.
   - [x] 27c.2 Full suite green (last run: 2503 passed, 0 failed, 0 xfailed)

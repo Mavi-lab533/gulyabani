@@ -5,12 +5,14 @@ With the defaults below, `gulyabani scan <id> --no-ai` needs no configuration.
 
 from __future__ import annotations
 
+import ipaddress
 import logging
 import os
 from collections.abc import Mapping
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from gulyabani.constants import HEADER_MAX_CHARS
@@ -31,6 +33,12 @@ class Settings(BaseSettings):
     llm_provider: str = ""
     llm_api_key: SecretStr = SecretStr("")
     llm_model: str = ""
+    # Group 28a: an OpenAI-compatible server at another address (LLM_PROVIDER=openai only). Empty means
+    # the OpenAI default. Checked when the settings are loaded (no DNS lookup, no network).
+    llm_base_url: str = ""
+    # Group 28a: ask the "openai" provider for JSON mode (`response_format`). Some compatible servers
+    # reject it; when off, the reply is still parsed and checked against the schema as before.
+    llm_json_mode: bool = True
 
     # Verdict thresholds (tuned on training data later)
     malicious_threshold: float = 3.0
@@ -71,6 +79,56 @@ class Settings(BaseSettings):
                 f"(the reserved header size), but it is {value}."
             )
         return value
+
+    @field_validator("llm_base_url")
+    @classmethod
+    def _base_url_is_allowed(cls, value: str, info: ValidationInfo) -> str:
+        url = value.strip()
+        if not url:
+            return ""
+        provider = str(info.data.get("llm_provider", "")).strip().lower()
+        if provider != "openai":
+            raise ValueError("LLM_BASE_URL can only be used with LLM_PROVIDER=openai. Remove it or set LLM_PROVIDER=openai.")
+        check_llm_base_url(url)
+        return url
+
+
+def check_llm_base_url(url: str) -> None:
+    """Refuse a base URL that is not https or that points at a local or private address (Group 28a).
+
+    Pure text check: no DNS lookup and no network. A public-looking name that resolves to a private
+    address is not caught here. The messages never repeat the URL, because it could hold a secret.
+    """
+    try:
+        parts = urlsplit(url)
+        parts.port  # raises ValueError for a port that is not a number
+    except ValueError:
+        raise ValueError("LLM_BASE_URL is not a valid URL.") from None
+    if parts.scheme.lower() != "https":
+        raise ValueError("LLM_BASE_URL must start with https://.")
+    if parts.username is not None or parts.password is not None or "@" in parts.netloc:
+        raise ValueError("LLM_BASE_URL must not contain a user name or password. Put the key in LLM_API_KEY.")
+    host = (parts.hostname or "").rstrip(".").lower()
+    if not host:
+        raise ValueError("LLM_BASE_URL has no host name.")
+    if host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
+        raise ValueError("LLM_BASE_URL must not point at this computer or a local network name.")
+    _check_ip_literal(host)
+
+
+def _check_ip_literal(host: str) -> None:
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        if all(c in "0123456789." for c in host) or host.startswith("0x"):
+            raise ValueError("LLM_BASE_URL has a host that is not a valid name or address.") from None
+        return
+    mapped = getattr(address, "ipv4_mapped", None)
+    for candidate in (address, mapped):
+        if candidate is not None and (
+            candidate.is_private or candidate.is_loopback or candidate.is_link_local or candidate.is_unspecified
+        ):
+            raise ValueError("LLM_BASE_URL must not point at a private, loopback or link-local address.")
 
 
 def _secret_values(settings: Settings, environ: Mapping[str, str]) -> list[str]:
