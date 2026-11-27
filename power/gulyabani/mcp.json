@@ -3,8 +3,8 @@
   "mcpServers": {
     "gulyabani": {
       "type": "stdio",
-      "command": "uv",
-      "args": ["run", "python", "-m", "gulyabani.mcp_server"]
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/Mavi-lab533/gulyabani", "gulyabani-mcp"]
     }
   }
 }

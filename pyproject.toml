@@ -17,6 +17,7 @@ dependencies = [
 
 [project.scripts]
 gulyabani = "gulyabani.cli:app"
+gulyabani-mcp = "gulyabani.mcp_server:main"
 
 [dependency-groups]
 dev = [

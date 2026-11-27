@@ -1188,3 +1188,10 @@
   - [x] 31.2 Tests: `tests/test_mcp_scan_contract.py` (new); `tests/test_mcp_server.py::test_tools_list_names_the_four_tools_with_schemas` (was `..._three_tools...`, now lists four tools).
   - [x] 31.3 Docs: `docs/mcp-server.md`; the Solidity section of `power/gulyabani/skills/scan-before-install/SKILL.md` now calls `scan_contract`.
   - [x] 31.4 Nothing is measured. No number is claimed.
+- [x] 32. Portable Power: start the MCP server with uvx (nothing measured; public-repo path unverified)
+  - [x] 32.1 `pyproject.toml` gets the console script `gulyabani-mcp = "gulyabani.mcp_server:main"` (the existing `main()`, stdio server). Server behaviour, tools, verdict logic, rules and `RULESET_VERSION` are unchanged.
+  - [x] 32.2 `power/gulyabani/mcp.json` now runs `uvx --from git+https://github.com/Mavi-lab533/gulyabani gulyabani-mcp`, because Kiro copies a Power into its own folder and has no workspace-folder variable. Server name and schema line are unchanged. `.kiro/settings/mcp.json` (the project's own settings) is unchanged.
+  - [x] 32.3 `tests/test_power_package.py`: the test that compared the Power `mcp.json` with the project Kiro settings is replaced by `test_mcp_json_starts_the_server_with_uvx_from_this_repository` and `test_the_console_script_exists_and_points_to_a_real_function`. No other check was changed.
+  - [x] 32.4 Docs: new section in `docs/mcp-server.md` (needs uv and network access to GitHub when the server starts; it downloads and runs this project's own code; private repository until submission, so use a local checkout meanwhile).
+  - [x] 32.5 Nothing is measured. No number is claimed. The uvx path has NOT been verified against the public repository: `uvx` was not run and no network was used.
+  - [ ] 32.6 TODO before a release: pin the git URL in `power/gulyabani/mcp.json` to a tag or commit (no tag exists yet; none was invented).

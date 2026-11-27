@@ -58,5 +58,29 @@ Workspace file `.kiro/settings/mcp.json`:
 }
 ```
 
+## Starting it from the Power (uvx)
+
+The console script `gulyabani-mcp` starts the same stdio server as `python -m gulyabani.mcp_server`.
+Kiro copies a Power into its own folder and runs its command from there, and it has no
+workspace-folder variable. So `power/gulyabani/mcp.json` does not use the project folder. It runs:
+
+```json
+{
+  "command": "uvx",
+  "args": ["--from", "git+https://github.com/Mavi-lab533/gulyabani", "gulyabani-mcp"]
+}
+```
+
+- **Needs uv and network access.** `uv` must be installed, and GitHub must be reachable each time
+  the server starts (uv may reuse its cache).
+- **It downloads and runs this project's own code** from the repository, on your machine.
+- **Private repository.** Until the repository is public (before submission), the command above
+  cannot fetch it. Use a local checkout and edit the args to
+  `["run", "--directory", "<path to the checkout>", "python", "-m", "gulyabani.mcp_server"]`
+  with `"command": "uv"`.
+- **Not pinned.** The URL follows the default branch. For a release, pin it to a tag or commit
+  (open item 32.6 in `tasks.md`; no tag exists yet).
+- **Not verified.** The uvx path has not been verified against the public repository yet.
+
 Only `explain_verdict` is auto-approved, because it reads nothing. `scan_archive`, `scan_contract` and
 `list_malicious_entries` read files and must be approved each time.

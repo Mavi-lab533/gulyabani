@@ -90,15 +90,34 @@ def test_every_skill_has_a_skill_md_whose_name_matches_its_folder(folder: Path):
     assert "\n" not in fields["description"]
 
 
-def test_mcp_json_has_the_schema_and_the_same_server_as_the_kiro_settings():
+CONSOLE_SCRIPT = "gulyabani-mcp"
+REPO_URL = re.compile(r"^git\+https://github\.com/Mavi-lab533/gulyabani(\.git)?(@[^/\s]+)?$")
+
+
+def test_mcp_json_starts_the_server_with_uvx_from_this_repository():
     mcp = _load("mcp.json")
     assert mcp["$schema"] == MCP_SCHEMA
+    assert list(mcp["mcpServers"]) == ["gulyabani"]
     server = mcp["mcpServers"]["gulyabani"]
-    kiro_path = POWER_DIR.parent.parent / ".kiro" / "settings" / "mcp.json"
-    kiro = json.loads(kiro_path.read_text(encoding="utf-8"))["mcpServers"]["gulyabani"]
     assert server["type"] == "stdio"
-    assert server["command"] == kiro["command"]
-    assert server["args"] == kiro["args"]
+    assert server["command"] == "uvx"
+    args = server["args"]
+    assert args[0] == "--from"
+    assert REPO_URL.match(args[1]), f"not a git+https URL of this repository: {args[1]!r}"
+    assert args[2:] == [CONSOLE_SCRIPT]
+
+
+def test_the_console_script_exists_and_points_to_a_real_function():
+    import importlib
+    import tomllib
+
+    root = POWER_DIR.parent.parent
+    pyproject = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    target = pyproject["project"]["scripts"][CONSOLE_SCRIPT]
+    module_name, _, function_name = target.partition(":")
+    assert module_name and function_name
+    function = getattr(importlib.import_module(module_name), function_name)
+    assert callable(function)
 
 
 def _string_values(value):
