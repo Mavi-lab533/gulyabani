@@ -11,6 +11,9 @@ Tools (none of them uses the network or an AI model):
   the verdict "could_not_be_checked" with the reason, never "clean". The result always has a
   `version_diff` field: "compared" with an earlier version, or "skipped" with the reason ("version
   diff skipped: no earlier version available"), which is also listed in `skipped_checks`.
+- `scan_contract(path)`: scan one local .sol file as text with the deterministic Contract Gate and
+  return the contract card as JSON. A source pattern scanner, not protocol security. An unreadable
+  file gives the contract verdict "could_not_be_checked" with the reason. Nothing is stored.
 - `list_malicious_entries()`: the entries of the saved copy of the Open VSX malicious list, with
   `stale` when the copy is out of date and a note when the database cannot be read.
 - `explain_verdict(verdict)`: a short plain-English explanation of a verdict value.
@@ -249,6 +252,41 @@ def scan_archive(path: str, settings: Settings, previous_path: str | None = None
     return _with_diff(json.loads(card.to_output_json()), diff)
 
 
+def _contract_unreadable(path: str, reason: str) -> dict[str, Any]:
+    """A contract card with the verdict "could_not_be_checked" and the reason. Never "no findings"."""
+    from gulyabani.contract_gate import ScanResult, Verdict as GateVerdict
+    from gulyabani.contract_pipeline import build_contract_card
+
+    unreadable = ScanResult(path, GateVerdict.COULD_NOT_BE_CHECKED, reason=reason)
+    card = build_contract_card(None, path, Settings(_env_file=None), no_ai=True, skip_reason=OFFLINE_AI_REASON,
+                               unreadable=unreadable)
+    return json.loads(card.to_output_json())
+
+
+def scan_contract(path: str, settings: Settings) -> dict[str, Any]:
+    """Scan one local .sol file as text with the deterministic Contract Gate and return its card as JSON.
+
+    A source pattern scanner, not protocol security. Nothing is compiled, run, fetched or stored, and
+    the AI court never runs. A path that cannot be scanned gives verdict could_not_be_checked with
+    the reason, never a result that looks clean.
+    """
+    from gulyabani.contract_pipeline import build_contract_card, read_source
+
+    file = Path(path).expanduser()
+    if not file.is_file():
+        return _contract_unreadable(path, f"the file {path} does not exist or is not a file")
+    if file.suffix.lower() != ".sol":
+        return _contract_unreadable(path, f"the file {path} is not a .sol file")
+    try:
+        if file.stat().st_size > settings.max_archive_size_mb * 1024 * 1024:
+            return _contract_unreadable(path, f"File too large to scan (over {settings.max_archive_size_mb} MB)")
+    except OSError as error:
+        return _contract_unreadable(path, f"the file {path} could not be read ({error.strerror or type(error).__name__})")
+    text, unreadable = read_source(str(file))
+    card = build_contract_card(text, path, settings, no_ai=True, skip_reason=OFFLINE_AI_REASON, unreadable=unreadable)
+    return json.loads(card.to_output_json())
+
+
 def list_malicious_entries(settings: Settings) -> dict[str, Any]:
     """The saved copy of the Open VSX malicious list, read-only. Nothing is downloaded.
 
@@ -321,6 +359,21 @@ TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "scan_contract",
+        "description": (
+            "Scan one local Solidity .sol file as text with the deterministic Contract Gate (no network, no AI, "
+            "nothing is compiled or run) and return its contract card as JSON. This is a source pattern scanner, "
+            "not protocol security: it never says a contract is clean or safe. An unreadable file gives "
+            "contract verdict could_not_be_checked."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {"path": {"type": "string", "description": "Path to a local .sol file."}},
+            "required": ["path"],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "list_malicious_entries",
         "description": "List the entries of the saved copy of the Open VSX malicious list, with their source. Nothing is downloaded.",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
@@ -347,6 +400,11 @@ def _run_tool(name: str, arguments: dict[str, Any], settings_factory: Callable[[
         if previous is not None and (not isinstance(previous, str) or not previous.strip()):
             raise ToolInputError("scan_archive 'previous_path' must be a non-empty string when given.")
         return scan_archive(path, settings_factory(), previous)
+    if name == "scan_contract":
+        path = arguments.get("path")
+        if not isinstance(path, str) or not path.strip():
+            raise ToolInputError("scan_contract needs a 'path' string.")
+        return scan_contract(path, settings_factory())
     if name == "list_malicious_entries":
         return list_malicious_entries(settings_factory())
     if name == "explain_verdict":

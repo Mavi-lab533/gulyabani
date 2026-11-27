@@ -11,6 +11,7 @@ default `WARNING`).
 | Tool | Input | What it returns |
 |---|---|---|
 | `scan_archive` | `path` to a local `.vsix` or `.zip`; optional `previous_path` to an earlier version of the same extension | The X-Ray Card as JSON, made by the normal pipeline offline with Stage 1 only, plus `version_diff`: `{"status": "compared", ...}` or `{"status": "skipped", "note": "version diff skipped: no earlier version available ..."}`. A skipped diff is also listed in `skipped_checks`. |
+| `scan_contract` | `path` to a local Solidity `.sol` file | The contract card as JSON (`contract_verdict` is `findings`, `no_findings_by_these_rules` or `could_not_be_checked`), built by the same code as `gulyabani scan-contract` and `POST /scan/contract`. It is a source pattern scanner, not protocol security, and it never says a contract is clean or safe. The file is read as text only; nothing is compiled or run, and the AI court never runs. A path that is missing, not a regular file, not `.sol`, over the archive size limit (`MAX_ARCHIVE_SIZE_MB`), too large for the Contract Gate or not UTF-8 text gives `could_not_be_checked` with the reason. Nothing is stored. |
 | `list_malicious_entries` | none | The entries of the saved copy of the Open VSX malicious list, each with its source URL, the time the copy was saved, its age in seconds and `stale` (older than `MALICIOUS_LIST_MAX_AGE_S`). A database that cannot be read is reported as such, not as "no saved copy". |
 | `explain_verdict` | `verdict`: `malicious`, `suspicious`, `clean` or `could_not_be_checked` | A short plain-English explanation. |
 
@@ -31,7 +32,7 @@ notification (no reply), `ping`, `tools/list`, `tools/call`. Any other method ge
   into the temporary one. Nothing is cached between calls.
 - **No code is run.** The archive is read in memory, as in a normal scan.
 - **It reads any local path you give it.** The path is not limited to the project folder. Do not
-  auto-approve `scan_archive` in your editor.
+  auto-approve `scan_archive` or `scan_contract` in your editor.
 - **A file that cannot be scanned** (missing, not `.vsix`/`.zip`, too large, not a zip, no valid
   `package.json` with publisher, name and version) gives `could_not_be_checked` with the reason.
 - The version history is not known offline. Possession (a change between versions) is checked only
@@ -57,5 +58,5 @@ Workspace file `.kiro/settings/mcp.json`:
 }
 ```
 
-Only `explain_verdict` is auto-approved, because it reads nothing. `scan_archive` and
+Only `explain_verdict` is auto-approved, because it reads nothing. `scan_archive`, `scan_contract` and
 `list_malicious_entries` read files and must be approved each time.

@@ -74,11 +74,11 @@ def test_ping() -> None:
     assert handle_message({"jsonrpc": "2.0", "id": "p", "method": "ping"}) == {"jsonrpc": "2.0", "id": "p", "result": {}}
 
 
-def test_tools_list_names_the_three_tools_with_schemas() -> None:
+def test_tools_list_names_the_four_tools_with_schemas() -> None:
     reply = handle_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
     assert reply is not None
     tools = reply["result"]["tools"]
-    assert [t["name"] for t in tools] == ["scan_archive", "list_malicious_entries", "explain_verdict"]
+    assert [t["name"] for t in tools] == ["scan_archive", "scan_contract", "list_malicious_entries", "explain_verdict"]
     assert all(t["inputSchema"]["type"] == "object" and t["description"] for t in tools)
 
 

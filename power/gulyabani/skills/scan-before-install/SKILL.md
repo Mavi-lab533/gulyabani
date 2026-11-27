@@ -22,7 +22,7 @@ Use this before the user installs an Open VSX extension (a `.vsix`) or approves 
 
 ## Solidity contracts
 
-The MCP tools above cover extension archives. For a contract, the Contract Gate is the command `gulyabani scan-contract <file.sol>` in the Gulyabani project. It reads one file as text and reports source patterns. It is a pattern scanner, not protocol security, and it never says "clean". Ask the user before running it, and report its findings with the `read-x-ray-card` rules.
+For a contract, call the `scan_contract` MCP tool with the local `path` of the `.sol` file. It reads the file as text only, makes no network request, compiles and runs nothing, and uses the deterministic Contract Gate with no AI court. It is a source pattern scanner, not protocol security, and it never says "clean" or "safe". If the user has no local `.sol` file, **ask the user before any download**. Report the contract card with the `read-x-ray-card` rules, and never claim the contract is safe. A `could_not_be_checked` result means nothing is known.
 
 ## Do not
 
