@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "gulyabani": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "python", "-m", "gulyabani.mcp_server"]
+    }
+  }
+}

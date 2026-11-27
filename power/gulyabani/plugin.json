@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gulyabani",
+  "version": "1.0.0",
+  "description": "Checks Open VSX extensions and Solidity contracts before you install or approve them and shows evidence-cited X-Ray Cards.",
+  "author": {
+    "name": "Mavi-lab533"
+  },
+  "keywords": [
+    "extension",
+    "vsix",
+    "open-vsx",
+    "malware",
+    "supply-chain",
+    "solidity",
+    "smart-contract",
+    "security",
+    "audit"
+  ],
+  "license": "MIT"
+}

@@ -1179,3 +1179,7 @@
   - [x] 29b.2 "Flagged" is taken from `FLAGGED_VERDICTS` (`malicious`, `suspicious` for extensions; `findings` for contracts), written in `docs/measurement-protocol.md` and printed as the first line of the summary. `could_not_be_checked` and `error` are reported separately and are neither clean nor a hit. The protocol also states that offline extension scans cannot be `clean` and defines a false alarm for extensions.
   - [x] 29b.3 Tests added in `tests/test_measure.py`: copy present, copy missing, contract null, summary header without percentages.
   - [x] 29b.4 No real samples were run. Nothing is measured yet.
+- [x] 30. Gulyabani Power package (built in the repo; not yet installed into Kiro; nothing measured)
+  - [x] 30.1 `power/gulyabani/` in the Agent Plugins format: `plugin.json` (name `gulyabani`, version 1.0.0, license from the repo `LICENSE`; no repository field because the repo states none), `mcp.json` (stdio server with the same command and args as `.kiro/settings/mcp.json`; no secrets), and two skills, `skills/read-x-ray-card/SKILL.md` and `skills/scan-before-install/SKILL.md`.
+  - [x] 30.2 Tests: `tests/test_power_package.py` (plugin fields, kebab-case name, skill folder and frontmatter names, mcp schema and no literal secret, no `100%`, no "proves", no "guaranteed safe" in any file of the package).
+  - [x] 30.3 The Power was not installed or imported into Kiro, nothing outside the project was touched, and no network was used. No number is measured or claimed.
