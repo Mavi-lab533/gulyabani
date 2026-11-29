@@ -21,6 +21,22 @@ The AI court is off unless `--ai` is given. With `--ai`, set `LLM_PROVIDER`, `LL
 
 The harness never downloads anything and never runs extension code. It reads local files only: `.vsix` archives for extensions (opened in memory) and `.sol` files for contracts. Sample files are not committed (`samples/` and `*.vsix` are in `.gitignore`); the manifest records where each one is expected and the result file records the SHA-256 of each file that was read.
 
+## Live window (Group E)
+
+The harness never downloads. A separate tool, `scripts/live_window.py`, downloads the newest Open VSX extension versions into `samples/live/` (never committed) before the harness runs:
+
+```
+uv run python scripts/live_window.py            # collect new archives, up to 150 per run
+uv run python scripts/live_window.py --dry-run  # list what would be collected
+uv run python scripts/live_window.py --freeze   # write measurements/live-window-manifest.json
+```
+
+- It saves archives as bytes and compares each with the SHA-256 that Open VSX publishes. It never opens, unpacks or runs an archive. Every extension that is found but not saved is recorded with a reason in `samples/live/live-window.jsonl` (too large, no archive, hash mismatch, unsafe name, download error). The log starts with the window start time.
+- The set is frozen once, before the measurement run. `--freeze` writes the manifest (every sample `unlabelled`, with its publication time and SHA-256 in the reason), refuses to overwrite an existing manifest and refuses if a saved file changed. After the freeze nothing is added or removed (rule 1).
+- The window is newer than the rule tuning (rule 2): the rules were last changed (ruleset version "8") before the first run, and the live set is measured once.
+- Live samples are `unlabelled`. The result is a count of how many were flagged, and a person reads the flagged ones. It is not a false-alarm rate and says nothing about extensions outside the window.
+- Only the latest version at the time of each run is saved. An extension that publishes twice between two runs is seen once. The window starts at the first run; the first run saves the newest versions published before it.
+
 ## What a result file holds
 
 One JSON Lines file per run, named `run-<UTC time>-<ai|noai>.jsonl`. The first line is the run header. Each following line is one sample:
