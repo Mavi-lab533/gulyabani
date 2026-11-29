@@ -5,8 +5,13 @@ CATCHES
      solidity`` cannot be compiled with 0.8 or later, when the file does not use
      SafeMath. Before 0.8 the language wraps around silently.
   2. ``unchecked { ... }`` blocks that contain arithmetic other than a plain
-     counter increment. Reported as uncertain: the bounds may be proven just
-     above the block, and only a human can tell.
+     counter increment. Reported as uncertain. It is medium only when nothing
+     in the function suggests the bounds are proven: no comparison guard
+     (require / assert / if) above or inside the block, and the function can
+     be called from outside and can change state. A block in a pure or view
+     function, in an internal or private function (its callers own the bounds), or
+     one with a comparison guard in the same function, is a low observation
+     (ruleset 11).
   3. Explicit narrowing casts such as ``uint8(x)`` or ``uint128(x)`` of a
      non-literal value. Since 0.8 these cut the high bits without any error.
 
@@ -15,6 +20,11 @@ MISSES (known limits)
     treated as "before 0.8".
   - Any file that mentions ``SafeMath``: raw arithmetic next to SafeMath calls
     is not examined.
+  - An unchecked block that follows a comparison guard which does not actually
+    bound the arithmetic: any comparison above or inside the block lowers it to
+    low, so a harmless-looking guard can hide a real overflow. The guard is not
+    checked against the arithmetic. Overflow hidden in an internal or private
+    function is also only a low observation.
   - Overflow that happens inside a called library or an inherited contract in
     another file; precision loss from division before multiplication; assembly.
 """
@@ -25,7 +35,7 @@ from typing import List, Optional, Tuple
 from ..context import ScanContext
 from ..finding import LIKELY, LOW, MEDIUM, UNCERTAIN, Finding
 from ..solidity_text import find_matching, split_statements
-from ._common import NUMERIC_OR_UNIT, statements_of
+from ._common import NUMERIC_OR_UNIT, function_at, statements_of
 
 RULE_ID = "arithmetic"
 PLAIN_WORDS = (
@@ -125,6 +135,19 @@ def _old_pragma_findings(ctx: ScanContext) -> List[Finding]:
     return out
 
 
+_GUARD = re.compile(r"\b(?:require|assert|if)\s*\([^;{}]*?(?:<=?|>=?)")
+
+
+def _bounds_look_proven(ctx: ScanContext, block_start: int, block_end: int) -> bool:
+    """True when the enclosing function is pure/view, internal/private, or compares values."""
+    fn = function_at(ctx, block_start)
+    if fn is None:
+        return False
+    if fn.mutability in ("pure", "view") or not fn.callable_from_outside():
+        return True
+    return bool(_GUARD.search(ctx.src.masked[fn.body_start:block_end]))
+
+
 def _unchecked_findings(ctx: ScanContext) -> List[Finding]:
     masked = ctx.src.masked
     out: List[Finding] = []
@@ -136,11 +159,14 @@ def _unchecked_findings(ctx: ScanContext) -> List[Finding]:
         spans = [(s, e) for s, e in split_statements(masked, open_idx + 1, close_idx)
                  if has_real_arithmetic(masked[s:e]) and not _is_counter_step(masked[s:e])]
         if spans:
+            proven = _bounds_look_proven(ctx, m.start(), close_idx)
             out.append(ctx.finding(
                 RULE_ID, TITLE_UNCHECKED,
                 "Arithmetic inside 'unchecked' skips the overflow checks. It is safe only "
-                "if the bounds are proven just above; verify that by hand.",
-                MEDIUM, UNCERTAIN, spans[:MAX_EVIDENCE]))
+                "if the bounds are proven just above; verify that by hand."
+                + (" A comparison guard, or a pure, view or internal function, suggests the "
+                   "bounds are checked, so this is only an observation." if proven else ""),
+                LOW if proven else MEDIUM, UNCERTAIN, spans[:MAX_EVIDENCE]))
     return out
 
 

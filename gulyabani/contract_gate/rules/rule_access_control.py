@@ -7,7 +7,16 @@ CATCHES
   Comments and strings are ignored, and ``msg.sender != address(0)`` is not
   treated as an access check.
 
+  A function that acts for someone (it has an ``owner``, ``from`` or ``receiver``
+  parameter) and hands the caller, directly or through a typed local, to an
+  internal ``_function`` is caller-bound: the check lives in the internal
+  function (ERC-4626 ``mint`` and ``withdraw``). That is a low observation, not
+  a high finding (ruleset 11). A bare ``_mint(msg.sender, amount)`` with no such
+  parameter is still reported.
+
 MISSES (known limits)
+  - A caller-bound shape that is imitated: the same lines in a function whose
+    internal helper does not check anything look the same here.
   - Sensitive functions whose names do not look sensitive (e.g. ``run``).
   - Protection that lives in a called function we cannot see (inherited
     contracts in other files): such functions are reported as "uncertain"
@@ -80,6 +89,22 @@ def _has_caller_check(statement: str) -> bool:
     return False
 
 
+ON_BEHALF_PARAMETERS = {"owner", "from", "receiver"}
+_CALLER = r"(?:msg\s*\.\s*sender|_msgSender\s*\(\s*\))"
+
+
+def _caller_bound(fn, body: str) -> bool:
+    """The function acts for someone and passes the caller to an internal (underscore) function."""
+    if not ON_BEHALF_PARAMETERS & {p.lower() for p in fn.param_names}:
+        return False
+    if re.search(rf"\b_\w+\s*\([^;]*{_CALLER}", body):
+        return True
+    for m in re.finditer(rf"\baddress(?:\s+payable)?\s+(\w+)\s*=\s*{_CALLER}\s*;", body):
+        if re.search(rf"\b_\w+\s*\([^;]*\b{re.escape(m.group(1))}\b", body[m.end():]):
+            return True
+    return False
+
+
 def scan(ctx: ScanContext) -> List[Finding]:
     findings: List[Finding] = []
     masked = ctx.src.masked
@@ -109,6 +134,13 @@ def scan(ctx: ScanContext) -> List[Finding]:
                 f"'{fn.name}' has no caller check, but it appears to use per-caller "
                 "accounting (an index by msg.sender). That can be a legitimate user "
                 "function; verify the accounting is enforced.",
+                LOW, UNCERTAIN, [header_span]))
+        elif _caller_bound(fn, body):
+            findings.append(ctx.finding(
+                RULE_ID, TITLE,
+                f"'{fn.name}' has no caller comparison, but it passes the caller to an "
+                "internal function, which is where the check usually lives. Verify that "
+                "the internal function enforces it.",
                 LOW, UNCERTAIN, [header_span]))
         else:
             findings.append(ctx.finding(

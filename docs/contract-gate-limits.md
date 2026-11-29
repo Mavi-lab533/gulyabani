@@ -21,8 +21,13 @@ human has to verify something the rule cannot see.
 Catches externally callable functions with sensitive names (withdraw, mint,
 pause, upgrade, set-owner/fee/price, ...) that have neither an access modifier
 nor a comparison of `msg.sender` in the body. `msg.sender != address(0)` is not
-accepted as an access check; comments and strings are ignored.
-Misses: sensitive functions with innocent names; a modifier named `only...`
+accepted as an access check; comments and strings are ignored. A function that
+acts for someone (it has an `owner`, `from` or `receiver` parameter) and passes
+the caller, directly or through a typed local, to an internal `_function` is
+reported only as low: the check usually lives in that internal function (the
+ERC-4626 entry points). A bare `_mint(msg.sender, amount)` is still high.
+Misses: a caller-bound shape that is imitated (the same lines with an internal
+function that checks nothing look the same here); sensitive functions with innocent names; a modifier named `only...`
 that does not actually check (it is trusted by name); access control in
 inherited contracts defined in other files; assembly.
 
@@ -66,10 +71,15 @@ uncertain). Misses: `tx.origin` copied into a variable that is checked later
 Catches raw arithmetic in a contract whose `pragma solidity` cannot be compiled
 with 0.8 or later (before 0.8 the language wraps around silently) when the file
 does not use SafeMath; arithmetic inside `unchecked { }` blocks other than plain
-counter increments (uncertain: the bounds may be proven just above); and
+counter increments (uncertain; medium only when the function can be called from
+outside, changes state and has no comparison guard above or inside the block,
+otherwise a low observation: pure and view functions, internal and private
+functions, and blocks with a guard); and
 narrowing casts such as `uint128(x)` of a non-literal value (low, uncertain).
 Misses: a pragma range that also allows 0.8 (for example `>=0.6.0 <0.9.0`) is
-not treated as old; any file that mentions SafeMath is not examined for raw
+not treated as old; a comparison guard that does not really bound the
+arithmetic still lowers an unchecked block to low, and overflow hidden in an
+internal or private function is only a low observation; any file that mentions SafeMath is not examined for raw
 operators; overflow inside called libraries or inherited contracts in other
 files; division before multiplication; assembly.
 
