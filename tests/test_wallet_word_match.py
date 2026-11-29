@@ -76,7 +76,7 @@ def test_wwm_4_these_lines_do_not_match(line: str) -> None:
 
 ADDRESS = "0x" + "ab" * 20  # made up, not a real account
 OUTBOUND_LINES = {
-    "raw_ip": 'connect("127.0.0.1", 4444);',
+    "raw_ip": 'connect("203.0.113.9", 4444);',
     "tunnel_service": 'fetch("https://abc.ngrok.invalid/p");',
 }
 WHOLE_WORD_LINES = [

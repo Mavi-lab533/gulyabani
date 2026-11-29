@@ -78,8 +78,8 @@ def test_an_invalid_utf8_file_with_an_unknown_name_makes_the_scan_could_not_be_c
     assert errors[0].extra["reason"] == "undecodable"
 
 
-def test_an_identifier_with_a_localhost_ip_raises_no_wallet_signal_but_a_whole_word_does() -> None:
-    outbound = 'connect("127.0.0.1", 4444);'
+def test_an_identifier_with_an_outbound_ip_raises_no_wallet_signal_but_a_whole_word_does() -> None:
+    outbound = 'connect("203.0.113.9", 4444);'  # routable: a loopback address no longer counts as outbound
     identifier = archive_of({JS: f"kind: SyntaxKind.TSPrivateKeyword,\n{outbound}\n"})
     whole_word = archive_of({JS: f"const walletPrivateKey = load();\n{outbound}\n"})
 

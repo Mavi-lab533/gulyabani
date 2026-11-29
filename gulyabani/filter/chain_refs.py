@@ -88,9 +88,13 @@ def more_references_note(shown: int, total: int) -> str | None:
 
 
 def wallet_secret_signals(archive: ArchiveContents, signals: Sequence[Signal]) -> list[Signal]:
-    """One high signal per file that names wallet secrets and also has a raw-IP or tunnel signal."""
+    """One high signal per file that names wallet secrets and also has a raw-IP or tunnel signal.
+
+    A raw-IP signal that only names loopback addresses (`loopback_only`) does not count as outbound."""
     outbound: dict[str, Signal] = {}
     for s in signals:
+        if s.extra.get("loopback_only"):
+            continue  # 127.0.0.1 or ::1 only: the data cannot leave the machine through it
         if s.signal_type in OUTBOUND_TYPES and s.file_path and s.file_path not in outbound:
             outbound[s.file_path] = s
     result: list[Signal] = []

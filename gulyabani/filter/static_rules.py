@@ -19,7 +19,8 @@ Known limits (also listed in docs/what-it-does-not-cover.md):
 - "Invisible Unicode" follows Python's `str.isprintable()`, except that the no-break
   space U+00A0 is not flagged. Zero-width joiners in emoji, which are harmless, still are.
 - IP addresses in loopback or private ranges are reported like any other. The only
-  exempt address is the exact text `0.0.0.0`.
+  exempt address is the exact text `0.0.0.0`. A loopback-only line is marked `loopback_only`, and an
+  address in a line that starts with `//` and a space is not reported.
 """
 
 from __future__ import annotations
@@ -335,6 +336,24 @@ def url_hits(line: str, allowed_hosts: frozenset[str]) -> list[Hit]:
 UNSPECIFIED_IPV4 = "0.0.0.0"
 
 
+# A line that starts with `//` and a space is prose. The comment scanner can lose track after a stray
+# backtick, so an address in such a line (for example a step number "12.1.1.3") is not reported.
+# `//203.0.113.9/x` (no space) is a protocol-relative address and is still reported.
+_LINE_COMMENT_PROSE = re.compile(r"\s*//\s")
+
+
+def _in_comment_prose(line: str, start: int) -> bool:
+    match = _LINE_COMMENT_PROSE.match(line)
+    return match is not None and start >= match.end()
+
+
+def _is_loopback(address: str) -> bool:
+    try:
+        return ipaddress.ip_address(address).is_loopback
+    except ValueError:
+        return False
+
+
 def ip_hits(line: str) -> list[Hit]:
     """Req 5.3: IPv4 and IPv6 literals. The exact text `0.0.0.0` is not reported."""
     hits = [
@@ -453,7 +472,11 @@ def _scan_lines(file: _File, settings: Settings, allowed: frozenset[str],
         add("encoded_blob", "low", blob_hits(line.text, settings.min_blob_decoded_bytes))
         if executable:
             add("external_url", "low", visible(url_hits(line.text, allowed)))
-            add("raw_ip", "medium", visible(ip_hits(line.text)))
+            addresses = [h for h in visible(ip_hits(line.text)) if not _in_comment_prose(line.text, h.start)]
+            if addresses and all(_is_loopback(h.extra["address"]) for h in addresses):
+                # Still a raw_ip signal, but marked: a loopback address cannot be an outside destination.
+                addresses[0] = Hit(addresses[0].start, addresses[0].end, {**addresses[0].extra, "loopback_only": True})
+            add("raw_ip", "medium", addresses)
         add("tunnel_service", "medium", tunnel_hits(line.text, tunnels))
         add("credential_path", "low", credential_hits(line.text, credentials))
     return signals

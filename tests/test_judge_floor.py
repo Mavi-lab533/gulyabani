@@ -226,7 +226,7 @@ def conn(tmp_path: Path) -> Iterator[sqlite3.Connection]:
 
 
 def test_the_ruleset_version_was_raised_for_the_floor() -> None:
-    assert RULESET_VERSION == "7"  # "5" in Group 27b (the floor), "6" in Group 28b, "7" for the yaml-scan false-alarm fix
+    assert RULESET_VERSION == "8"  # "5" in Group 27b (the floor), "6" in Group 28b, "7" yaml-scan fix, "8" loopback and prose lines
 
 
 def test_a_card_stored_under_the_older_ruleset_is_analysed_again(conn: sqlite3.Connection) -> None:

@@ -90,7 +90,7 @@ def test_ipv6_literals_are_still_reported_and_a_bare_double_colon_is_still_skipp
     assert ip_hits("x = Foo::bar; y = ::;") == []
 
 
-@pytest.mark.parametrize("address", ["203.0.113.9", "127.0.0.1"])
+@pytest.mark.parametrize("address", ["203.0.113.9", "10.0.0.5"])
 def test_a_wallet_word_with_a_real_address_still_raises_the_wallet_signal(address: str) -> None:
     (signal,) = wallet_signals(f'const privateKey = load();\nsend("{address}");\n')
     assert signal.severity == "high" and signal.extra["outbound_signal"] == "raw_ip"
@@ -234,8 +234,60 @@ def test_an_id_that_is_not_on_the_list_gives_the_same_answer_as_the_old_rule(dis
 
 
 def test_the_ruleset_version_was_raised_for_the_false_alarm_fix() -> None:
-    assert RULESET_VERSION == "7"
+    assert int(RULESET_VERSION) >= 7  # "7" is this change; "8" added the loopback and prose-line exemptions
 
 
 def test_the_filter_module_exposes_the_exempt_address_as_a_named_constant() -> None:
     assert static_rules.UNSPECIFIED_IPV4 == "0.0.0.0"
+
+
+# --- round 3: loopback addresses and `// ` prose lines (found on the same real scan) --------------------------------
+#
+# Counterexamples before the change:
+# - a file that mentions `PRIVATE KEY` and listens on "127.0.0.1" raised a high `wallet_secret_with_outbound`;
+# - the line `// HTTP step 12.1.1.3` raised `raw_ip` when an earlier stray backtick had fooled the comment scanner.
+
+
+@pytest.mark.parametrize("address", ["127.0.0.1", "127.1.2.3", "::1"])
+def test_a_loopback_address_alone_does_not_make_a_wallet_signal(address: str) -> None:
+    text = f'const privateKey = load();\nserver.listen(8080, "{address}");\n'
+    assert wallet_signals(text) == []
+    (raw,) = of_type(scan({JS: text}), "raw_ip")
+    assert raw.extra["address"] == address and raw.extra["loopback_only"] is True  # still reported, and marked
+
+
+def test_a_loopback_address_next_to_a_real_one_keeps_the_wallet_signal() -> None:
+    same_line = 'const privateKey = load();\nconnect("127.0.0.1"); send("203.0.113.9");\n'
+    later_line = 'const privateKey = load();\nconnect("127.0.0.1");\nsend("203.0.113.9");\n'
+    for text in (same_line, later_line):
+        (signal,) = wallet_signals(text)
+        assert signal.severity == "high"
+
+
+def test_a_real_address_line_is_not_marked_loopback_only() -> None:
+    (raw,) = of_type(scan({JS: 'connect("203.0.113.9");'}), "raw_ip")
+    assert "loopback_only" not in raw.extra
+
+
+def test_the_tunnel_half_of_the_wallet_rule_is_unchanged_by_a_loopback_line() -> None:
+    text = 'const privateKey = load();\nconnect("127.0.0.1");\nsend("https://abc.ngrok.invalid/x");\n'
+    (signal,) = wallet_signals(text)
+    assert signal.extra["outbound_signal"] == "tunnel_service"
+
+
+# A regex literal holding a backtick opens a "template" for the comment scanner, which then runs to the next backtick.
+LOST_SCANNER = "const a = 1;\nconst r = /`/;\n// HTTP step 12.1.1.3\nconst s = `y`;\n"
+
+
+def test_an_address_in_a_prose_comment_line_is_not_reported_even_when_the_scanner_lost_track() -> None:
+    assert of_type(scan({JS: LOST_SCANNER}), "raw_ip") == []
+
+
+def test_a_protocol_relative_address_at_the_start_of_a_line_is_still_reported() -> None:
+    text = "const t = `\n//203.0.113.9/payload\n`;\n"
+    assert [s.extra["address"] for s in of_type(scan({JS: text}), "raw_ip")] == ["203.0.113.9"]
+
+
+def test_an_address_before_a_trailing_comment_is_still_reported() -> None:
+    (signal,) = of_type(scan({JS: 'connect("203.0.113.9"); // 12.1.1.3\n'}), "raw_ip")
+    assert signal.extra["address"] == "203.0.113.9" and signal.extra["matches_on_line"] == 1
