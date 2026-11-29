@@ -30,7 +30,10 @@ NONCE_BYTES = 16
 # Version of the detection rules, stored with each verdict (verdicts.ruleset_version).
 # A cached verdict is reused only while this is unchanged (Req 14.3). Raised from
 # "1" to "2" together with migration 002 (coverage, Requirements 19-22).
-RULESET_VERSION = "8"  # Raised from "7" for loopback-only addresses in the wallet rule and `// ` prose lines.
+RULESET_VERSION = "9"  # Raised from "8" for the first measurement: low signals are not a verdict, and the
+# raw_ip, invisible_unicode, tunnel_service, child_process, credential and ai_injection rules were made precise
+# (docs/ruleset-9-changes.md). Results measured under "8" are kept and not quoted as the current ruleset.
+# "8" came from loopback-only addresses in the wallet rule and `// ` prose lines.
 # "7" came from the yaml-scan false-alarm fix: 0.0.0.0, U+00A0, popular-list Evil Twin exemption.
 # "6" came from Group 28b: XML/SVG namespace identifiers are not external URLs.
 # "5" came from Group 27b: the Stage 1 floor (AI may not lower deterministic checks).

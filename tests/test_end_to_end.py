@@ -44,7 +44,7 @@ def signals_of(run: Run, kind: str) -> list[Any]:
         ("possessed", "suspicious", 0.8),
         ("campaign_linked", "malicious", 1.0),
         ("theme_with_code", "suspicious", 0.8),
-        ("theme_quiet", "suspicious", 0.4),
+        ("theme_quiet", "clean", 1.0),  # a lone low signal is an observation (ruleset 9)
         ("ai_injection", "suspicious", 0.8),
     ],
 )
@@ -57,7 +57,8 @@ def test_stage_one_verdict_for_each_scenario(tmp_path: Path, name: str, verdict:
     if verdict != "clean":
         assert card.findings and all(f.quote and f.file_path for f in card.findings)
     else:
-        assert card.skipped_checks == [] and card.findings == []
+        # A clean card may still list low observations; none of them is a finding that decides the verdict.
+        assert card.skipped_checks == [] and all(f.severity == "low" for f in card.findings)
 
 
 def test_the_evil_twin_is_found_through_the_recorded_marketplace_response(tmp_path: Path) -> None:
@@ -223,7 +224,7 @@ def test_changed_thresholds_run_the_scan_again(tmp_path: Path, runs: list[int], 
 def test_a_campaign_entry_added_between_scans_overrides_the_cache(tmp_path: Path, runs: list[int]) -> None:
     run = prepare(tmp_path, "campaign_linked", seed=False)
     first = run.scan()
-    assert (first.verdict.verdict, first.verdict.confidence) == ("suspicious", 0.4)
+    assert (first.verdict.verdict, first.verdict.confidence) == ("clean", 1.0)  # low signal only, until the campaign entry exists
     run.seed_campaign()
     second = run.scan()
     assert len(runs) == 2 and (second.verdict.verdict, second.verdict.confidence) == ("malicious", 1.0)

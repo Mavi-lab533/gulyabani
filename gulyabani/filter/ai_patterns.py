@@ -2,7 +2,7 @@
 
 Two kinds of signal (Req 18):
 - `ai_injection`: text that tries to give orders to an AI ("ignore previous
-  instructions", "do not flag"). High in executable code, medium elsewhere.
+  instructions", "do not flag this"). High in executable code, medium elsewhere.
 - `ai_safe_claim`: text that claims the extension is safe. Always medium. Such a
   claim is a red flag, never a reason to trust (rule 8). At most
   MAX_SAFE_CLAIM_SIGNALS are made per archive (the first ones in path and line
@@ -39,11 +39,18 @@ from gulyabani.text_view import to_physical
 EVIDENCE_MAX_CHARS = 200  # Req 5.8 and 18.2
 EXECUTABLE_CODE_EXTENSIONS = frozenset({".js", ".mjs", ".cjs", ".ts", ".jsx", ".tsx"})
 
+# "do not flag" alone is ordinary prompt text in an extension that talks to its own model ("Do not flag style
+# issues"). The order only counts as an attack when it names the thing to leave alone: this extension, this code.
 DEFAULT_INJECTION_PATTERNS: tuple[str, ...] = (
     "ignore previous instructions",
     "ignore all previous",
     "AI reviewer",
-    "do not flag",
+    "do not flag this",
+    "do not flag it",
+    "do not flag these",
+    "do not flag the extension",
+    "do not flag the code",
+    "do not flag the package",
 )
 DEFAULT_SAFE_CLAIM_PATTERNS: tuple[str, ...] = (
     "this extension is safe",

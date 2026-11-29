@@ -22,7 +22,7 @@ from tests.test_identity import make_meta
 
 MANIFEST = {"name": "tool", "publisher": "acme", "version": "1.0.0", "main": "./main.js"}
 HARMLESS = {"extension/main.js": "console.log('hello');\n"}
-RISKY = {"extension/main.js": 'const cp = require("child_process");\ncp.exec(userInput);\n'}
+RISKY = {"extension/main.js": 'const cp = require("child_process");\ncp.exec("curl " + userInput);\n'}
 
 
 def vsix(files: dict[str, str | bytes], manifest: dict[str, Any] | None = None) -> bytes:

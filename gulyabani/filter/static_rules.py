@@ -17,10 +17,24 @@ Known limits (also listed in docs/what-it-does-not-cover.md):
 - Names built at run time (`"ht" + "tp://"`) are not seen.
 - Python `'''docstrings'''` are not treated as comments.
 - "Invisible Unicode" follows Python's `str.isprintable()`, except that the no-break
-  space U+00A0 is not flagged. Zero-width joiners in emoji, which are harmless, still are.
-- IP addresses in loopback or private ranges are reported like any other. The only
-  exempt address is the exact text `0.0.0.0`. A loopback-only line is marked `loopback_only`, and an
-  address in a line that starts with `//` and a space is not reported.
+  space U+00A0 is not flagged. How serious a line is depends on what the characters are: a bidirectional
+  override or isolate (the Trojan Source trick) is medium, a run of 8 or more characters that show nothing
+  and can carry hidden data (zero-width characters, variation selectors, tag characters) is medium, and
+  everything else (a lone emoji joiner, a control character in a data table, an unassigned code point) is low.
+  A payload hidden in fewer than 8 characters per line is not rated medium.
+- IP addresses are reported like any other, except `0.0.0.0` and an address in a line that starts with `//`
+  and a space. A line whose addresses are all local (loopback, link-local, private ranges, carrier-grade
+  shared space) is low, because such an address cannot be an outside destination; it still counts as an
+  address for the wallet rule. A loopback-only line is also marked `loopback_only`. An IPv6 look-alike such as a
+  slice `[::2]` is not an address: it needs three groups, or a group of four digits, or to be `::1`.
+- A tunnel service name must start a host label (`x.ngrok.io`, `abc.serveo.net`), so `preserveOriginal` is not one.
+- A child-process call is low by itself: starting a tool is normal for a language server. It is medium only
+  when its own arguments contain a download or shell-execution marker (`curl`, `powershell -enc`, `sh -c`,
+  a URL, an address, `base64`, `shell: true` and similar). A command built in a variable before the call, and
+  the arguments of a call split by comments, are not read.
+- `Cookies`, `Login Data` and `keychain` count as credential paths only as a whole path part, not inside
+  another word. A credential path next to a network signal (within 5 lines, same file) is one medium
+  `credential_near_network` signal. A reader and a sender more than 5 lines apart are not connected.
 """
 
 from __future__ import annotations
@@ -271,13 +285,56 @@ def _is_invisible(char: str) -> bool:
     return char != NO_BREAK_SPACE and not char.isprintable()
 
 
+# Trojan Source: characters that reorder how code is shown. U+200E/U+200F (LRM, RLM) are not here: right-to-left
+# text uses them every day.
+BIDI_CONTROLS: frozenset[str] = frozenset(chr(c) for c in (*range(0x202A, 0x202F), *range(0x2066, 0x206A)))
+# Characters that show nothing and can carry hidden data. One of them is ordinary text (an emoji joiner, a soft
+# hyphen); a long run of them is the shape of a hidden payload.
+HIDDEN_RUN_MIN = 8
+_HIDDEN_POINTS: frozenset[int] = frozenset({
+    0x00AD, 0x034F, 0x061C, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180E, 0x3164, 0xFEFF, 0xFFA0,
+    *range(0x200B, 0x2010), *range(0x2060, 0x2065),
+})
+
+
+def _is_hidden_format(char: str) -> bool:
+    point = ord(char)
+    return (point in _HIDDEN_POINTS or 0xFE00 <= point <= 0xFE0F
+            or 0xE0000 <= point <= 0xE007F or 0xE0100 <= point <= 0xE01EF)
+
+
+def invisible_severity(line: str, hits: list[Hit]) -> Severity:
+    """medium for a bidirectional control or a run of HIDDEN_RUN_MIN hidden-format characters, else low."""
+    positions = sorted(h.start for h in hits)
+    if any(line[p] in BIDI_CONTROLS for p in positions):
+        return "medium"
+    run = longest = 0
+    last_hidden = -2
+    for position in positions:
+        if _is_hidden_format(line[position]):
+            run = run + 1 if last_hidden == position - 1 else 1
+            longest = max(longest, run)
+            last_hidden = position
+    return "medium" if longest >= HIDDEN_RUN_MIN else "low"
+
+
+# Variation selectors are "printable" to Python, but a long run of them is how a payload is hidden in plain
+# sight (the GlassWorm shape). A run is treated like any other invisible character; one or two are ordinary text.
+_VARIATION_SELECTOR_RUN = re.compile("[\ufe00-\ufe0f\U000e0100-\U000e01ef]{%d,}" % HIDDEN_RUN_MIN)
+
+
+def _variation_run_positions(line: str) -> frozenset[int]:
+    return frozenset(i for m in _VARIATION_SELECTOR_RUN.finditer(line) for i in range(m.start(), m.end()))
+
+
 def invisible_hits(line: str, line_offset: int) -> list[Hit]:
     """Req 5.1. `line_offset` is the line's offset in the file, for the U+FEFF test."""
-    if line.replace("\t", "").replace("\r", "").isprintable():
+    run_positions = _variation_run_positions(line)
+    if not run_positions and line.replace("\t", "").replace("\r", "").isprintable():
         return []
     hits: list[Hit] = []
     for index, char in enumerate(line):
-        if char in "\t\r" or not _is_invisible(char):
+        if char in "\t\r" or not (_is_invisible(char) or index in run_positions):
             continue
         if char == "\ufeff" and line_offset + index == 0:
             continue  # a byte-order mark at the very start of the file is normal
@@ -295,8 +352,9 @@ def render_invisible(line: str, start: int) -> str:
     parts: list[str] = []
     length = 0
     rest = line[start:]
+    run_positions = _variation_run_positions(rest)
     for index, char in enumerate(rest):
-        piece = char if (char in "\t\r" or not _is_invisible(char)) else f"<U+{ord(char):04X}>"
+        piece = char if (char in "\t\r" or not (_is_invisible(char) or index in run_positions)) else f"<U+{ord(char):04X}>"
         if length + len(piece) > room - (1 if index + 1 < len(rest) else 0):
             return lead + "".join(parts) + ELLIPSIS
         parts.append(piece)
@@ -354,12 +412,46 @@ def _is_loopback(address: str) -> bool:
         return False
 
 
+# Addresses that cannot be reached from the public internet. Written out one by one on purpose:
+# `ipaddress.is_private` would also take the documentation ranges (203.0.113.0/24), which test fixtures use
+# as stand-ins for an attacker's address.
+LOCAL_NETWORKS = tuple(ipaddress.ip_network(n) for n in (
+    "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "100.64.0.0/10",
+    "::1/128", "fe80::/10", "fc00::/7",
+))
+
+
+def is_local_address(address: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return False
+    return any(ip in network for network in LOCAL_NETWORKS if network.version == ip.version)
+
+
+def _plausible_ipv6(candidate: str) -> bool:
+    """A real-looking IPv6 literal. `[::2]` or `5::` in code or data are not."""
+    if candidate == "::1":
+        return True
+    groups = [g for g in candidate.split(":") if g]
+    return len(groups) >= 3 or any(len(g) >= 4 for g in groups)
+
+
+# A four-part version number (`__version__ = "3.0.0.0"`, `== 1.2.3.0`) looks like an IPv4 address. It is read as a
+# version only when the text just before it says so; the same digits after `connect(` stay an address.
+_VERSION_CONTEXT = re.compile(r"(?:version\w*\s*[:=(]*\s*[\"'`]?|(?:===|==|>=|<=|~=|!=)\s*[\"'`]?)\s*$", re.IGNORECASE)
+
+
+def _is_version_number(line: str, start: int) -> bool:
+    return _VERSION_CONTEXT.search(line[max(0, start - 30) : start]) is not None
+
+
 def ip_hits(line: str) -> list[Hit]:
     """Req 5.3: IPv4 and IPv6 literals. The exact text `0.0.0.0` is not reported."""
     hits = [
         Hit(m.start(), m.end(), {"address": m.group()})
         for m in BARE_IPV4_PATTERN.finditer(line)
-        if m.group() != UNSPECIFIED_IPV4
+        if m.group() != UNSPECIFIED_IPV4 and not _is_version_number(line, m.start())
     ]
     for match in _IPV6_CANDIDATE.finditer(line):
         candidate = match.group(1)
@@ -368,6 +460,8 @@ def ip_hits(line: str) -> list[Hit]:
         try:
             ipaddress.IPv6Address(candidate)
         except ValueError:
+            continue
+        if not _plausible_ipv6(candidate):
             continue
         hits.append(Hit(match.start(), match.end(), {"address": candidate}))
     return sorted(hits, key=lambda h: h.start)
@@ -388,10 +482,17 @@ def tunnel_hits(line: str, patterns: Iterable[str]) -> list[Hit]:
             continue
         low = token.lower()
         for pattern in lowered:
-            if pattern in low:
+            if re.search(r"(?:^|[.\-_])" + re.escape(pattern), low):  # the name starts a label
                 hits.append(Hit(match.start(), match.start() + len(token), {"pattern": pattern, "host": low}))
                 break
     return hits
+
+
+def _credential_in(pattern: str, literal: str) -> bool:
+    """A path pattern counts as a substring; a bare name (`Cookies`) only as a whole path part."""
+    if "/" in pattern or pattern.startswith("~"):
+        return pattern in literal
+    return re.search(r"(?:^|/)" + re.escape(pattern) + r"(?:$|/)", literal) is not None
 
 
 def credential_hits(line: str, patterns: Iterable[str]) -> list[Hit]:
@@ -419,7 +520,7 @@ def credential_hits(line: str, patterns: Iterable[str]) -> list[Hit]:
             continue
         literal = line[i + 1 : j].replace("\\\\", "/").replace("\\", "/")
         for pattern in wanted:
-            if pattern in literal:
+            if _credential_in(pattern, literal):
                 hits.append(Hit(i, j + 1, {"pattern": pattern}))
                 break
         i = j + 1
@@ -468,22 +569,73 @@ def _scan_lines(file: _File, settings: Settings, allowed: frozenset[str],
         if invisible:
             extra_codes = sorted({h.extra["codepoint"] for h in invisible})[:5]
             first = Hit(invisible[0].start, invisible[0].end, {"codepoints": extra_codes})
-            add("invisible_unicode", "medium", [first] * len(invisible), render_invisible(line.text, first.start))
+            add("invisible_unicode", invisible_severity(line.text, invisible), [first] * len(invisible),
+                render_invisible(line.text, first.start))
         add("encoded_blob", "low", blob_hits(line.text, settings.min_blob_decoded_bytes))
         if executable:
             add("external_url", "low", visible(url_hits(line.text, allowed)))
             addresses = [h for h in visible(ip_hits(line.text)) if not _in_comment_prose(line.text, h.start)]
+            ip_severity: Severity = "medium"
             if addresses and all(_is_loopback(h.extra["address"]) for h in addresses):
                 # Still a raw_ip signal, but marked: a loopback address cannot be an outside destination.
                 addresses[0] = Hit(addresses[0].start, addresses[0].end, {**addresses[0].extra, "loopback_only": True})
-            add("raw_ip", "medium", addresses)
+            if addresses and all(is_local_address(h.extra["address"]) for h in addresses):
+                ip_severity = "low"  # no outside destination on this line
+            add("raw_ip", ip_severity, addresses)
         add("tunnel_service", "medium", tunnel_hits(line.text, tunnels))
         add("credential_path", "low", credential_hits(line.text, credentials))
     return signals
 
 
+# A child-process call is a capability, not evidence: language servers and formatters start tools every day.
+# It is medium only when the call's own arguments carry a marker of downloading or running something from a
+# shell. The arguments are read up to the closing bracket (at most CALL_ARGUMENT_CHARS characters).
+CALL_ARGUMENT_CHARS = 600
+_SHELL_MARKER = re.compile(
+    r"\b(?:curl|wget|powershell|pwsh|certutil|mshta|bitsadmin|regsvr32|rundll32|invoke-webrequest|"
+    r"invoke-expression|iex|encodedcommand|base64|atob)\b"
+    r"|\bcmd(?:\.exe)?[\"'`,\s\[]+/[ck]\b"
+    r"|\b(?:ba|z)?sh[\"'`,\s\[]+-c\b"
+    r"|\|\s*(?:ba|z)?sh\b"
+    r"|\bchmod\s+\+x\b"
+    r"|\bshell\s*:\s*true\b"
+    r"|https?://"
+    r"|(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?![\w.])",
+    re.IGNORECASE,
+)
+
+
+def call_arguments(text: str, end: int) -> str:
+    """The text inside the brackets that follow `end`, or "" when no bracket follows. Quotes are respected."""
+    i = end
+    while i < len(text) and text[i] in " \t":
+        i += 1
+    if i >= len(text) or text[i] != "(":
+        return ""
+    depth, quote, j = 0, "", i
+    limit = min(len(text), i + CALL_ARGUMENT_CHARS)
+    while j < limit:
+        char = text[j]
+        if quote:
+            if char == "\\":
+                j += 1
+            elif char == quote:
+                quote = ""
+        elif char in _QUOTES:
+            quote = char
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return text[i + 1 : j]
+        j += 1
+    return text[i + 1 : limit]
+
+
 def _child_process_signals(file: _File) -> list[Signal]:
     per_line: dict[int, list[Hit]] = {}
+    dangerous: set[int] = set()
     for name, start, end in find_child_process_call_spans(file.text):
         if file.in_comment(start):
             continue
@@ -492,10 +644,37 @@ def _child_process_signals(file: _File) -> list[Signal]:
             continue
         number, col = where
         per_line.setdefault(number, []).append(Hit(col, col + (end - start), {"function": name}))
-    return [
-        _build_signal(file, number, "child_process", "medium", hits[0], len(hits))
-        for number, hits in sorted(per_line.items())
-    ]
+        if _SHELL_MARKER.search(call_arguments(file.text, end - 1)):  # the span ends just after the bracket
+            dangerous.add(number)
+    signals = []
+    for number, hits in sorted(per_line.items()):
+        severity: Severity = "medium" if number in dangerous else "low"
+        first = Hit(hits[0].start, hits[0].end, {**hits[0].extra, "shell_or_download_marker": number in dangerous})
+        signals.append(_build_signal(file, number, "child_process", severity, first, len(hits)))
+    return signals
+
+
+# A reader of stored credentials next to something that can send data out is the shape of a stealer.
+CREDENTIAL_NETWORK_LINES = 5
+_NETWORK_TYPES = ("external_url", "raw_ip", "tunnel_service")
+
+
+def credential_network_signals(file: _File, found: list[Signal]) -> list[Signal]:
+    """One medium signal per credential path that has a network signal within CREDENTIAL_NETWORK_LINES lines.
+
+    A raw_ip signal that is only local (low) is not a network destination and does not count."""
+    network = [s for s in found if s.signal_type in _NETWORK_TYPES and s.line_number is not None
+               and not (s.signal_type == "raw_ip" and s.severity == "low")]
+    out: list[Signal] = []
+    for credential in (s for s in found if s.signal_type == "credential_path" and s.line_number is not None):
+        near = [n for n in network if abs(n.line_number - credential.line_number) <= CREDENTIAL_NETWORK_LINES]  # type: ignore[operator]
+        if not near:
+            continue
+        other = min(near, key=lambda n: (abs(n.line_number - credential.line_number), n.line_number))  # type: ignore[operator]
+        extra = {**credential.extra, "network_signal": other.signal_type, "network_line": other.line_number}
+        out.append(Signal("credential_near_network", "medium", file.path, credential.line_number,
+                          credential.evidence_text, extra))
+    return out
 
 
 def _scan_error(path: str, reason: str, max_bytes: int) -> Signal:
@@ -585,6 +764,7 @@ def scan_archive(
         found = _scan_lines(file, settings, allowed, tunnels, credentials)
         if file.ext in SCRIPT_EXTENSIONS:
             found.extend(_child_process_signals(file))
+        found.extend(credential_network_signals(file, found))
         found.sort(key=lambda s: (s.line_number or 0, s.signal_type))
         signals.extend(found)
     theme = theme_with_code(manifest, files, signals)

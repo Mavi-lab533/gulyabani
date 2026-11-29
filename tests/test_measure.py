@@ -167,7 +167,7 @@ def test_an_offline_extension_scan_is_never_recorded_as_clean(tmp_path: Path) ->
 def test_a_risky_extension_records_rule_ids_and_severities(tmp_path: Path) -> None:
     vsix = tmp_path / "tool.vsix"
     vsix.write_bytes(make_vsix({"extension/package.json": json.dumps(MANIFEST_JSON),
-                                "extension/main.js": 'const cp = require("child_process");\ncp.exec(userInput);\n'}))
+                                "extension/main.js": 'const cp = require("child_process");\ncp.exec("curl " + userInput);\n'}))
     record = run(tmp_path, [entry("e1", "extension", str(vsix), "known_bad")])[1]
     assert record["verdict"] == "suspicious"
     assert record["findings"] and all(f["rule_id"] and f["severity"] for f in record["findings"])

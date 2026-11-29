@@ -139,7 +139,7 @@ INVISIBLE = ["​", "‍", "‮", "⁠", "\U000e0041", "\x00", "\x1b", "　", "�
 @pytest.mark.parametrize("char", INVISIBLE)
 def test_every_other_invisible_character_is_still_flagged(char: str) -> None:
     (signal,) = of_type(scan({JS: f"var a{char}b = 1;"}), "invisible_unicode")
-    assert signal.severity == "medium"
+    assert signal.severity == ("medium" if char == "\u202e" else "low")  # ruleset 9, see tests/test_ruleset9.py
     assert signal.extra["codepoints"] == [f"U+{ord(char):04X}"]
     assert f"<U+{ord(char):04X}>" in signal.evidence_text
 

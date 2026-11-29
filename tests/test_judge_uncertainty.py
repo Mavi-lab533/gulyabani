@@ -170,8 +170,8 @@ def test_some_checks_failed_and_nothing_else_found_is_still_not_clean() -> None:
 
 
 def test_failed_checks_beside_real_findings_are_listed_and_do_not_change_the_severity() -> None:
-    v = run(grimoire_of(), signals=[failure("identity"), sig("raw_ip", LOW, None, None, "10.0.0.1")])
-    assert (v.verdict, v.confidence) == ("suspicious", 0.4)
+    v = run(grimoire_of(), signals=[failure("identity"), sig("raw_ip", MEDIUM, None, None, "203.0.113.9")])
+    assert (v.verdict, v.confidence) == ("suspicious", 0.7)
     assert any("identity check could not be completed" in r for r in v.reasons)
 
 

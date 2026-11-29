@@ -98,10 +98,12 @@ def test_clean_extension_gives_no_signals() -> None:
 
 # U+00A0 (no-break space) was removed from this list on purpose: it is no longer flagged (yaml-scan false-alarm fix).
 # tests/test_stage1_false_alarms.py pins the new behavior.
+# Ruleset 9: a bidirectional override is medium (Trojan Source); a lone zero-width or control character is low.
+# A run of 8 or more hidden characters is medium again: tests/test_ruleset9.py.
 @pytest.mark.parametrize("char", ["\u200b", "\u202e", "\u2060", "\u200d", "\x00", "\x1b"])
 def test_invisible_characters_are_flagged(char: str) -> None:
     (signal,) = of_type(scan({JS: f"var a{char}b = 1;"}), "invisible_unicode")
-    assert signal.severity == "medium"
+    assert signal.severity == ("medium" if char == "\u202e" else "low")
     assert (signal.file_path, signal.line_number) == (JS, 1)
     assert f"<U+{ord(char):04X}>" in signal.evidence_text
     assert signal.extra["codepoints"] == [f"U+{ord(char):04X}"]
@@ -487,7 +489,7 @@ def test_theme_signal_cites_activate_line_and_records_manifest_line() -> None:
 )
 def test_each_child_process_form_is_flagged(code: str) -> None:
     (signal,) = of_type(scan({JS: code}), "child_process")
-    assert signal.severity == "medium"
+    assert signal.severity == "low"  # ruleset 9: a call is a capability; medium needs a shell or download marker
     assert signal.extra["function"] in {"spawn", "exec", "execFile", "fork"}
 
 

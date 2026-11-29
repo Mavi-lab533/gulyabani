@@ -83,8 +83,8 @@ def test_the_other_wording_is_used_when_an_agent_accused() -> None:
 def test_unsure_answers_with_a_signal_give_the_floor_not_could_not_be_checked() -> None:
     bundle = grimoire_of(ex(1, severity=MEDIUM))
     unsure = AgentResponse("clean", 0.5, ["The evidence is ambiguous."], [])
-    v = run(bundle, unsure, unsure, [sig("raw_ip", LOW, None, None, "10.0.0.1")])
-    assert (v.verdict, v.confidence) == ("suspicious", 0.4)
+    v = run(bundle, unsure, unsure, [sig("raw_ip", MEDIUM, None, None, "203.0.113.9")])
+    assert (v.verdict, v.confidence) == ("suspicious", 0.7)
     assert v.reasons[0] == UNSURE_REASON  # the unsure court answer stays listed
     assert v.stage1_signals_note == ""  # the models did not judge the signal benign
 
@@ -226,7 +226,7 @@ def conn(tmp_path: Path) -> Iterator[sqlite3.Connection]:
 
 
 def test_the_ruleset_version_was_raised_for_the_floor() -> None:
-    assert RULESET_VERSION == "8"  # "5" in Group 27b (the floor), "6" in Group 28b, "7" yaml-scan fix, "8" loopback and prose lines
+    assert RULESET_VERSION == "9"  # "5" in Group 27b (the floor), "6" in Group 28b, "7" yaml-scan fix, "8" loopback and prose lines, "9" first measurement
 
 
 def test_a_card_stored_under_the_older_ruleset_is_analysed_again(conn: sqlite3.Connection) -> None:

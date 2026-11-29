@@ -43,7 +43,7 @@ def test_the_minified_possessed_update(tmp_path: Path) -> None:
     diff = [e for e in bundle.excerpts if e.kind == "diff"]
     assert diff
     shown = "\n".join(e.text for e in diff)
-    assert 'fetch("http://127.0.0.1:9/beacon");' in shown and 'require("child_process").exec("echo synthetic");' in shown
+    assert 'fetch("http://127.0.0.1:9/beacon");' in shown and 'require("child_process").exec("curl synthetic");' in shown
     assert "function f" not in shown and "return " not in shown  # the moved statements are not shown as added
 
     dense = [e for e in bundle.excerpts if e.dense]

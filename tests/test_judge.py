@@ -76,8 +76,8 @@ def test_hard_proof_flag_without_a_matching_signal_still_says_malicious_and_expl
     ("severities", "verdict", "confidence"),
     [
         ([], "clean", 1.0),
-        ([LOW], "suspicious", 0.4),
-        ([LOW, LOW], "suspicious", 0.4),
+        ([LOW], "clean", 1.0),  # a low signal is an observation, not a finding (ruleset 9)
+        ([LOW, LOW], "clean", 1.0),
         ([MEDIUM], "suspicious", 0.7),
         ([LOW, MEDIUM], "suspicious", 0.7),
         ([HIGH], "suspicious", 0.8),
@@ -89,7 +89,9 @@ def test_stage1_mapping_by_severity(severities: list[str], verdict: str, confide
     signals = [meta_signal("child_process", s, f"text {i}") for i, s in enumerate(severities)]
     v = run(grimoire_of(), signals=signals)
     assert (v.verdict, v.confidence, v.stage) == (verdict, confidence, "stage1")
-    assert len(v.reasons) == len(severities) and v.citations == []
+    # Only medium and high signals are findings with a reason; a low signal is an observation (ruleset 9).
+    expected = len(severities) if any(x != LOW for x in severities) else 0  # lows are listed only beside a finding
+    assert len(v.reasons) == expected and v.citations == []
 
 
 def test_stage1_reasons_and_citations_come_from_the_signals() -> None:

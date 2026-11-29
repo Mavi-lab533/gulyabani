@@ -336,7 +336,10 @@ def stage1_mapping(
     if hard:
         return _signals_verdict("malicious", 1.0, hard, bundle, settings, extra_reasons)
     severities = {s.severity for s in real}
-    for level, confidence in (("high", 0.8), ("medium", 0.7), ("low", 0.4)):
+    # Low signals are observations (a link, an address in a private range, an encoded picture). They stay on the
+    # card, but they are not a finding: only a medium or high signal makes a verdict "suspicious". A low signal
+    # alone starts no AI review either (Req 16.4), so the floor must not turn it into a verdict.
+    for level, confidence in (("high", 0.8), ("medium", 0.7)):
         if level in severities:
             return _signals_verdict("suspicious", confidence, real, bundle, settings, extra_reasons)
     if failed or uncertain:
