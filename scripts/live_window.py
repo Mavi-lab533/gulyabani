@@ -9,6 +9,8 @@ Run from the repository root:
     uv run python scripts/live_window.py                 # collect (default: up to 150 new archives)
     uv run python scripts/live_window.py --dry-run       # list what would be collected, download nothing
     uv run python scripts/live_window.py --freeze        # write measurements/live-window-manifest.json
+    uv run python scripts/live_window.py --index-only --index-file PATH   # list new versions only (no download)
+    uv run python scripts/live_window.py --from-index PATH               # download what an index lists
 
 Rules it keeps:
 - It never opens, unpacks or runs an archive. A `.vsix` is saved as bytes and its SHA-256 is compared with the
@@ -24,6 +26,13 @@ Rules it keeps:
 - Freezing keeps at most `--max-per-namespace` (default 5) archives per publisher namespace, the ones published
   first. The rest are listed in the manifest under "excluded" with the reason, so the cut is visible. This rule was
   fixed before any sample was scanned, after the first collection showed one publisher with 59 of 150 archives.
+
+The index (for a machine that is often off): `--index-only` appends one record per new version (name, version,
+publication time, download and hash addresses) to an index file and downloads nothing. A scheduled GitHub job
+runs it every hour and keeps the file on the `live-window-index` branch. `--from-index` later downloads, with
+the same checks as above, every listed version that the local log does not have yet. Old versions stay on
+Open VSX, so nothing is lost while the computer is off. The index is treated as untrusted data: names are
+checked again and downloads must come from the Open VSX host.
 
 How the window works: the first run saves up to `--limit` of the newest versions (the backfill). Later runs page
 through the newest-first search results until they reach a version that was already seen, and save what is new.
@@ -72,6 +81,9 @@ from gulyabani.ingester import (  # noqa: E402
 DEFAULT_DIR = ROOT / "samples" / "live"
 DEFAULT_MANIFEST = ROOT / "measurements" / "live-window-manifest.json"
 LOG_NAME = "live-window.jsonl"
+INDEX_NAME = "live-window-index.jsonl"
+DEFAULT_INDEX_LIMIT = 500
+DEFAULT_INDEX_PAGES = 10
 DEFAULT_LIMIT = 150
 DEFAULT_PAGE_SIZE = 100
 DEFAULT_MAX_PAGES = 20
@@ -288,6 +300,119 @@ def collect(
     return result
 
 
+# --- the index (list now, download later) ----------------------------------------------------------------------
+
+
+def read_index(path: Path) -> tuple[dict[str, dict[str, Any]], str | None]:
+    """(records by id, newest publication time) of an index file. A missing file is an empty index."""
+    records: dict[str, dict[str, Any]] = {}
+    newest: str | None = None
+    if not path.exists():
+        return records, newest
+    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not raw.strip():
+            continue
+        try:
+            record = json.loads(raw)
+        except ValueError:
+            raise WindowError(f"{path.name} line {number} is not valid JSON; the index is not changed") from None
+        ident = record.get("id") if isinstance(record, dict) else None
+        if not isinstance(ident, str):
+            continue  # the header line has no id
+        records.setdefault(ident, record)
+        published = record.get("published_utc")
+        if isinstance(published, str) and (newest is None or published > newest):
+            newest = published
+    return records, newest
+
+
+def index_new(
+    index_path: Path, settings: Settings, http: SafeHttp, *, limit: int, page_size: int, max_pages: int,
+    clock: Callable[[], datetime] = utc_now,
+) -> CollectResult:
+    """Append the versions that are not in the index yet. Downloads nothing. `saved` counts the new records."""
+    records, since = read_index(index_path)
+    if not index_path.exists() or not index_path.read_text(encoding="utf-8").strip():
+        append_record(index_path, {"type": "index_header", "started_utc": iso(clock()), "format": 1})
+    result = CollectResult()
+    for page in range(max_pages):
+        entries, bad = search_page(http, settings, page * page_size, page_size)
+        result.pages += 1
+        result.malformed += bad
+        if not entries:
+            result.stopped_because = "no more search results"
+            return result
+        for meta in entries:
+            ident = version_id(meta.namespace, meta.name, meta.version)
+            if ident in records:
+                result.already_seen += 1
+                if since is not None and meta.timestamp is not None and meta.timestamp <= since:
+                    result.stopped_because = "reached versions that are already in the index"
+                    return result
+                continue
+            if result.saved >= limit:
+                result.stopped_because = f"reached the limit of {limit} new index records"
+                return result
+            record = {"id": ident, "namespace": meta.namespace, "name": meta.name, "version": meta.version,
+                      "published_utc": meta.timestamp, "download_url": meta.download_url,
+                      "sha256_url": meta.sha256_url, "first_seen_utc": iso(clock())}
+            append_record(index_path, record)
+            records[ident] = record
+            result.saved += 1
+    result.stopped_because = f"reached the limit of {max_pages} pages"
+    return result
+
+
+def _meta_from_index(record: dict[str, Any]) -> ExtensionMeta | None:
+    """The fields a download needs, or None when the record is not a well-formed index record."""
+    fields = ("namespace", "name", "version", "download_url", "sha256_url")
+    if not all(isinstance(record.get(f), str) and record[f] for f in fields):
+        return None
+    published = record.get("published_utc")
+    return ExtensionMeta(
+        namespace=record["namespace"], name=record["name"], version=record["version"], display_name="",
+        description="", verified=False, published_by=None, published_with_trusted_publishing=False,
+        timestamp=published if isinstance(published, str) else None, repository=None,
+        download_url=record["download_url"], sha256_url=record["sha256_url"], all_versions={},
+    )
+
+
+def fetch_from_index(
+    index_path: Path, folder: Path, settings: Settings, http: SafeHttp, *, limit: int, delay_s: float,
+    clock: Callable[[], datetime] = utc_now, sleep: Callable[[float], None] = time.sleep,
+) -> CollectResult:
+    """Download every indexed version that the local log does not have, newest first."""
+    records, _ = read_index(index_path)
+    if not records:
+        raise WindowError(f"{index_path.name} is missing or has no versions in it")
+    log_path = folder / LOG_NAME
+    log = read_log(log_path)
+    if log.window_start_utc is None:
+        append_record(log_path, {"type": "header", "window_start_utc": iso(clock()), "format": 1,
+                                 "note": "Live window: newest Open VSX versions, saved as bytes, never run."})
+    result = CollectResult()
+    pending = [r for ident, r in records.items() if ident not in log.seen]
+    pending.sort(key=lambda r: (str(r.get("published_utc")), str(r.get("id"))), reverse=True)
+    result.already_seen = len(records) - len(pending)
+    for record in pending:
+        if result.saved >= limit:
+            result.stopped_because = f"reached the limit of {limit} new archives"
+            return result
+        meta = _meta_from_index(record)
+        if meta is None:
+            result.malformed += 1
+            continue
+        saved = save_one(meta, http, settings, folder, clock())
+        append_record(log_path, saved)
+        if saved["type"] == "sample":
+            result.saved += 1
+            sleep(delay_s)
+        else:
+            result.skipped += 1
+    result.stopped_because = "everything in the index was handled"
+    return result
+
+
 # --- freezing ---------------------------------------------------------------------------------------------------
 
 
@@ -352,6 +477,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--delay", type=float, default=DEFAULT_DELAY_S, help="seconds to wait between downloads")
     parser.add_argument("--max-per-namespace", type=int, default=DEFAULT_MAX_PER_NAMESPACE,
                         help="with --freeze: most archives kept per publisher namespace")
+    parser.add_argument("--index-only", action="store_true", help="append new versions to --index-file; download nothing")
+    parser.add_argument("--index-file", type=Path, default=None, help=f"index file (default: <dir>/{INDEX_NAME})")
+    parser.add_argument("--from-index", type=Path, default=None, help="download what this index lists and the log lacks")
     parser.add_argument("--dry-run", action="store_true", help="list what would be saved; download nothing")
     parser.add_argument("--freeze", action="store_true", help="write the manifest for the saved set and stop")
     args = parser.parse_args(argv)
@@ -361,6 +489,23 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Frozen: {count} samples written to {args.manifest}. Manifest SHA-256: {digest}")
             return 0
         settings = Settings(_env_file=None)
+        if args.index_only:
+            index_file = args.index_file or args.dir / INDEX_NAME
+            with SafeHttp(settings) as http:
+                result = index_new(index_file, settings, http, limit=max(args.limit, DEFAULT_INDEX_LIMIT),
+                                   page_size=args.page_size, max_pages=max(args.max_pages, DEFAULT_INDEX_PAGES))
+            print(f"Indexed {result.saved} new versions, already had {result.already_seen}, "
+                  f"malformed search entries {result.malformed}, pages read {result.pages}.")
+            print(f"Stopped because: {result.stopped_because}.")
+            return 0
+        if args.from_index is not None:
+            with SafeHttp(settings) as http:
+                result = fetch_from_index(args.from_index, args.dir, settings, http, limit=args.limit,
+                                          delay_s=args.delay)
+            print(f"Saved {result.saved} new archives, skipped {result.skipped} (reasons are in the log), "
+                  f"already had {result.already_seen}, malformed index records {result.malformed}.")
+            print(f"Stopped because: {result.stopped_because}.")
+            return 0
         with SafeHttp(settings) as http:
             result = collect(args.dir, settings, http, limit=args.limit, page_size=args.page_size,
                              max_pages=args.max_pages, dry_run=args.dry_run, delay_s=args.delay)

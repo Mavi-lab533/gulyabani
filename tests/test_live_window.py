@@ -246,3 +246,134 @@ def test_the_safe_file_name_rules() -> None:
     assert live_window.safe_file_name("acme", "tool", "1.0.0-beta.1") == "acme.tool-1.0.0-beta.1.vsix"
     for bad in [("..", "x", "1"), ("a", "b/c", "1"), ("a", "b", "../1"), ("a", "b", "1/2"), ("a", "b..c", "1")]:
         assert live_window.safe_file_name(*bad) is None
+
+
+# --- the index: list now, download later -----------------------------------------------------------------------------
+
+
+def index(registry: Registry, index_path: Path, **options: Any):
+    http, _, _ = make_http(registry)
+    values = {"limit": 500, "page_size": 100, "max_pages": 5, "clock": lambda: NOW}
+    values.update(options)
+    try:
+        return live_window.index_new(index_path, Settings(_env_file=None), http, **values)
+    finally:
+        http.close()
+
+
+def fetch(registry: Registry, index_path: Path, folder: Path, **options: Any):
+    http, _, _ = make_http(registry)
+    values = {"limit": 50, "delay_s": 0.0, "clock": lambda: NOW, "sleep": lambda _s: None}
+    values.update(options)
+    try:
+        return live_window.fetch_from_index(index_path, folder, Settings(_env_file=None), http, **values)
+    finally:
+        http.close()
+
+
+def test_indexing_lists_new_versions_and_downloads_nothing(tmp_path: Path) -> None:
+    registry = sample_registry()
+    path = tmp_path / "index.jsonl"
+    result = index(registry, path)
+    assert result.saved == 3
+    assert not any(url.endswith((".vsix", ".sha256")) for url in registry.requested)  # list only
+    records, newest = live_window.read_index(path)
+    assert set(records) == {"acme.one@1.0.0", "acme.two@0.2.0", "zed.three@3.1.4"} and newest == "2026-11-29T10:00:00.000000Z"
+    assert records["zed.three@3.1.4"]["first_seen_utc"] == "2026-11-29T20:00:00Z"
+    assert json.loads(path.read_text(encoding="utf-8").splitlines()[0])["type"] == "index_header"
+
+
+def test_a_second_indexing_run_adds_only_the_new_versions(tmp_path: Path) -> None:
+    registry = sample_registry()
+    path = tmp_path / "index.jsonl"
+    index(registry, path)
+    assert index(registry, path).saved == 0
+    registry.add("new", "tool", "0.0.1", "2026-11-29T11:00:00.000000Z")
+    again = index(registry, path)
+    assert again.saved == 1 and again.stopped_because == "reached versions that are already in the index"
+    assert len(live_window.read_index(path)[0]) == 4
+
+
+def test_a_new_version_of_an_indexed_extension_is_its_own_record(tmp_path: Path) -> None:
+    registry = Registry()
+    registry.add("acme", "one", "1.0.0", "2026-11-29T08:00:00.000000Z")
+    path = tmp_path / "index.jsonl"
+    index(registry, path)
+    registry.items.clear()  # search shows only the latest version of each extension
+    registry.add("acme", "one", "1.0.1", "2026-11-29T09:00:00.000000Z")
+    index(registry, path)
+    assert set(live_window.read_index(path)[0]) == {"acme.one@1.0.0", "acme.one@1.0.1"}
+
+
+def test_fetching_from_the_index_downloads_what_the_log_lacks(tmp_path: Path) -> None:
+    registry = sample_registry()
+    path = tmp_path / "index.jsonl"
+    index(registry, path)
+    folder = tmp_path / "live"
+    result = fetch(registry, path, folder)
+    assert (result.saved, result.skipped) == (3, 0)
+    assert (folder / "acme.one-1.0.0.vsix").read_bytes() == NOT_A_ZIP
+    log = live_window.read_log(folder / live_window.LOG_NAME)
+    assert log.window_start_utc == "2026-11-29T20:00:00Z" and len(log.saved) == 3
+    again = fetch(registry, path, folder)
+    assert (again.saved, again.already_seen) == (0, 3)
+
+
+def test_fetching_skips_what_a_direct_collection_already_saved(tmp_path: Path) -> None:
+    registry = sample_registry()
+    folder = tmp_path / "live"
+    run(registry, folder)
+    path = tmp_path / "index.jsonl"
+    index(registry, path)
+    registry.requested.clear()
+    assert fetch(registry, path, folder).saved == 0
+    assert not any(url.endswith(".vsix") for url in registry.requested)
+
+
+def test_an_index_record_is_checked_again_before_anything_is_downloaded(tmp_path: Path) -> None:
+    path = tmp_path / "index.jsonl"
+    good = {"id": "ok.one@1.0.0", "namespace": "ok", "name": "one", "version": "1.0.0",
+            "published_utc": "2026-11-29T08:00:00Z",
+            "download_url": "https://open-vsx.org/api/ok/one/1.0.0/file/ok.one-1.0.0.vsix",
+            "sha256_url": "https://open-vsx.org/api/ok/one/1.0.0/file/ok.one-1.0.0.sha256"}
+    records = [
+        good,
+        {**good, "id": "bad.name@1.0.0", "namespace": "bad", "name": "../evil"},
+        {**good, "id": "other.host@1.0.0", "namespace": "other", "name": "host",
+         "download_url": "https://elsewhere.example.invalid/x.vsix"},
+        {"id": "broken@1.0.0", "namespace": "broken"},
+    ]
+    path.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+    registry = Registry()
+    registry.bodies["ok.one-1.0.0"] = NOT_A_ZIP
+    folder = tmp_path / "live"
+    result = fetch(registry, path, folder)
+    assert (result.saved, result.skipped, result.malformed) == (1, 2, 1)
+    reasons = {r["id"]: r["reason"] for r in live_window.read_log(folder / live_window.LOG_NAME).skipped}
+    # the log id is rebuilt from the checked fields, not copied from the record
+    assert reasons == {"bad.../evil@1.0.0": "unsafe_name", "other.host@1.0.0": "download_host_differs_from_api_host"}
+    assert not any("elsewhere" in url for url in registry.requested)
+    assert [p.name for p in folder.glob("*.vsix")] == ["ok.one-1.0.0.vsix"]
+
+
+def test_an_empty_or_broken_index_stops_the_fetch_without_changing_anything(tmp_path: Path) -> None:
+    folder = tmp_path / "live"
+    with pytest.raises(live_window.WindowError, match="no versions"):
+        fetch(Registry(), tmp_path / "missing.jsonl", folder)
+    broken = tmp_path / "broken.jsonl"
+    broken.write_text("not json\n", encoding="utf-8")
+    with pytest.raises(live_window.WindowError):
+        fetch(Registry(), broken, folder)
+    with pytest.raises(live_window.WindowError):
+        index(Registry(), broken)
+    assert broken.read_text(encoding="utf-8") == "not json\n" and not folder.exists()
+
+
+def test_the_index_path_ends_in_a_manifest_the_harness_accepts(tmp_path: Path) -> None:
+    registry = sample_registry()
+    path = tmp_path / "index.jsonl"
+    index(registry, path)
+    folder = tmp_path / "live"
+    fetch(registry, path, folder)
+    live_window.freeze(folder, tmp_path / "m.json", clock=lambda: NOW)
+    assert len(measure.load_manifest(tmp_path / "m.json")[0]) == 3

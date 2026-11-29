@@ -1,0 +1,70 @@
+# Hourly list of new Open VSX versions for the live measurement window.
+#
+# It only writes a small text index (name, version, publication time, addresses) to the
+# `live-window-index` branch. It downloads no extension and runs no extension code. The index is
+# read later by `scripts/live_window.py --from-index`, which downloads and checks the archives.
+# No secrets are used: the default GITHUB_TOKEN can write to this repository only.
+# Scheduled runs can be delayed by GitHub and are sometimes skipped; the index then has a gap
+# that the next run closes, because it lists everything newer than the last indexed version.
+name: live-window-index
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-window-index
+  cancel-in-progress: false
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+        with:
+          path: src
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the project (locked versions)
+        working-directory: src
+        run: |
+          python -m pip install --quiet uv
+          uv sync --quiet --frozen --no-dev
+
+      - name: Fetch the index branch
+        env:
+          REPO_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          if git ls-remote --exit-code --heads "$REPO_URL" live-window-index > /dev/null 2>&1; then
+            git clone --quiet --branch live-window-index --single-branch "$REPO_URL" idx
+          else
+            mkdir idx
+            git -C idx init --quiet -b live-window-index
+            git -C idx remote add origin "$REPO_URL"
+          fi
+
+      - name: List the new versions
+        working-directory: src
+        run: uv run --frozen --no-dev python scripts/live_window.py --index-only --index-file ../idx/live-window-index.jsonl
+
+      - name: Publish the index
+        working-directory: idx
+        run: |
+          git add live-window-index.jsonl
+          if git diff --cached --quiet; then
+            echo "Nothing new to publish."
+            exit 0
+          fi
+          git -c user.name="live-window-index" -c user.email="live-window-index@users.noreply.github.com" \
+            commit --quiet -m "Index of new Open VSX versions $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push --quiet origin HEAD:live-window-index
