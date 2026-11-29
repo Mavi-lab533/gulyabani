@@ -39,6 +39,23 @@ uv run python scripts/live_window.py --freeze   # write measurements/live-window
 - Live samples are `unlabelled`. The result is a count of how many were flagged, and a person reads the flagged ones. It is not a false-alarm rate and says nothing about extensions outside the window.
 - Only the latest version at the time of each run is saved. An extension that publishes twice between two runs is seen once. The window starts at the first run; the first run saves the newest versions published before it.
 
+## Contract set (Group D)
+
+The harness never downloads. A separate tool, `scripts/contract_samples.py`, downloads the contract files once into `samples/contracts/` (never committed), and `freeze` writes `measurements/contracts-manifest.json`:
+
+```
+uv run python scripts/contract_samples.py fetch
+uv run python scripts/contract_samples.py freeze
+uv run python scripts/measure.py --manifest measurements/contracts-manifest.json
+```
+
+- **known_bad:** all 143 `.sol` files in the `dataset/` folder of SmartBugs Curated (github.com/smartbugs/smartbugs-curated), commit `230e649123477eff332742a59a1c7cc6dc286cab`. It is a public research set of Solidity contracts that the dataset's authors annotated as vulnerable. The whole set is used; none were picked by hand.
+- **known_good:** 18 fixed files from OpenZeppelin Contracts `v5.7.0` (the latest release when the set was fetched, MIT License). The list is in `OPENZEPPELIN_FILES` in the tool and was fixed before any file was scanned. Some of these files contain low-level calls on purpose (proxies, `Address`). They stay in the set.
+- The sets are not tuned on: the rules were written from the project's own fixtures, not from these files, and the set was fetched and frozen before any of them was scanned.
+- The tool only reads three GitHub hosts over https, refuses redirects, saves bytes without opening or running anything, refuses to fetch twice and refuses to freeze a changed file.
+- **How to read the result.** The summary prints how many of the 143 known_bad files had findings and how many of the 18 known_good files had findings. A finding on a known_good file is read by a person; it is not automatically a false alarm. A finding on a known_bad file does not mean it matched the vulnerability the dataset annotated, because the dataset labels a file by its annotated category and the Contract Gate has its own rule set. Which categories the Contract Gate does not cover at all is stated in [contract-gate-limits.md](contract-gate-limits.md).
+- **Known limits of this set.** The SmartBugs files are mostly small, old (Solidity 0.4.x) contracts and carry comments that mark the vulnerable lines. OpenZeppelin files are library files that import others, and the Contract Gate reads one file as text. Neither set says anything about contracts outside it.
+
 ## What a result file holds
 
 One JSON Lines file per run, named `run-<UTC time>-<ai|noai>.jsonl`. The first line is the run header. Each following line is one sample:
