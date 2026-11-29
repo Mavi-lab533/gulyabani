@@ -198,6 +198,24 @@ def test_freeze_writes_a_manifest_the_harness_accepts(tmp_path: Path) -> None:
     assert json.loads(manifest.read_text(encoding="utf-8"))["window_start_utc"] == "2026-11-29T20:00:00Z"
 
 
+def test_freeze_keeps_at_most_n_per_namespace_and_lists_the_rest(tmp_path: Path) -> None:
+    registry = Registry()
+    for number in range(7):
+        registry.add("crowd", f"tool{number}", "1.0.0", f"2026-11-29T0{number}:00:00.000000Z", f"body{number}".encode())
+    registry.add("solo", "one", "1.0.0", "2026-11-29T09:00:00.000000Z", b"solo")
+    run(registry, tmp_path)
+    manifest = tmp_path / "manifest.json"
+    count, _ = live_window.freeze(tmp_path, manifest, max_per_namespace=3)
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    assert count == 4 and data["max_per_namespace"] == 3
+    assert [s["id"] for s in data["samples"]] == [
+        "live:crowd.tool0@1.0.0", "live:crowd.tool1@1.0.0", "live:crowd.tool2@1.0.0", "live:solo.one@1.0.0",
+    ]  # the three earliest published of the crowd, and the single one
+    assert [e["id"] for e in data["excluded"]] == [f"live:crowd.tool{n}@1.0.0" for n in (3, 4, 5, 6)]
+    assert all(e["reason"] == "namespace cap of 3" for e in data["excluded"])
+    assert len(measure.load_manifest(manifest)[0]) == 4  # the harness reads the manifest with the extra keys
+
+
 def test_a_frozen_set_is_never_overwritten(tmp_path: Path) -> None:
     run(sample_registry(), tmp_path)
     manifest = tmp_path / "manifest.json"

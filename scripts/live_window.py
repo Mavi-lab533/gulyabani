@@ -21,6 +21,9 @@ Rules it keeps:
 - The log is append-only: `samples/live/live-window.jsonl`. The first line is the window header with the start time.
 - Freezing refuses to overwrite an existing manifest, and refuses if a saved file no longer matches its SHA-256.
   After the freeze, the set is not changed: measure it once, then read the flagged ones by hand.
+- Freezing keeps at most `--max-per-namespace` (default 5) archives per publisher namespace, the ones published
+  first. The rest are listed in the manifest under "excluded" with the reason, so the cut is visible. This rule was
+  fixed before any sample was scanned, after the first collection showed one publisher with 59 of 150 archives.
 
 How the window works: the first run saves up to `--limit` of the newest versions (the backfill). Later runs page
 through the newest-first search results until they reach a version that was already seen, and save what is new.
@@ -73,6 +76,7 @@ DEFAULT_LIMIT = 150
 DEFAULT_PAGE_SIZE = 100
 DEFAULT_MAX_PAGES = 20
 DEFAULT_DELAY_S = 0.3
+DEFAULT_MAX_PER_NAMESPACE = 5  # decided before any sample was scanned: one publisher must not dominate the set
 MANIFEST_FORMAT = 1
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\Z")
 _VERSION = re.compile(r"^[0-9A-Za-z][0-9A-Za-z.+_-]*\Z")
@@ -287,15 +291,32 @@ def collect(
 # --- freezing ---------------------------------------------------------------------------------------------------
 
 
-def freeze(folder: Path, manifest_path: Path, clock: Callable[[], datetime] = utc_now) -> tuple[int, str]:
-    """Write the manifest for the saved set. Returns (sample count, SHA-256 of the manifest)."""
+def freeze(
+    folder: Path, manifest_path: Path, clock: Callable[[], datetime] = utc_now,
+    max_per_namespace: int = DEFAULT_MAX_PER_NAMESPACE,
+) -> tuple[int, str]:
+    """Write the manifest for the saved set. Returns (sample count, SHA-256 of the manifest).
+
+    At most `max_per_namespace` archives per namespace are kept, the earliest published (ties by id).
+    The others are written under "excluded", never dropped silently."""
     if manifest_path.exists():
         raise WindowError(f"{manifest_path.name} already exists; a frozen set is never changed")
     log = read_log(folder / LOG_NAME)
     if not log.saved:
         raise WindowError("nothing is saved yet, so there is nothing to freeze")
     samples: list[dict[str, str]] = []
-    for record in sorted(log.saved, key=lambda r: str(r["id"])):
+    excluded: list[dict[str, str]] = []
+    taken: dict[str, int] = {}
+    ordered = sorted(log.saved, key=lambda r: (str(r.get("published_utc")), str(r["id"])))
+    kept = []
+    for record in ordered:
+        namespace = str(record["extension"]).split(".", 1)[0].casefold()
+        if taken.get(namespace, 0) >= max_per_namespace:
+            excluded.append({"id": f"live:{record['id']}", "reason": f"namespace cap of {max_per_namespace}"})
+            continue
+        taken[namespace] = taken.get(namespace, 0) + 1
+        kept.append(record)
+    for record in sorted(kept, key=lambda r: str(r["id"])):
         path = folder / str(record["file"])
         if not path.exists():
             raise WindowError(f"{record['file']} is missing; the set cannot be frozen")
@@ -311,7 +332,8 @@ def freeze(folder: Path, manifest_path: Path, clock: Callable[[], datetime] = ut
                        f"saved {record['downloaded_utc']}, SHA-256 {record['sha256']}"),
         })
     body = json.dumps({"format": MANIFEST_FORMAT, "frozen_utc": iso(clock()),
-                       "window_start_utc": log.window_start_utc, "samples": samples}, indent=2) + "\n"
+                       "window_start_utc": log.window_start_utc, "max_per_namespace": max_per_namespace,
+                       "excluded": excluded, "samples": samples}, indent=2) + "\n"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(body, encoding="utf-8", newline="\n")
     return len(samples), hashlib.sha256(body.encode("utf-8")).hexdigest()
@@ -328,12 +350,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--page-size", type=int, default=DEFAULT_PAGE_SIZE)
     parser.add_argument("--max-pages", type=int, default=DEFAULT_MAX_PAGES)
     parser.add_argument("--delay", type=float, default=DEFAULT_DELAY_S, help="seconds to wait between downloads")
+    parser.add_argument("--max-per-namespace", type=int, default=DEFAULT_MAX_PER_NAMESPACE,
+                        help="with --freeze: most archives kept per publisher namespace")
     parser.add_argument("--dry-run", action="store_true", help="list what would be saved; download nothing")
     parser.add_argument("--freeze", action="store_true", help="write the manifest for the saved set and stop")
     args = parser.parse_args(argv)
     try:
         if args.freeze:
-            count, digest = freeze(args.dir, args.manifest)
+            count, digest = freeze(args.dir, args.manifest, max_per_namespace=args.max_per_namespace)
             print(f"Frozen: {count} samples written to {args.manifest}. Manifest SHA-256: {digest}")
             return 0
         settings = Settings(_env_file=None)
