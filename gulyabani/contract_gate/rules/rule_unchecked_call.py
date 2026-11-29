@@ -1,7 +1,8 @@
 """Rule 4 - result of a low-level call is not checked.
 
 CATCHES
-  ``.call``, ``.delegatecall``, ``.staticcall`` or ``.send`` used as a bare
+  ``.call`` (including the old ``.call.value(x)(data)`` spelling),
+  ``.delegatecall``, ``.staticcall`` or ``.send`` used as a bare
   statement (the success flag is thrown away), or whose success flag is stored
   in a variable that is never used afterwards in the function.
 
@@ -27,7 +28,8 @@ PLAIN_WORDS = (
 )
 TITLE = "Result of a low-level call is not checked"
 
-CALL_RE = re.compile(r"\.\s*(call|delegatecall|staticcall|send)\s*(?:\{|\()")
+# Also the pre-0.7 spelling: ``target.call.value(x)(data)`` and ``target.call.gas(g)(data)``.
+CALL_RE = re.compile(r"\.\s*(call|delegatecall|staticcall|send)\s*(?:\{|\(|\.\s*(?:value|gas)\s*\()")
 HANDLED_START = re.compile(r"^\s*(require|assert|if|while|return|revert)\b")
 
 

@@ -113,3 +113,76 @@ contract V {
 def test_open_sensitive_functions_stay_high(body):
     text = HEAD + "contract T { " + body + " function _mint(address a, uint256 v) internal {} function _send(address a, uint256 v) internal {} }"
     assert "high" in severities(text, "access_control")
+
+
+# ---- legacy call spelling, owner takeover, denial of service (second round) -------------------------------------
+
+OLD = "// SPDX-License-Identifier: MIT\npragma solidity ^0.4.24;\n"
+
+
+def test_old_call_value_spelling_with_a_dropped_result_is_high():
+    text = OLD + ("contract C { address owner; function cmd(address adr, bytes data) public payable { "
+                  "require(msg.sender == owner); adr.call.value(msg.value)(data); } }")
+    assert severities(text, "unchecked_call") == ["high"]
+
+
+def test_old_call_value_spelling_that_is_checked_is_quiet():
+    text = OLD + ("contract C { function pay(address adr) public payable { "
+                  "bool ok = adr.call.value(msg.value)(); require(ok); } }")
+    assert hits(text, "unchecked_call") == []
+
+
+def test_old_call_value_spelling_counts_as_a_reentrancy_call():
+    text = OLD + ("contract C { mapping(address => uint) b; function w() public { uint a = b[msg.sender]; "
+                  "(bool ok, ) = msg.sender.call.value(a)(\"\"); require(ok); b[msg.sender] = 0; } }")
+    assert severities(text, "reentrancy") == ["high"]
+
+
+def test_a_wrongly_named_constructor_lets_anyone_take_over():
+    text = OLD + ("contract Missing { address private owner; modifier onlyowner { require(msg.sender == owner); _; } "
+                  "function missing() public { owner = msg.sender; } }")
+    assert severities(text, "access_control") == ["high"]
+
+
+def test_the_real_old_style_constructor_is_not_reported():
+    text = OLD + "contract Wallet { address owner; function Wallet() public { owner = msg.sender; } }"
+    assert hits(text, "access_control") == []
+
+
+def test_the_constructor_keyword_and_an_initializer_are_not_reported():
+    text = HEAD + ("contract C { address owner; constructor() { owner = msg.sender; } "
+                   "function initialize() external initializer { owner = msg.sender; } }")
+    assert hits(text, "access_control") == []
+
+
+def test_an_owner_change_function_without_a_check_is_high_but_a_protected_one_is_not():
+    open_text = HEAD + "contract C { address owner; function changeOwner(address n) public { owner = n; } }"
+    guarded = HEAD + ("contract C { address owner; function changeOwner(address n) public { "
+                      "require(msg.sender == owner); owner = n; } }")
+    assert severities(open_text, "access_control") == ["high"]
+    assert hits(guarded, "access_control") == []
+
+
+def test_a_required_payment_to_someone_else_is_a_denial_of_service():
+    text = OLD + ("contract A { address leader; uint bid; function put() public payable { "
+                  "require(msg.value > bid); require(leader.send(bid)); leader = msg.sender; bid = msg.value; } }")
+    assert severities(text, "denial_of_service") == ["medium"]
+
+
+def test_a_required_payment_to_the_caller_or_a_trusted_address_is_not():
+    text = OLD + ("contract A { address owner; function a() public { require(msg.sender.send(1)); } "
+                  "function b() public { require(owner.send(1)); } }")
+    assert hits(text, "denial_of_service") == []
+
+
+def test_a_transfer_loop_over_other_receivers_is_reported_as_uncertain():
+    text = HEAD + ("contract R { address payable[] users; function pay() external { "
+                   "for (uint i = 0; i < users.length; i++) { users[i].transfer(1 ether); } } }")
+    (finding,) = hits(text, "denial_of_service")
+    assert (finding.severity, finding.confidence) == ("medium", "uncertain")
+
+
+def test_a_pull_payment_is_quiet():
+    text = HEAD + ("contract P { mapping(address => uint) credit; function withdraw() external { "
+                   "uint a = credit[msg.sender]; credit[msg.sender] = 0; payable(msg.sender).transfer(a); } }")
+    assert hits(text, "denial_of_service") == []

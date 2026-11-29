@@ -6,6 +6,7 @@ from . import (
     rule_arbitrary_external_call,
     rule_arithmetic,
     rule_delegatecall,
+    rule_denial_of_service,
     rule_fallback,
     rule_front_running,
     rule_oracle,
@@ -32,6 +33,7 @@ RULES = [
     rule_fallback,
     rule_arbitrary_external_call,  # Group 25a
     rule_ai_injection,  # Group 25a: text that talks to reviewers (a red flag, never trust)
+    rule_denial_of_service,  # ruleset 11: a payment that must succeed can block everyone
 ]
 
 

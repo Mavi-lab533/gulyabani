@@ -217,7 +217,7 @@ def test_no_findings_says_how_many_rules_ran_and_that_it_is_not_a_statement_of_n
     for card in (card_without_court(GateVerdict.NO_FINDINGS), card_with_court(GateVerdict.NO_FINDINGS, tmp_path)):
         assert card.contract_verdict == GateVerdict.NO_FINDINGS
         assert expected in card.to_text().splitlines()
-    assert len(RULES) == 14
+    assert len(RULES) == 15
 
 
 def test_the_no_findings_sentence_is_only_on_a_no_findings_card(tmp_path):

@@ -7,6 +7,13 @@ CATCHES
   Comments and strings are ignored, and ``msg.sender != address(0)`` is not
   treated as an access check.
 
+  An externally callable function that assigns ``msg.sender`` to an owner-like
+  variable (owner, admin, governor, controller, manager, operator, minter)
+  without any caller check lets anyone take over the contract. This covers the
+  old "wrong constructor name" bug, where the intended constructor became an
+  ordinary public function (ruleset 11). The legacy constructor (a function named
+  like its contract) and functions with an initializer-style modifier are skipped.
+
   A function that acts for someone (it has an ``owner``, ``from`` or ``receiver``
   parameter) and hands the caller, directly or through a typed local, to an
   internal ``_function`` is caller-bound: the check lives in the internal
@@ -43,6 +50,7 @@ SENSITIVE_TOKENS = {
     "withdraw", "mint", "burn", "pause", "unpause", "upgrade", "kill",
     "rescue", "sweep", "drain", "destroy", "selfdestruct", "ownership",
 }
+SET_VERBS = {"set", "change", "update", "new", "replace"}
 SET_TARGETS = {
     "owner", "admin", "fee", "price", "implementation", "treasury", "oracle",
     "minter", "operator", "signer", "pauser", "guardian", "fees", "rate",
@@ -66,7 +74,7 @@ def _is_sensitive(name: str) -> bool:
     tokens = name_tokens(name)
     if any(t in SENSITIVE_TOKENS for t in tokens):
         return True
-    return len(tokens) >= 2 and tokens[0] == "set" and any(t in SET_TARGETS for t in tokens[1:])
+    return len(tokens) >= 2 and tokens[0] in SET_VERBS and any(t in SET_TARGETS for t in tokens[1:])
 
 
 def _has_caller_check(statement: str) -> bool:
@@ -89,6 +97,29 @@ def _has_caller_check(statement: str) -> bool:
     return False
 
 
+OWNER_ASSIGNMENT = re.compile(
+    r"(?<![\w.])(?!(?:address|payable|uint\d*|bool|bytes\d*|memory|storage)\s)"
+    r"(\w*(?:owner|admin|governor|controller|manager|operator|minter)\w*)\s*=\s*"
+    r"(?:msg\s*\.\s*sender|_msgSender\s*\(\s*\))\s*;", re.IGNORECASE)
+INITIALIZER_STYLE = re.compile(r"^(initializer|reinitializer|onlyinitializing)$")
+CONTRACT_NAME = re.compile(r"\b(?:contract|library)\s+([A-Za-z_$][\w$]*)")
+
+
+def _takes_ownership(ctx, fn, body: str, contract_names) -> bool:
+    """The function writes msg.sender into an owner-like state variable and is not a constructor."""
+    # Before 0.5 a function with exactly the contract's name (same case) is the constructor.
+    if fn.name == "constructor" or fn.name in contract_names:
+        return False
+    if any(INITIALIZER_STYLE.match(m.lower()) for m in fn.modifiers) or fn.name == "initialize":
+        return False
+    for m in OWNER_ASSIGNMENT.finditer(body):
+        declared_here = re.search(r"\b(?:address|payable)\s*(?:payable\s*)?$", body[:m.start()].rstrip() + " ")
+        if declared_here:
+            continue
+        return True
+    return False
+
+
 ON_BEHALF_PARAMETERS = {"owner", "from", "receiver"}
 _CALLER = r"(?:msg\s*\.\s*sender|_msgSender\s*\(\s*\))"
 
@@ -108,10 +139,14 @@ def _caller_bound(fn, body: str) -> bool:
 def scan(ctx: ScanContext) -> List[Finding]:
     findings: List[Finding] = []
     masked = ctx.src.masked
+    contract_names = set(CONTRACT_NAME.findall(masked))
     for fn in ctx.functions:
         if not fn.has_body or not fn.callable_from_outside():
             continue
-        if fn.mutability in ("view", "pure") or not _is_sensitive(fn.name):
+        if fn.mutability in ("view", "pure"):
+            continue
+        takeover = _takes_ownership(ctx, fn, masked[fn.body_start:fn.body_end], contract_names)
+        if not takeover and not _is_sensitive(fn.name):
             continue
         if any(ACCESS_MODIFIER.match(m) for m in fn.modifiers):
             continue
@@ -142,6 +177,13 @@ def scan(ctx: ScanContext) -> List[Finding]:
                 "internal function, which is where the check usually lives. Verify that "
                 "the internal function enforces it.",
                 LOW, UNCERTAIN, [header_span]))
+        elif takeover:
+            findings.append(ctx.finding(
+                RULE_ID, TITLE,
+                f"'{fn.name}' stores msg.sender as the owner or admin and nothing checks "
+                "who calls it, so anyone can take over the contract. If this was meant to "
+                "be the constructor, the name no longer matches.",
+                HIGH, LIKELY, [header_span]))
         else:
             findings.append(ctx.finding(
                 RULE_ID, TITLE,

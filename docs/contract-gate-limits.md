@@ -31,6 +31,17 @@ function that checks nothing look the same here); sensitive functions with innoc
 that does not actually check (it is trusted by name); access control in
 inherited contracts defined in other files; assembly.
 
+### denial_of_service (a payment that must succeed can block everyone)
+Catches `require(x.send(...))`, `assert(x.send(...))` and the same with `x.call{value: v}("")`
+or `x.call.value(v)("")` where `x` is someone other than the caller (medium, likely): the
+function only continues when that receiver accepts the money. Also a `.transfer(...)` to someone
+other than the caller inside a `for` or `while` loop (medium, uncertain). Receivers named like a
+fixed trusted address (owner, admin, treasury, wallet, beneficiary) and payments to `msg.sender`
+are not reported.
+Misses: loops whose only cost is gas (an unbounded or large array that is read or written);
+pull-payment code that is built by hand but still needs the push to succeed; payments made
+through an internal helper or an interface call.
+
 ### unlimited_approval (unlimited or non-expiring authorization)
 Catches `approve`-style calls with a maximum value (literal, old spellings, or
 a name assigned one in the same file), `setApprovalForAll(..., true)`, and
@@ -50,7 +61,7 @@ the external call; hand-made locks (reported, a human must confirm).
 `.transfer` and `.send` are deliberately not treated as reentrancy vectors.
 
 ### unchecked_call (result of a low-level call ignored)
-Catches `.call`, `.delegatecall`, `.staticcall`, `.send` whose success flag is
+Catches the old `target.call.value(x)(data)` spelling as well as the `{value: x}` one, `.call`, `.delegatecall`, `.staticcall`, `.send` whose success flag is
 discarded or never used afterwards. Misses: a flag that is mentioned but not
 acted on; assembly `call(...)`. `.send` on a user-defined object is reported as
 uncertain.

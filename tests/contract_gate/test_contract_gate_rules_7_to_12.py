@@ -39,10 +39,10 @@ def finding(severity, confidence, rule_id="x", line=1):
 
 # ---- registry -----------------------------------------------------------------
 
-def test_fourteen_rules_with_unique_ids_that_are_documented():
-    # 14 since Group 25a: arbitrary_external_call and ai_injection were added.
+def test_fifteen_rules_with_unique_ids_that_are_documented():
+    # 15 since ruleset 11: denial_of_service was added (14 since Group 25a).
     ids = [r.RULE_ID for r in RULES]
-    assert len(ids) == 14 and len(set(ids)) == 14
+    assert len(ids) == 15 and len(set(ids)) == 15
     docs = open(os.path.join(os.path.dirname(__file__), "..", "..", "docs",
                              "contract-gate-limits.md"), encoding="utf-8").read()
     for rule_id in ids:

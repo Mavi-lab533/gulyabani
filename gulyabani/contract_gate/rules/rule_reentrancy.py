@@ -33,7 +33,8 @@ PLAIN_WORDS = (
 )
 TITLE = "State changed after an external call"
 
-LOW_LEVEL_CALL = re.compile(r"\.\s*call\s*(?:\{|\()")
+# Also the pre-0.7 spelling ``msg.sender.call.value(x)("")``.
+LOW_LEVEL_CALL = re.compile(r"\.\s*call\s*(?:\{|\(|\.\s*(?:value|gas)\s*\()")
 
 
 def scan(ctx: ScanContext) -> List[Finding]:
