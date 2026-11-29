@@ -36,10 +36,15 @@ Kiro permissions are set at user level, not per project. Commands were approved 
 a time ("Allow", never "Always allow") for tests and read-only commands. Reverting changes
 and updating Kiro were never used during this work.
 
-## Not yet recorded
+## Checks run on 2026-11-29
 
-These items are open and are listed so they are not forgotten or invented later:
-
-- Result of a deliberate test that the sandbox blocks a disallowed command.
-- Confirmation of the date of the first commit against the contest window.
-- Whether the Power MCP connection shows as connected.
+- **Blocked-command test:** in a fresh Kiro chat the agent was asked to run one network
+  command (`Invoke-WebRequest` against a public test site). It did not run. Kiro reported
+  that a deny rule in `permissions.yaml` matched `Invoke-WebRequest *`, exit code -1, and no
+  request went out. This shows the permission rule working. It does not show the sandbox's
+  own network limit (`sandbox.json` is set to `enabled: true` with
+  `networkAccess: COMMON_DEPENDENCIES`); that limit was not tested separately.
+- **First commit date:** the first commit is dated 2026-11-10 (the Kiro steering files were
+  added the same day), which is inside the contest window.
+- **MCP servers:** the Kiro panel lists two servers, the project's own `gulyabani` server
+  (4 tools) and its power-installed copy, both shown as connected.
