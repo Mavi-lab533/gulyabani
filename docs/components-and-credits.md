@@ -21,7 +21,7 @@ that these pull in are locked in `uv.lock` and are not listed one by one here.
 | fastapi | 0.162.5 | MIT | The read-only web UI. |
 | uvicorn | 0.54.0 | BSD-3-Clause | Serves the web UI on this computer only. |
 | httpx | 0.28.1 | BSD-3-Clause | Reads the public Open VSX registry. |
-| jsonschema | 4.26.0 | MIT | Checks structured data against schemas. |
+| jsonschema | 4.26.0 | MIT | Checks the AI court's answers against a schema. |
 | pydantic-settings | 2.16.2 | MIT | Reads settings from the environment. |
 | rapidfuzz | 3.14.6 | MIT | Name similarity for Evil Twin checks. |
 | typer | 0.29.1 | MIT | The command-line interface. |

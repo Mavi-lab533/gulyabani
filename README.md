@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="brand/gulyabani-folk.svg" width="260" alt="Gulyabani, the bearded night guard">
+  <img src="brand/gulyabani-hero.svg" width="240" alt="Gulyabani, the bearded night guard">
 </p>
 
 <h1 align="center">Gulyabani</h1>
