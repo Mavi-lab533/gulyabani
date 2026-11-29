@@ -37,7 +37,7 @@ from typing import List
 
 from ..context import ScanContext
 from ..finding import HIGH, LIKELY, LOW, MEDIUM, UNCERTAIN, Finding
-from ..solidity_text import IDENT, name_tokens, split_statements
+from ..solidity_text import IDENT, find_matching, name_tokens, split_statements
 
 RULE_ID = "access_control"
 PLAIN_WORDS = (
@@ -62,7 +62,7 @@ NON_ACCESS_MODIFIERS = {
 }
 ACCESS_MODIFIER = re.compile(
     r"^(only\w*|auth\w*|restricted|requiresauth|isowner|isadmin|ownable\w*|"
-    r"whitelisted|onlywhitelisted|authorized)$"
+    r"whitelisted|onlywhitelisted|authorized|ifadmin|ifowner)$"
 )
 ACCESS_CALLS = re.compile(
     r"\b(_checkOwner|_checkRole|_onlyOwner|_authorize\w*|hasRole|isOwner|"
@@ -136,10 +136,41 @@ def _caller_bound(fn, body: str) -> bool:
     return False
 
 
+_PAYS_OR_DEBITS_CALLER = (
+    (re.compile(rf"\b(?:safeT|t)ransferFrom\s*\(\s*{_CALLER}"), "takes the payment from the caller"),
+    (re.compile(r"\bmsg\s*\.\s*value\b"), "is paid for with the ether the caller sends"),
+    (re.compile(rf"\b(?!payable\b|address\b)[A-Z]\w*\s*\(\s*{_CALLER}\s*\)\s*\.\s*\w+\s*\("), "calls back the caller to collect the payment"),
+    (re.compile(rf"\b_burn\s*\(\s*{_CALLER}|\[\s*{_CALLER}\s*\]\s*-="), "debits the caller's own balance"),
+    (re.compile(rf"\bowner\s*:\s*{_CALLER}"), "acts only on the caller's own position"),
+    (re.compile(r"\bbalanceOf\s*\(\s*address\s*\(\s*this\s*\)\s*\)"), "works out the amount from tokens already sent to the contract"),
+)
+
+
+def _self_service(fn, body: str):
+    """A short reason when the function pays for itself or only touches the caller's own balance, else None."""
+    for pattern, reason in _PAYS_OR_DEBITS_CALLER:
+        if pattern.search(body):
+            return reason
+    # An overload that hands the caller to the full version with the same name.
+    if re.search(rf"(?<![\w.]){re.escape(fn.name)}\s*\([^;]*{_CALLER}", body):
+        return "passes the caller to the full version of itself"
+    return None
+
+
+def _library_spans(masked: str):
+    spans = []
+    for m in re.finditer(r"\blibrary\s+[A-Za-z_$][\w$]*[^{;]*\{", masked):
+        end = find_matching(masked, m.end() - 1)
+        if end != -1:
+            spans.append((m.start(), end))
+    return spans
+
+
 def scan(ctx: ScanContext) -> List[Finding]:
     findings: List[Finding] = []
     masked = ctx.src.masked
     contract_names = set(CONTRACT_NAME.findall(masked))
+    libraries = _library_spans(masked)
     for fn in ctx.functions:
         if not fn.has_body or not fn.callable_from_outside():
             continue
@@ -163,6 +194,18 @@ def scan(ctx: ScanContext) -> List[Finding]:
                 f"'{fn.name}' is sensitive and uses modifier(s) {unknown} that this rule "
                 "cannot confirm are access checks. Verify them by hand.",
                 MEDIUM, UNCERTAIN, [header_span]))
+        elif not takeover and any(a <= fn.start <= b for a, b in libraries):
+            findings.append(ctx.finding(
+                RULE_ID, TITLE,
+                f"'{fn.name}' is a function of a library, which has no caller of its own: the "
+                "contract that delegates to it owns the access check. Verify that contract checks.",
+                LOW, UNCERTAIN, [header_span]))
+        elif not takeover and _self_service(fn, body):
+            findings.append(ctx.finding(
+                RULE_ID, TITLE,
+                f"'{fn.name}' has no caller comparison, but it {_self_service(fn, body)}. That "
+                "is how a user-facing function normally works; verify nothing is given away for free.",
+                LOW, UNCERTAIN, [header_span]))
         elif re.search(r"\[\s*(msg\s*\.\s*sender|_msgSender\s*\(\s*\))\s*\]", body):
             findings.append(ctx.finding(
                 RULE_ID, TITLE,

@@ -72,7 +72,7 @@ def test_a_reward_for_a_sha3_answer_is_reported_like_one_for_keccak256():
 def test_approve_that_overwrites_without_a_zero_check_is_reported():
     text = OLD4 + ("contract T { mapping(address => mapping(address => uint)) a; "
                    "function approve(address s, uint v) public returns (bool) { a[msg.sender][s] = v; return true; } }")
-    assert sev(text, "front_running") == ["medium"]
+    assert sev(text, "front_running") == ["low"]
 
 
 def test_approve_with_a_zero_check_or_an_increase_function_is_quiet():

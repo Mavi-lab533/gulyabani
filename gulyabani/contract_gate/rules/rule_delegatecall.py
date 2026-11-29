@@ -19,6 +19,7 @@ from typing import List
 from ..context import ScanContext
 from ..finding import HIGH, LIKELY, MEDIUM, UNCERTAIN, Finding
 from ..solidity_text import IDENT, split_statements
+from ._common import access_state
 
 RULE_ID = "delegatecall"
 PLAIN_WORDS = (
@@ -26,6 +27,11 @@ PLAIN_WORDS = (
     "contract's storage and balance."
 )
 TITLE = "delegatecall to a target that is not fixed"
+
+# require(<getter>() == address(0)) or require(!initialized): a one-time setup guard.
+ONCE_ONLY = re.compile(
+    r"\b(?:require|assert)\s*\(\s*(?:!\s*\w*(?:init|initialized|done|set)\w*\b|\w+\s*\(\s*\)\s*==\s*address\s*\(\s*0\s*\)|\w+\s*==\s*address\s*\(\s*0\s*\))",
+    re.IGNORECASE)
 
 DELEGATE = re.compile(r"\.\s*delegatecall\s*(?:\{|\()")
 
@@ -51,9 +57,11 @@ def _target_expression(statement: str, call_start: int) -> str:
 def scan(ctx: ScanContext) -> List[Finding]:
     findings: List[Finding] = []
     masked = ctx.src.masked
+    contract_names = set(re.findall(r"\b(?:contract|library)\s+([A-Za-z_$][\w$]*)", masked))
     for fn in ctx.functions:
         if not fn.has_body:
             continue
+        is_constructor = fn.name == "constructor" or fn.name in contract_names
         for s, e in split_statements(masked, fn.body_start, fn.body_end):
             text = masked[s:e]
             m = DELEGATE.search(text)
@@ -64,6 +72,31 @@ def scan(ctx: ScanContext) -> List[Finding]:
             tainted = [w for w in words if w in fn.param_names or w in ("msg", "tx")]
             if tainted and "msg" in tainted and not re.search(r"msg\s*\.\s*(sender|data)", target):
                 tainted = [w for w in tainted if w != "msg"]
+            if tainted and is_constructor:
+                continue  # the deployer picks the target once, at deployment
+            if tainted and not fn.callable_from_outside():
+                findings.append(ctx.finding(
+                    RULE_ID, TITLE,
+                    f"'{fn.name}' is an internal helper that delegatecalls an address it is given "
+                    f"('{target.strip()}'). Whoever calls the helper chooses the target; verify the callers.",
+                    LOW, UNCERTAIN, [(s, e)]))
+                continue
+            if tainted and ONCE_ONLY.search(masked[fn.body_start:s]):
+                findings.append(ctx.finding(
+                    RULE_ID, TITLE,
+                    f"'{fn.name}' delegatecalls an address from its arguments "
+                    f"('{target.strip()}'), but only once: a setup guard runs first. Whoever "
+                    "calls it first chooses the target; verify it is called at deployment.",
+                    MEDIUM, UNCERTAIN, [(s, e)]))
+                continue
+            if tainted and access_state(ctx, fn) == "protected":
+                findings.append(ctx.finding(
+                    RULE_ID, TITLE,
+                    f"'{fn.name}' delegatecalls an address derived from its arguments "
+                    f"('{target.strip()}'), but only a privileged caller can reach it. "
+                    "Verify who holds that privilege.",
+                    MEDIUM, UNCERTAIN, [(s, e)]))
+                continue
             if tainted:
                 findings.append(ctx.finding(
                     RULE_ID, TITLE,

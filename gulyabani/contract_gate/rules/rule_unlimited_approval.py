@@ -116,6 +116,13 @@ def scan(ctx: ScanContext) -> List[Finding]:
         lowered = [p.lower() for p in fn.param_names]
         expiry = [p for p in fn.param_names if any(k in p.lower() for k in EXPIRY_NAMES)]
         span = (fn.start, fn.body_start - 1)
+        if not expiry and re.search(r"\bbytes(?:32)?\s+(?:calldata\s+|memory\s+)?(?:args|packed|encoded)\b", fn.params):
+            findings.append(ctx.finding(
+                RULE_ID, TITLE,
+                f"'{fn.name}' takes its arguments packed in one value, so a deadline or nonce "
+                "could be inside it. This rule cannot unpack it; verify the unpacked arguments.",
+                LOW, UNCERTAIN, [span]))
+            continue
         if not expiry:
             findings.append(ctx.finding(
                 RULE_ID, TITLE,

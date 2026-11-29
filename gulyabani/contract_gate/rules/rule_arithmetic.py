@@ -141,7 +141,7 @@ def has_real_arithmetic(text: str) -> bool:
 
 def _old_pragma_findings(ctx: ScanContext) -> List[Finding]:
     masked = ctx.src.masked
-    if re.search(r"\bSafeMath\b", masked):
+    if SAFE_MATH.search(masked):
         return []
     out: List[Finding] = []
     for fn in ctx.functions:
@@ -174,13 +174,14 @@ def _bounds_look_proven(ctx: ScanContext, block_start: int, block_end: int) -> b
     return bool(_GUARD.search(ctx.src.masked[fn.body_start:block_end]))
 
 
+SAFE_MATH = re.compile(r"\b\w*SafeMath\b")  # SafeMath, LowGasSafeMath, ...
 STAR = re.compile(r"(?<=[\w)\]])\s*(?<!\*)\*(?![*=])\s*(?=[\w(])")
 MUL_CHECK = re.compile(r"[\w$\]\)]\s*/\s*[\w$\(]+\s*==")
 
 
 def _safemath_bypass_findings(ctx: ScanContext) -> List[Finding]:
     masked = ctx.src.masked
-    if not re.search(r"\bSafeMath\b", masked):
+    if not SAFE_MATH.search(masked):
         return []
     out: List[Finding] = []
     for fn in ctx.functions:

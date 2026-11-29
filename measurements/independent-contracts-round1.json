@@ -1,0 +1,1607 @@
+{
+ "purpose": "Independent known-good contract set, first scan with ruleset 12 (17 rules), before any rule was changed for it.",
+ "selection_rule": "All .sol files under src/ (solmate) or contracts/ (the others), excluding any path with test, tests, mock(s), interface(s), any file name containing mock or test, and files named I<Capital>... (interfaces). Fixed before the first scan.",
+ "sources": {
+  "solmate": {
+   "repo": "transmissions11/solmate",
+   "commit": "89365b880c4f3c786bdd453d4b8e8fe410344a69"
+  },
+  "uniswap_v2": {
+   "repo": "Uniswap/v2-core",
+   "commit": "6a9e7c97860676e0992f22a49665760444c1cdf5"
+  },
+  "uniswap_v3": {
+   "repo": "Uniswap/v3-core",
+   "commit": "5ea68a77cb541c6b3812df783be71ba8c081e25f"
+  },
+  "aave_v3": {
+   "repo": "aave/aave-v3-core",
+   "commit": "782f51917056a53a2c228701058a6c3fb233684a"
+  }
+ },
+ "files": [
+  {
+   "set": "solmate",
+   "path": "src/auth/Auth.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "solmate",
+   "path": "src/auth/Owned.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "solmate",
+   "path": "src/auth/authorities/RolesAuthority.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "solmate",
+   "path": "src/auth/authorities/MultiRolesAuthority.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "solmate",
+   "path": "src/tokens/ERC20.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "front_running",
+     "severity": "medium",
+     "confidence": "uncertain",
+     "line": 69
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "medium",
+     "confidence": "uncertain",
+     "line": 82
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "medium",
+     "confidence": "uncertain",
+     "line": 104
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 189
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 201
+    }
+   ]
+  },
+  {
+   "set": "solmate",
+   "path": "src/tokens/ERC721.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "solmate",
+   "path": "src/tokens/ERC4626.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "access_control",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 60
+    }
+   ]
+  },
+  {
+   "set": "solmate",
+   "path": "src/tokens/ERC6909.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "access_control",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 77
+    }
+   ]
+  },
+  {
+   "set": "solmate",
+   "path": "src/tokens/WETH.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "access_control",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 24
+    }
+   ]
+  },
+  {
+   "set": "solmate",
+   "path": "src/tokens/ERC1155.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "solmate",
+   "path": "src/utils/SafeTransferLib.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "solmate",
+   "path": "src/utils/LibString.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "solmate",
+   "path": "src/utils/CREATE3.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "solmate",
+   "path": "src/utils/ReentrancyGuard.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "solmate",
+   "path": "src/utils/SSTORE2.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "solmate",
+   "path": "src/utils/SignedWadMath.sol",
+   "verdict": "could_not_be_checked",
+   "findings": []
+  },
+  {
+   "set": "solmate",
+   "path": "src/utils/FixedPointMathLib.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "solmate",
+   "path": "src/utils/MerkleProofLib.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "solmate",
+   "path": "src/utils/Bytes32AddressLib.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "solmate",
+   "path": "src/utils/SafeCastLib.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 11
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 17
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 23
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 29
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 35
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 41
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 47
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 53
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 59
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 65
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 71
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 83
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 89
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 95
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 101
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 107
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 113
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 119
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 125
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 131
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 137
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 143
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 149
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 155
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 161
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 167
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 173
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 179
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 185
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 191
+    }
+   ]
+  },
+  {
+   "set": "uniswap_v2",
+   "path": "contracts/UniswapV2ERC20.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "uniswap_v2",
+   "path": "contracts/UniswapV2Pair.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 74
+    },
+    {
+     "rule_id": "randomness",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 75
+    },
+    {
+     "rule_id": "access_control",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 110
+    },
+    {
+     "rule_id": "access_control",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 134
+    }
+   ]
+  },
+  {
+   "set": "uniswap_v2",
+   "path": "contracts/UniswapV2Factory.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "uniswap_v2",
+   "path": "contracts/libraries/SafeMath.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "uniswap_v2",
+   "path": "contracts/libraries/UQ112x112.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 13
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 13
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 18
+    }
+   ]
+  },
+  {
+   "set": "uniswap_v2",
+   "path": "contracts/libraries/Math.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 17
+    }
+   ]
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/UniswapV3Pool.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 134
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "medium",
+     "confidence": "likely",
+     "line": 203
+    },
+    {
+     "rule_id": "access_control",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 457
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "medium",
+     "confidence": "likely",
+     "line": 504
+    },
+    {
+     "rule_id": "access_control",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 517
+    },
+    {
+     "rule_id": "correlation:access_control+arithmetic",
+     "severity": "medium",
+     "confidence": "likely",
+     "line": 517
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "medium",
+     "confidence": "likely",
+     "line": 536
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 536
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "medium",
+     "confidence": "likely",
+     "line": 674
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 685
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "medium",
+     "confidence": "likely",
+     "line": 816
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 823
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "medium",
+     "confidence": "likely",
+     "line": 843
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "medium",
+     "confidence": "likely",
+     "line": 857
+    }
+   ]
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/UniswapV3PoolDeployer.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/UniswapV3Factory.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/NoDelegateCall.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/libraries/FixedPoint96.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/libraries/SqrtPriceMath.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 206
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 222
+    }
+   ]
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/libraries/TickMath.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 28
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 109
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 198
+    }
+   ]
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/libraries/Tick.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 45
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 47
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 78
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 178
+    }
+   ]
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/libraries/LowGasSafeMath.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/libraries/FixedPoint128.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/libraries/Oracle.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 36
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 37
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 92
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 136
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 160
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 221
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 260
+    }
+   ]
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/libraries/FullMath.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 80
+    }
+   ]
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/libraries/LiquidityMath.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 12
+    }
+   ]
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/libraries/TickBitmap.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 15
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 59
+    }
+   ]
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/libraries/SafeCast.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 18
+    }
+   ]
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/libraries/BitMath.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/libraries/Position.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 60
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 60
+    }
+   ]
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/libraries/SwapMath.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/libraries/TransferHelper.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "uniswap_v3",
+   "path": "contracts/libraries/UnsafeMath.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/upgradeability/InitializableUpgradeabilityProxy.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arbitrary_external_call",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 20
+    },
+    {
+     "rule_id": "fallback",
+     "severity": "medium",
+     "confidence": "uncertain",
+     "line": 20
+    },
+    {
+     "rule_id": "delegatecall",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 25
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/upgradeability/UpgradeabilityProxy.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "delegatecall",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 24
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/upgradeability/BaseAdminUpgradeabilityProxy.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "access_control",
+     "severity": "medium",
+     "confidence": "uncertain",
+     "line": 62
+    },
+    {
+     "rule_id": "access_control",
+     "severity": "medium",
+     "confidence": "uncertain",
+     "line": 73
+    },
+    {
+     "rule_id": "access_control",
+     "severity": "medium",
+     "confidence": "uncertain",
+     "line": 86
+    },
+    {
+     "rule_id": "arbitrary_external_call",
+     "severity": "medium",
+     "confidence": "uncertain",
+     "line": 86
+    },
+    {
+     "rule_id": "correlation:access_control+delegatecall",
+     "severity": "high",
+     "confidence": "uncertain",
+     "line": 86
+    },
+    {
+     "rule_id": "fallback",
+     "severity": "medium",
+     "confidence": "uncertain",
+     "line": 86
+    },
+    {
+     "rule_id": "delegatecall",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 91
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/upgradeability/Initializable.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/upgradeability/Proxy.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/upgradeability/BaseUpgradeabilityProxy.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/upgradeability/AdminUpgradeabilityProxy.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/upgradeability/InitializableAdminUpgradeabilityProxy.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "fallback",
+     "severity": "medium",
+     "confidence": "uncertain",
+     "line": 25
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/contracts/ERC165.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/contracts/ERC20.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/contracts/Context.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/contracts/Address.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "delegatecall",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 189
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/contracts/SafeMath.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 13
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 23
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 34
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 44
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/contracts/SafeERC20.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 62
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/contracts/Strings.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 30
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/contracts/Ownable.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/contracts/SafeCast.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 33
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 48
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 63
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 78
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 93
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 108
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 123
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 156
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 177
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 198
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 219
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 240
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/openzeppelin/contracts/AccessControl.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/weth/WETH9.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "access_control",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 40
+    },
+    {
+     "rule_id": "front_running",
+     "severity": "medium",
+     "confidence": "uncertain",
+     "line": 52
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/gnosis/contracts/GPv2SafeERC20.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/dependencies/chainlink/AggregatorInterface.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/types/ConfiguratorInputTypes.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/types/DataTypes.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/helpers/Helpers.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/helpers/Errors.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/math/WadRayMath.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/math/PercentageMath.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/math/MathUtils.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 67
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/configuration/ReserveConfiguration.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/configuration/UserConfiguration.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 56
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 109
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 227
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/logic/FlashLoanLogic.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/logic/ValidationLogic.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 192
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/logic/SupplyLogic.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "access_control",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 106
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/logic/CalldataLogic.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/logic/PoolLogic.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "access_control",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 75
+    },
+    {
+     "rule_id": "access_control",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 84
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/logic/ReserveLogic.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 97
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 149
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/logic/GenericLogic.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/logic/ConfiguratorLogic.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/logic/BorrowLogic.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/logic/EModeLogic.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/logic/LiquidationLogic.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/logic/BridgeLogic.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "access_control",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 52
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/logic/IsolationModeLogic.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/aave-upgradeability/VersionedInitializable.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/aave-upgradeability/InitializableImmutableAdminUpgradeabilityProxy.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/libraries/aave-upgradeability/BaseImmutableAdminUpgradeabilityProxy.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "access_control",
+     "severity": "medium",
+     "confidence": "uncertain",
+     "line": 56
+    },
+    {
+     "rule_id": "access_control",
+     "severity": "medium",
+     "confidence": "uncertain",
+     "line": 69
+    },
+    {
+     "rule_id": "arbitrary_external_call",
+     "severity": "medium",
+     "confidence": "uncertain",
+     "line": 69
+    },
+    {
+     "rule_id": "correlation:access_control+delegatecall",
+     "severity": "high",
+     "confidence": "uncertain",
+     "line": 69
+    },
+    {
+     "rule_id": "fallback",
+     "severity": "medium",
+     "confidence": "uncertain",
+     "line": 69
+    },
+    {
+     "rule_id": "delegatecall",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 74
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/configuration/PriceOracleSentinel.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/configuration/PoolAddressesProvider.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/configuration/ACLManager.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/configuration/PoolAddressesProviderRegistry.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/pool/PoolStorage.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/pool/L2Pool.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "unlimited_approval",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 35
+    },
+    {
+     "rule_id": "access_control",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 43
+    },
+    {
+     "rule_id": "unlimited_approval",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 68
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/pool/PoolConfigurator.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 394
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/pool/Pool.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "access_control",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 196
+    },
+    {
+     "rule_id": "access_control",
+     "severity": "high",
+     "confidence": "likely",
+     "line": 444
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/tokenization/DelegationAwareAToken.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/tokenization/AToken.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/tokenization/StableDebtToken.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 150
+    },
+    {
+     "rule_id": "arithmetic",
+     "severity": "low",
+     "confidence": "uncertain",
+     "line": 217
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/tokenization/VariableDebtToken.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/tokenization/base/IncentivizedERC20.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/tokenization/base/ScaledBalanceTokenBase.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/tokenization/base/DebtTokenBase.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/tokenization/base/MintableIncentivizedERC20.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/protocol/tokenization/base/EIP712Base.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/misc/L2Encoder.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/misc/AaveProtocolDataProvider.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/misc/AaveOracle.sol",
+   "verdict": "findings",
+   "findings": [
+    {
+     "rule_id": "oracle",
+     "severity": "medium",
+     "confidence": "likely",
+     "line": 109
+    }
+   ]
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/flashloan/base/FlashLoanSimpleReceiverBase.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/flashloan/base/FlashLoanReceiverBase.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  },
+  {
+   "set": "aave_v3",
+   "path": "contracts/deployments/ReservesSetupHelper.sol",
+   "verdict": "no_findings_by_these_rules",
+   "findings": []
+  }
+ ]
+}

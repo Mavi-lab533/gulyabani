@@ -12,7 +12,8 @@ CATCHES
      ``keccak256``, ``sha3`` or ``sha256`` (ruleset 12 added the last two).
   4. ``approve(spender, value)`` that overwrites the allowance with no zero check, in a file
      that offers no ``increaseAllowance`` / ``increaseApproval``: the spender can spend the old
-     and the new allowance by reordering. Reported as medium, uncertain (ruleset 12).
+     and the new allowance by reordering. Reported as low, uncertain: this is a trait of the ERC-20
+     standard itself and widely used token code has it (ruleset 12; medium until 2026-11-29).
   5. A payout of a plain state variable (``x.transfer(price)``) when another function that
      can be called from outside writes that variable: whoever sends first decides which amount
      is paid. Reported as medium, uncertain (ruleset 12).
@@ -79,7 +80,7 @@ def _allowance_findings(ctx: ScanContext) -> List[Finding]:
             "coming can spend the old allowance first and the new one after it. The usual "
             "remedy is to require a zero allowance first, or to offer increaseAllowance and "
             "decreaseAllowance.",
-            MEDIUM, UNCERTAIN, [write]))
+            LOW, UNCERTAIN, [write]))
     return out
 
 

@@ -38,7 +38,11 @@ BLOCK = re.compile(
     r"\bblock\s*\.\s*(?:timestamp|number|difficulty|prevrandao|coinbase|basefee|gaslimit)\b"
     r"|\bblockhash\s*\(|\bnow\b"
 )
-TURNS_INTO_NUMBER = re.compile(r"%|\bkeccak256\s*\(|\bsha256\s*\(|\bsha3\s*\(")
+# A remainder by a big power of two or by type(uintN).max only wraps a counter (for example a 32-bit time
+# stamp); it does not make a small random number.
+TURNS_INTO_NUMBER = re.compile(
+    r"%(?!\s*(?:2\s*\*\*\s*(?:1[6-9]|[2-9]\d|\d{3,})\b|type\s*\(\s*u?int\d+\s*\)\s*\.\s*max\b))"
+    r"|\bkeccak256\s*\(|\bsha256\s*\(|\bsha3\s*\(")
 RANDOM_TOKENS = {"random", "rand", "seed", "lucky", "winner", "lottery", "entropy", "dice"}
 
 
