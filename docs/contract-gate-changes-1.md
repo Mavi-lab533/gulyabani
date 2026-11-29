@@ -27,14 +27,18 @@ the fix belongs.
 
 ## Numbers
 
-Measured on the same files, with the rules before and after, rules only (no AI):
+Measured with the rules only (AI off), on the frozen 161-file contract manifest, same files before and
+after. "Flagged" means at least one medium or high finding:
 
 | Set | Before | After |
 | --- | --- | --- |
-| OpenZeppelin v5.7.0, 18 known-good files, medium or high | 8 of 18 | 0 of 18 |
-| 23 SmartBugs known-bad files (the access-control and first arithmetic ones), result per file | reference | identical |
+| OpenZeppelin v5.7.0, 18 known-good files, flagged | 8 of 18 | 0 of 18 |
+| SmartBugs Curated, 143 known-bad files, flagged | 109 of 143 | 109 of 143 |
 
-The full 161-file run with the new rules is recorded in a new file under `measurements/`.
+No known-bad file lost its medium or high finding: the same 109 files are flagged as before. 34 known-bad
+files are still not flagged (29 with no finding at all, 5 with low findings only). Those are real misses
+that the rules still have. The whole test suite passes (2982 tests). The runs are in `measurements/`
+(`run-20261129T140534Z-noai.jsonl` before, `run-20261129T184349Z-noai.jsonl` after).
 
 ## Limits of this evidence
 
