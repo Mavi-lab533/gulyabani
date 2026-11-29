@@ -1,0 +1,78 @@
+{
+  "format": 1,
+  "frozen_utc": "2026-11-29T14:28:37Z",
+  "fetched_utc": "2026-11-29T14:27:50Z",
+  "excluded": [],
+  "samples": [
+    {
+      "id": "known-good:Dart-Code.dart-code@3.147.20261126",
+      "kind": "extension",
+      "path": "samples/extensions-good/Dart-Code.dart-code-3.147.20261126.vsix",
+      "label": "known_good",
+      "reason": "widely used extension, latest version at fetch time, published 2026-11-26T14:29:09.016349Z, SHA-256 fe1deb4284e70748089bab38acb3022a1c1cf958dbbf1dda25d080baef38e02f"
+    },
+    {
+      "id": "known-good:PKief.material-icon-theme@5.40.0",
+      "kind": "extension",
+      "path": "samples/extensions-good/PKief.material-icon-theme-5.40.0.vsix",
+      "label": "known_good",
+      "reason": "widely used extension, latest version at fetch time, published 2026-10-26T12:30:55.515523Z, SHA-256 55b565f200881abfd807baf9be52fce45fd52fef013ba71b0f8394984ce1ae06"
+    },
+    {
+      "id": "known-good:Vue.volar@3.3.14",
+      "kind": "extension",
+      "path": "samples/extensions-good/Vue.volar-3.3.14.vsix",
+      "label": "known_good",
+      "reason": "widely used extension, latest version at fetch time, published 2026-10-29T19:06:13.847734Z, SHA-256 7aa5abe7c5e5a86dcb5b027dcd651fdf965d4d38cc4159e1221cdaafffa32bc2"
+    },
+    {
+      "id": "known-good:dbaeumer.vscode-eslint@3.0.34",
+      "kind": "extension",
+      "path": "samples/extensions-good/dbaeumer.vscode-eslint-3.0.34.vsix",
+      "label": "known_good",
+      "reason": "widely used extension, latest version at fetch time, published 2026-07-17T04:12:54.913196Z, SHA-256 ca5334d46f6a39079e751ef4601bfc9f86bc3a46483e87291ec609239d161308"
+    },
+    {
+      "id": "known-good:eamodio.gitlens@2026.11.260409",
+      "kind": "extension",
+      "path": "samples/extensions-good/eamodio.gitlens-2026.11.260409.vsix",
+      "label": "known_good",
+      "reason": "widely used extension, latest version at fetch time, published 2026-11-26T09:11:26.810454Z, SHA-256 ea09be54b2bad9d09a59a9d4dfd11229d79ffbc8dc83b96e6b31049a38ba4854"
+    },
+    {
+      "id": "known-good:esbenp.prettier-vscode@12.4.0",
+      "kind": "extension",
+      "path": "samples/extensions-good/esbenp.prettier-vscode-12.4.0.vsix",
+      "label": "known_good",
+      "reason": "widely used extension, latest version at fetch time, published 2026-03-16T19:14:43.319347Z, SHA-256 fb730ea4306d09cdc0a3aaa9e9baae28058cc97a4fbfce8b056b377a0639a9fe"
+    },
+    {
+      "id": "known-good:golang.Go@0.58.0",
+      "kind": "extension",
+      "path": "samples/extensions-good/golang.Go-0.58.0.vsix",
+      "label": "known_good",
+      "reason": "widely used extension, latest version at fetch time, published 2026-10-21T03:32:53.881321Z, SHA-256 bc638d118041fe91c2b437c7bc478adac9e1b9525490ab39770f4bf10f58a78d"
+    },
+    {
+      "id": "known-good:llvm-vs-code-extensions.vscode-clangd@0.6.0",
+      "kind": "extension",
+      "path": "samples/extensions-good/llvm-vs-code-extensions.vscode-clangd-0.6.0.vsix",
+      "label": "known_good",
+      "reason": "widely used extension, latest version at fetch time, published 2026-05-21T20:14:26.944129Z, SHA-256 32030694fa6c0ef438f4e4219f84677cd32f603c7faa4c71a283efc1f5b51751"
+    },
+    {
+      "id": "known-good:ms-python.python@2026.10.0",
+      "kind": "extension",
+      "path": "samples/extensions-good/ms-python.python-2026.10.0.vsix",
+      "label": "known_good",
+      "reason": "widely used extension, latest version at fetch time, published 2026-11-20T18:43:17.037033Z, SHA-256 3b693d1f87ccb8b1002a9103f423d22fb7a15940239e5d191b983b76bd0ead30"
+    },
+    {
+      "id": "known-good:rust-lang.rust-analyzer@0.4.3136",
+      "kind": "extension",
+      "path": "samples/extensions-good/rust-lang.rust-analyzer-0.4.3136.vsix",
+      "label": "known_good",
+      "reason": "widely used extension, latest version at fetch time, published 2026-11-29T00:50:12.987985Z, SHA-256 7142cfd2d552503326058f6c55f3918d04c6ddb47619edb80451b40dac7dd298"
+    }
+  ]
+}
