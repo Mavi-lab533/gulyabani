@@ -1,4 +1,4 @@
-"""Tests for scripts/known_good_extensions.py. No network: resolving and saving are replaced by fakes."""
+"""Tests for scripts/kg.py. No network: resolving and saving are replaced by fakes."""
 from __future__ import annotations
 
 import hashlib
@@ -127,3 +127,16 @@ def test_the_fixed_list_is_ten_distinct_names() -> None:
     assert len(kg.KNOWN_GOOD_EXTENSIONS) == 10
     assert len({e.casefold() for e in kg.KNOWN_GOOD_EXTENSIONS}) == 10
     assert "redhat.vscode-yaml" not in kg.KNOWN_GOOD_EXTENSIONS
+
+
+def test_the_held_out_set_is_ten_new_extensions_and_shares_none_with_the_development_set() -> None:
+    held = kg.HELD_OUT_EXTENSIONS
+    assert len(held) == 10 and len(set(held)) == 10
+    lowered = {e.lower() for e in held}
+    assert lowered.isdisjoint({e.lower() for e in kg.KNOWN_GOOD_EXTENSIONS})
+    assert "redhat.vscode-yaml" not in lowered  # used while developing the rules
+
+
+def test_the_held_out_set_has_its_own_folder_and_manifest() -> None:
+    assert kg.HELD_OUT_DIR != kg.DEFAULT_DIR
+    assert kg.HELD_OUT_MANIFEST != kg.DEFAULT_MANIFEST

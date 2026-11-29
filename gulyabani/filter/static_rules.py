@@ -446,12 +446,23 @@ def _is_version_number(line: str, start: int) -> bool:
     return _VERSION_CONTEXT.search(line[max(0, start - 30) : start]) is not None
 
 
+# Numbers in a run (SVG path data, tables) can contain "4.95.75.75". An address is read as part of a number run only when
+# two more number-like tokens sit on the same side of it; `nc 203.0.113.9 4444` and `connect("203.0.113.9", 80)` are not.
+_NUMBERS_BEFORE = re.compile(r"(?:[-\d.]+[\s,]+){2}$")
+_NUMBERS_AFTER = re.compile(r"(?:[\s,]+[-\d.]+){2}")
+
+
+def _in_number_run(line: str, start: int, end: int) -> bool:
+    return bool(_NUMBERS_BEFORE.search(line[max(0, start - 24) : start]) or _NUMBERS_AFTER.match(line[end : end + 24]))
+
+
 def ip_hits(line: str) -> list[Hit]:
     """Req 5.3: IPv4 and IPv6 literals. The exact text `0.0.0.0` is not reported."""
     hits = [
         Hit(m.start(), m.end(), {"address": m.group()})
         for m in BARE_IPV4_PATTERN.finditer(line)
         if m.group() != UNSPECIFIED_IPV4 and not _is_version_number(line, m.start())
+        and not _in_number_run(line, m.start(), m.end())
     ]
     for match in _IPV6_CANDIDATE.finditer(line):
         candidate = match.group(1)
@@ -481,6 +492,8 @@ def tunnel_hits(line: str, patterns: Iterable[str]) -> list[Hit]:
         if "." not in token and not before.endswith(("://", "@")):
             continue
         low = token.lower()
+        if len(low.split(".")) == 2 and not before.endswith(("://", "@")):
+            continue  # a bare `ngrok.io` in a list of domain suffixes is data; a tunnel is used as `name.ngrok.io` or a URL
         for pattern in lowered:
             if re.search(r"(?:^|[.\-_])" + re.escape(pattern), low):  # the name starts a label
                 hits.append(Hit(match.start(), match.start() + len(token), {"pattern": pattern, "host": low}))

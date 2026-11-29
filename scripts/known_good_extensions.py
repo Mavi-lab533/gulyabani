@@ -10,6 +10,8 @@ Run from the repository root:
     uv run python scripts/known_good_extensions.py fetch     # download once, record everything
     uv run python scripts/known_good_extensions.py freeze    # write measurements/known-good-extensions-manifest.json
 
+The independent set (fixed after the ruleset-9 change, never looked at while writing rules) uses `--set heldout`.
+
 Rules it keeps:
 - The list is fixed in this file before any sample is scanned. Nothing is added or swapped after a result.
 - Every archive goes through the same checks as the live window: public addresses only, a size limit, and the
@@ -61,6 +63,26 @@ KNOWN_GOOD_EXTENSIONS: tuple[str, ...] = (
     "llvm-vs-code-extensions.vscode-clangd",
     "Dart-Code.dart-code",
 )
+
+# The held-out set. Fixed on 2026-11-29 BEFORE any of these archives was downloaded or read, after the ruleset-9
+# change (docs/ruleset-9-changes.md). It is the independent check: no rule was written while looking at these.
+# Chosen by one rule, written down before looking: popular, long-lived extensions in areas the first ten do not
+# cover (config files, web styling, documents, infrastructure, editing helpers). If one is not on Open VSX it is
+# recorded as excluded and is not replaced.
+HELD_OUT_EXTENSIONS: tuple[str, ...] = (
+    "bradlc.vscode-tailwindcss",
+    "DavidAnson.vscode-markdownlint",
+    "streetsidesoftware.code-spell-checker",
+    "tamasfe.even-better-toml",
+    "hashicorp.terraform",
+    "usernamehw.errorlens",
+    "vscodevim.vim",
+    "yzhang.markdown-all-in-one",
+    "Gruntfuggly.todo-tree",
+    "redhat.java",
+)
+HELD_OUT_DIR = ROOT / "samples" / "extensions-heldout"
+HELD_OUT_MANIFEST = ROOT / "measurements" / "known-good-heldout-manifest.json"
 
 
 class SetError(Exception):
@@ -183,9 +205,15 @@ def freeze(folder: Path, manifest_path: Path, clock: Callable[[], datetime] = ut
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Fetch and freeze the known-good extension set.")
     parser.add_argument("command", choices=("fetch", "freeze"))
-    parser.add_argument("--dir", type=Path, default=DEFAULT_DIR)
-    parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+    parser.add_argument("--set", dest="which", choices=("development", "heldout"), default="development",
+                        help="development: the first ten (used to fix the rules); heldout: the independent ten")
+    parser.add_argument("--dir", type=Path, default=None)
+    parser.add_argument("--manifest", type=Path, default=None)
     args = parser.parse_args(argv)
+    held_out = args.which == "heldout"
+    args.dir = args.dir or (HELD_OUT_DIR if held_out else DEFAULT_DIR)
+    args.manifest = args.manifest or (HELD_OUT_MANIFEST if held_out else DEFAULT_MANIFEST)
+    extensions = HELD_OUT_EXTENSIONS if held_out else KNOWN_GOOD_EXTENSIONS
     try:
         if args.command == "freeze":
             count, digest = freeze(args.dir, args.manifest)
@@ -193,7 +221,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         settings = Settings(_env_file=None)
         with SafeHttp(settings) as http:
-            saved, failed = fetch_all(args.dir, _real_resolve(http, settings), _real_save(http, settings, args.dir))
+            saved, failed = fetch_all(args.dir, _real_resolve(http, settings), _real_save(http, settings, args.dir),
+                                      extensions)
         print(f"Saved {saved} archives, not saved {failed} (reasons are in {LOG_NAME}).")
         return 0
     except SetError as error:

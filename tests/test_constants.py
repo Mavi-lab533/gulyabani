@@ -26,9 +26,9 @@ def test_constant_value(name: str, value: float) -> None:
     assert getattr(constants, name) == value
 
 
-def test_ruleset_version_is_9() -> None:
+def test_ruleset_version_is_10() -> None:
     # Text, because verdicts.ruleset_version is a TEXT column.
-    assert constants.RULESET_VERSION == "9"  # raised for the first measurement (docs/ruleset-9-changes.md); "8" loopback and `// ` prose lines, "7" yaml-scan fix, "6" Group 28b, "5" Group 27b
+    assert constants.RULESET_VERSION == "10"  # raised after the independent set (docs/ruleset-10-changes.md); "9" first measurement (docs/ruleset-9-changes.md); "8" loopback and `// ` prose lines, "7" yaml-scan fix, "6" Group 28b, "5" Group 27b
 
 
 def test_nonce_is_at_least_96_bits() -> None:

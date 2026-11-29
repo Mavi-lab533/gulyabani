@@ -136,7 +136,10 @@ def disguised_type(path: str, data: bytes) -> str | None:
     if found in NATIVE_TYPES:
         return found if ext and ext not in NATIVE_EXTENSIONS and ".so." not in name else None
     if found == SCRIPT:
-        return found if ext not in SCRIPT_OK_EXTENSIONS else None
+        # A script is "disguised" only under a name that claims text, an image or a font. A data file with its own
+        # odd extension can start with `#!` (cspell dictionaries start with `#!/usr/bin/env cspell-trie`).
+        claims_other = ext in IMAGE_FONT_EXTENSIONS or ext in TEXT_EXTENSIONS
+        return found if ext not in SCRIPT_OK_EXTENSIONS and claims_other else None
     if found == ZIP_ARCHIVE:
         return found if ext in IMAGE_FONT_EXTENSIONS or ext in TEXT_EXTENSIONS else None
     magic = IMAGE_FONT_MAGIC.get(ext)
