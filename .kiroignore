@@ -1,0 +1,38 @@
+# Files Kiro must not read or index in this workspace.
+# Same syntax as .gitignore. Keep this list short and explainable.
+
+# Secrets and local configuration. The example file stays readable.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Real extension archives and downloaded samples must never be opened by an agent.
+# Hostile text inside them could try to instruct the model.
+*.vsix
+samples/
+cache/
+reports/
+
+# Local run records and databases
+*.db
+*.sqlite
+*.sqlite3
+ledger.jsonl
+
+# Bulk files with no value for the agent (saves context and credits)
+.venv/
+venv/
+.hypothesis/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+__pycache__/
+htmlcov/
+dist/
+build/
+*.egg-info/
+uv.lock

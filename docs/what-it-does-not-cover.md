@@ -22,8 +22,8 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **A saved fingerprint is reused only for the same archive and settings.** It is computed again when the archive bytes, the blob threshold or the trusted-publishing flag change. Fingerprints saved before migration 004 are computed again once.
 - **Static rules read one line at a time.** A URL, blob or credential path split over several lines is not seen as one piece. Names built while the code runs (`"ht" + "tp://"`) are not seen either.
 - **Comment detection is simple.** A JavaScript regular expression that contains a quote or `//` can fool it. A URL wrongly taken for a comment is missed. Python `'''docstrings'''` are not treated as comments, so a URL in one is reported.
-- **"Invisible character" is broad.** The rule flags anything Python does not call printable, so harmless no-break spaces and the zero-width joiner inside emoji are flagged too (medium signal, the court sees them).
-- **Local addresses are reported like any other.** `127.0.0.1` or `192.168.x.x` in code is a raw-IP signal. Four-part version numbers with a part above 255 are not.
+- **"Invisible character" is broad.** The rule flags anything Python does not call printable, except the no-break space U+00A0, which is not flagged. The zero-width joiner inside emoji and other space characters such as U+3000 are flagged too (medium signal, the court sees them). Characters Python counts as printable, such as the variation selectors U+FE00 to U+FE0F, are not flagged.
+- **Local addresses are reported like any other, except `0.0.0.0`.** The exact text `0.0.0.0` ("all interfaces", not a destination) is not reported, and it does not count as an outbound address for the wallet-secret rule. `127.0.0.1` or `192.168.x.x` in code is a raw-IP signal. Four-part version numbers with a part above 255 are not.
 - **Theme-with-code only knows a fixed list of activation patterns** (`exports.activate`, `export function activate`, `registerCommand(`, `context.subscriptions`, `vscode.window/commands/workspace/languages/extensions.*(`). Other ways to start code are missed.
 - **`child_process` is checked in JavaScript and TypeScript only.** Calls through a variable that holds the function (`const f = cp.exec; f(...)`) or a module loaded under a computed name are missed.
 - **A file that was not read is a skipped check (`scan_error`, marked `could_not_be_checked`).** It has no line number, because no line was read. It is not a finding. It never counts toward a clean result: with no other findings the answer is "could not be checked".
@@ -67,7 +67,7 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **Text built while the code runs** (`"ign" + "ore previous"`) or stored encoded (base64) is not seen by this scan.
 - **Comments and documentation are flagged too.** Security tools, linters and AI-safety guides that quote these phrases, or code comments such as "do not flag deprecated calls", raise a signal. Matching is by substring, so "AI reviewer-free" also matches. These are false alarms. The court cannot clear them (Group 27b), and the false-alarm rate is not measured yet.
 - **One signal per line per kind.** Several phrases on one line give one signal (the first), with the count in the details.
-- **Files that are not read are not scanned.** Binary files, images, fonts, files that are not valid UTF-8 and text files over the size limit are skipped here. The static rules report the unread text files as `scan_error`.
+- **Files that are not read are not scanned.** Binary files, images, fonts, files that are not valid UTF-8 and text files over the size limit are skipped here. The static rules report every unread file that is too large or not valid UTF-8 as `scan_error`, whatever its name or extension.
 - **A file that was not read has no line number.** The evidence-format check (Property 13) therefore allows `scan_error` signals without a line number. Every other signal from the static rules and the AI-injection scan has a file and a line.
 
 ## Group 9: campaign memory limits
@@ -203,6 +203,8 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **Results that were not fully checked are never reused.** A saved "could not be checked", a card with skipped checks, and a result where the AI failed are analyzed again on every scan. This costs time and AI calls, and it is intended.
 - **A reused card is rebuilt, not copied.** It gets a fresh malicious-list result (source and age) and is rebuilt from the saved verdict, signals and bundle. The debate text and the "AI unavailable" flag come from the saved card, because the Hunter and Devil's Advocate answers are not stored.
 - **The ruleset version was raised to "5" in Group 27b.** Verdicts stored under "4" are never reused; every extension is analysed again on its next scan. Contract cards have no ruleset column and no cache, so they are not affected.
+- **The ruleset version was raised to "7" for three false alarms found on a real extension scan** (`0.0.0.0` as a raw IP, the no-break space U+00A0, and an extension on the popular list compared with other popular extensions). Verdicts stored under "6" are never reused. Contract cards are not affected.
+- **An extension on the popular list is never compared with other popular extensions.** The exemption is decided by the id alone (`namespace.name`, case-insensitive). A popular extension that was taken over (Possession) is found by the other checks, not by `name_collision`.
 - **The verdict table has no note column.** `stage1_signals_note` is read back from the saved card. A verdict saved without a card loads with an empty note.
 - **Saving is not one transaction.** Signals, bundle, verdict, card and hash are saved one after another, each atomically. A crash in between can leave a version with some of them. The cache then sees a missing card and scans again.
 - **An unreadable or unscannable archive gets only the malicious-list check.** Campaign memory and the other Stage 1 checks do not run on it. If the extension is on the malicious list the verdict is malicious; otherwise it is "could not be checked".
@@ -325,6 +327,23 @@ A contract whose source raises nothing, or an extension whose files raise nothin
 ## Local MCP server
 - **Offline only, Stage 1 only.** `python -m gulyabani.mcp_server` never uses the network or an AI model, so its scans can never be "clean": the network checks are always skipped. Every card says "AI court skipped: the MCP server works offline and never calls an AI model". Details: [mcp-server.md](mcp-server.md).
 - **Hand-written protocol.** Only `initialize`, `ping`, `tools/list`, `tools/call` and the `initialized` notification are supported; batches, resources, prompts and cancellation are not. It was tested with handler-level tests, not with a real MCP client.
+
+## Text file reading and wallet word match (2026-11-28)
+
+Two defects were found on `redhat.vscode-yaml 2.1.2026112008`. That extension is a development sample and is not part of the measurement manifest. This section lists exactly what changed.
+
+- **Files with an unknown name are now read as text.** A file with no extension (`extension/DCO`), a dotfile name (`extension/.prettierignore`) or an extension that is not in the text list is read and scanned when it has no NUL byte, is valid UTF-8 and is under the size cap (default 5 MB). Before, it was never scanned and was listed as "binary file".
+- **Binary files are still not read.** Files with the extensions `.exe`, `.dll`, `.node`, `.wasm`, `.so` or `.dylib`, and any file with a NUL byte and no known text extension, stay unread and are still labelled "binary file". An unread file still makes a clean verdict impossible: the answer is "Could not be checked". A file with a known text extension that contains a NUL byte is read as text, as before.
+- **Unread labels are now accurate for every file name.** An oversized file is labelled "too large to read". A file that is not valid UTF-8 is labelled "could not be decoded". Before, an unknown-name file in these cases was labelled "binary file" and raised no `scan_error` signal. Now both cases raise `scan_error` (`could_not_be_checked`), as they already did for known text extensions.
+- **Oversized file with a NUL byte.** NUL is checked before size, so an oversized file that contains a NUL byte and has no known text extension is labelled "binary file", not "too large to read". This is a maintainer decision from the design, not a requirement.
+- **Wallet-secret words match as whole words.** The words private key, seed phrase, mnemonic and keystore (the separators in `private key` and `seed phrase` may be a space, `_` or `-`) are no longer matched inside a longer word. A marker is not matched when a letter or digit comes directly before it, unless the marker starts with an uppercase letter (the start of a camelCase word). It is not matched when a lowercase letter or digit comes directly after it. `TSPrivateKeyword`, `PrivateKeyword`, `mnemonics` and `keystores` no longer match. `walletPrivateKey` and `MY_PRIVATE_KEY` still match. This applies to the chain references list and to the `wallet_secret_with_outbound` signal. EVM address and other wallet-word patterns are unchanged.
+
+Limits that remain:
+
+- A text file in another encoding (not valid UTF-8) is still not scanned. It is listed as "could not be decoded" and blocks a clean verdict.
+- A wallet word inside a longer word that continues in lowercase is not matched, even if it was meant as a secret (for example `privatekeyfile`).
+- A marker written in capitals and followed by more capital letters still matches (for example `MNEMONICS`). `TSPrivateKey` also matches, because the marker is at the end of the word.
+- "Clean" still means only that nothing was found in the parts that were read. It is not a safety guarantee.
 
 ## What the numbers do not show
 

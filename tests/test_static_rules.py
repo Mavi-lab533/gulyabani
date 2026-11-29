@@ -96,7 +96,9 @@ def test_clean_extension_gives_no_signals() -> None:
 # --- 6.2 invisible Unicode ------------------------------------------------------------
 
 
-@pytest.mark.parametrize("char", ["\u200b", "\u202e", "\u2060", "\u200d", "\u00a0", "\x00", "\x1b"])
+# U+00A0 (no-break space) was removed from this list on purpose: it is no longer flagged (yaml-scan false-alarm fix).
+# tests/test_stage1_false_alarms.py pins the new behavior.
+@pytest.mark.parametrize("char", ["\u200b", "\u202e", "\u2060", "\u200d", "\x00", "\x1b"])
 def test_invisible_characters_are_flagged(char: str) -> None:
     (signal,) = of_type(scan({JS: f"var a{char}b = 1;"}), "invisible_unicode")
     assert signal.severity == "medium"

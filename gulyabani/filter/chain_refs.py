@@ -36,7 +36,17 @@ OUTBOUND_TYPES = frozenset({"raw_ip", "tunnel_service"})
 WALLET_THEFT_TYPE = "wallet_secret_with_outbound"
 
 EVM_ADDRESS = re.compile(r"(?<![0-9A-Za-z_$])0x[0-9a-fA-F]{40}(?![0-9A-Za-z_$])")
-SECRET_WORDS = re.compile(r"private[\s_-]?key|seed[\s_-]?phrase|mnemonic|keystore", re.IGNORECASE)
+# Whole-word match (the pattern is IGNORECASE, so the guards that look at letter case are scoped with `(?-i:...)`):
+# - Left guard: not inside a word (no letter or digit before), or the marker starts with an uppercase letter
+#   (a camelCase word start such as `walletPrivateKey` or `readMnemonic`).
+# - Right guard: not followed by a lowercase letter or digit that continues the word, so `TSPrivateKeyword`,
+#   `PrivateKeyword`, `mnemonics` and `keystores` do not match, while `PrivateKey_value` and `privateKeyFile` do.
+SECRET_WORDS = re.compile(
+    r"(?:(?<![A-Za-z0-9])|(?-i:(?=[A-Z])))"
+    r"(?:private[\s_-]?key|seed[\s_-]?phrase|mnemonic|keystore)"
+    r"(?-i:(?![a-z0-9]))",
+    re.IGNORECASE,
+)
 OTHER_WALLET_WORDS = re.compile(r"eth_sendTransaction|setApprovalForAll|\bapprove\s*\(", re.IGNORECASE)
 
 

@@ -30,5 +30,6 @@ NONCE_BYTES = 16
 # Version of the detection rules, stored with each verdict (verdicts.ruleset_version).
 # A cached verdict is reused only while this is unchanged (Req 14.3). Raised from
 # "1" to "2" together with migration 002 (coverage, Requirements 19-22).
-RULESET_VERSION = "6"  # Raised from "5" in Group 28b: XML/SVG namespace identifiers are not external URLs.
+RULESET_VERSION = "7"  # Raised from "6" for the yaml-scan false-alarm fix: 0.0.0.0, U+00A0, popular-list Evil Twin exemption.
+# "6" came from Group 28b: XML/SVG namespace identifiers are not external URLs.
 # "5" came from Group 27b: the Stage 1 floor (AI may not lower deterministic checks).

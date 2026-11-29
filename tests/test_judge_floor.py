@@ -226,7 +226,7 @@ def conn(tmp_path: Path) -> Iterator[sqlite3.Connection]:
 
 
 def test_the_ruleset_version_was_raised_for_the_floor() -> None:
-    assert RULESET_VERSION == "6"  # "5" in Group 27b (the floor), "6" in Group 28b (namespace identifiers)
+    assert RULESET_VERSION == "7"  # "5" in Group 27b (the floor), "6" in Group 28b, "7" for the yaml-scan false-alarm fix
 
 
 def test_a_card_stored_under_the_older_ruleset_is_analysed_again(conn: sqlite3.Connection) -> None:
@@ -237,6 +237,17 @@ def test_a_card_stored_under_the_older_ruleset_is_analysed_again(conn: sqlite3.C
     store.save_card(conn, vid, render_card("acme.tool", "Tool", "1.0.0", verdict, malicious_list=NOT_LISTED))
     assert decide_cache(conn, vid, sha, SETTINGS, hard_proof_now=False).reuse is True
     conn.execute("UPDATE verdicts SET ruleset_version = '4'")
+    decision = decide_cache(conn, vid, sha, SETTINGS, hard_proof_now=False)
+    assert (decision.reuse, decision.reason) == (False, "the rules changed")
+
+
+def test_a_card_stored_under_ruleset_six_is_analysed_again(conn: sqlite3.Connection) -> None:
+    vid, sha = "acme.tool@1.0.0", "b" * 64
+    verdict = Verdict("clean", 0.8, [], [], "stage2")
+    store.save_archive_hash(conn, vid, sha)
+    store.save_verdict(conn, vid, verdict, SETTINGS, hard_proof=False)
+    store.save_card(conn, vid, render_card("acme.tool", "Tool", "1.0.0", verdict, malicious_list=NOT_LISTED))
+    conn.execute("UPDATE verdicts SET ruleset_version = '6'")
     decision = decide_cache(conn, vid, sha, SETTINGS, hard_proof_now=False)
     assert (decision.reuse, decision.reason) == (False, "the rules changed")
 

@@ -115,11 +115,17 @@ def name_collision(
     of every cached popular extension (`rapidfuzz.fuzz.token_set_ratio / 100`).
     The best score at or above `threshold` wins. Extensions from the same
     namespace are never compared with themselves.
+
+    An extension that is itself on the popular list is never compared at all. That is
+    decided by the id only: `namespace.name` equals a popular id when both are casefolded.
+    The display name, the description and the score never grant it.
     """
     own_id = f"{namespace}.{name}".casefold()
+    if any(entry.id.casefold() == own_id for entry in popular):
+        return None
     best: tuple[float, str, PopularExtension] | None = None
     for entry in popular:
-        if entry.id.casefold() == own_id or entry.namespace.casefold() == namespace.casefold():
+        if entry.namespace.casefold() == namespace.casefold():
             continue
         pairs = (
             ("display name", display_name, entry.display_name),

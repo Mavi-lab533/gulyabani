@@ -40,6 +40,9 @@ IMAGE_FONT_EXTENSIONS = frozenset(
         ".woff", ".woff2", ".ttf", ".otf", ".eot",
     }
 )
+# Req 2.2: native binary extensions. Entries with these extensions are never read as text.
+# (The similar sets in filter/fingerprint.py and filter/archive_shape.py are separate on purpose.)
+NATIVE_BINARY_EXTENSIONS = frozenset({".exe", ".dll", ".node", ".wasm", ".so", ".dylib"})
 # Files added by the VSIX packager, not by the extension author.
 PACKAGING_FILES = frozenset({"extension.vsixmanifest", "[Content_Types].xml"})
 
@@ -66,9 +69,24 @@ def is_text_path(path: str) -> bool:
     return extension_of(path) in TEXT_EXTENSIONS
 
 
+def _kept_as_bytes(path: str, data: bytes, max_text_file_bytes: int) -> bool:
+    """True when an entry without a known text extension must not be read as text."""
+    if extension_of(path) in IMAGE_FONT_EXTENSIONS | NATIVE_BINARY_EXTENSIONS:
+        return True
+    return len(data) > max_text_file_bytes or b"\x00" in data
+
+
 def _decode(path: str, data: bytes, max_text_file_bytes: int) -> str | bytes:
-    """Decode a text-extension entry, or keep it as bytes if too large or not UTF-8."""
-    if not is_text_path(path) or len(data) > max_text_file_bytes:
+    """Decode an entry as UTF-8 text, or keep it as bytes if it is binary, too large or not UTF-8.
+
+    A known text extension is always tried (a NUL byte is allowed). Any other entry is read as
+    text only if it is not an image, font or native binary, is within the size cap, has no NUL
+    byte and is valid UTF-8.
+    """
+    if is_text_path(path):
+        if len(data) > max_text_file_bytes:
+            return data
+    elif _kept_as_bytes(path, data, max_text_file_bytes):
         return data
     try:
         return data.decode("utf-8")
@@ -129,7 +147,9 @@ def read_archive(
             keys = _entry_keys(files)
             for info, key in zip(files, keys, strict=True):
                 data = archive.read(info)
-                entries[key] = ArchiveEntry(key, _decode(key, data, max_text_file_bytes))
+                # A symbolic link's content is only its target text. It stays raw bytes, never decoded.
+                content = data if _is_symlink(info) else _decode(key, data, max_text_file_bytes)
+                entries[key] = ArchiveEntry(key, content)
                 problems += _name_problems(info, data)
             problems += _duplicate_problems(files, keys)
     except ArchiveReadError:
@@ -193,6 +213,10 @@ def unsafe_path_reason(name: str) -> str | None:
     return None
 
 
+def _is_symlink(info: zipfile.ZipInfo) -> bool:
+    return (info.external_attr >> 16) & 0o170000 == SYMLINK_MODE
+
+
 def _name_problems(info: zipfile.ZipInfo, data: bytes) -> list[EntryProblem]:
     """Unsafe names and symbolic links. The names are only recorded; nothing is extracted or followed."""
     found: list[EntryProblem] = []
@@ -201,7 +225,7 @@ def _name_problems(info: zipfile.ZipInfo, data: bytes) -> list[EntryProblem]:
         if reason is not None:
             found.append(EntryProblem("unsafe_path", name, reason))
             break
-    if (info.external_attr >> 16) & 0o170000 == SYMLINK_MODE:
+    if _is_symlink(info):
         target = data[:200].decode("utf-8", errors="replace")
         found.append(EntryProblem("symlink", info.filename, target))
     return found
@@ -227,7 +251,11 @@ def unread_reason(
         return "too_large" if len(entry.content) > max_text_file_bytes else "undecodable"
     if extension_of(path) in IMAGE_FONT_EXTENSIONS:
         return None
-    return "binary"
+    if extension_of(path) in NATIVE_BINARY_EXTENSIONS or b"\x00" in entry.content:
+        return "binary"  # an oversized file with a NUL byte is binary too (NUL is checked before size)
+    if len(entry.content) > max_text_file_bytes:
+        return "too_large"
+    return "undecodable"
 
 
 def entry_size(entry: ArchiveEntry) -> int:

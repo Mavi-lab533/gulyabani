@@ -16,9 +16,10 @@ Known limits (also listed in docs/what-it-does-not-cover.md):
   missed, a comment it wrongly takes for code is flagged.
 - Names built at run time (`"ht" + "tp://"`) are not seen.
 - Python `'''docstrings'''` are not treated as comments.
-- "Invisible Unicode" follows Python's `str.isprintable()`. That also flags
-  no-break spaces and zero-width joiners in emoji, which are harmless.
-- IP addresses in loopback or private ranges are reported like any other.
+- "Invisible Unicode" follows Python's `str.isprintable()`, except that the no-break
+  space U+00A0 is not flagged. Zero-width joiners in emoji, which are harmless, still are.
+- IP addresses in loopback or private ranges are reported like any other. The only
+  exempt address is the exact text `0.0.0.0`.
 """
 
 from __future__ import annotations
@@ -261,13 +262,21 @@ def _hit_at(index: int, **extra: Any) -> Hit:
     return Hit(index, index + 1, extra)
 
 
+NO_BREAK_SPACE = "\u00a0"  # shown as a plain space by every editor; the one exempt character
+
+
+def _is_invisible(char: str) -> bool:
+    """True for a character the invisible-Unicode rule flags (not printable, and not U+00A0)."""
+    return char != NO_BREAK_SPACE and not char.isprintable()
+
+
 def invisible_hits(line: str, line_offset: int) -> list[Hit]:
     """Req 5.1. `line_offset` is the line's offset in the file, for the U+FEFF test."""
     if line.replace("\t", "").replace("\r", "").isprintable():
         return []
     hits: list[Hit] = []
     for index, char in enumerate(line):
-        if char in "\t\r" or char.isprintable():
+        if char in "\t\r" or not _is_invisible(char):
             continue
         if char == "\ufeff" and line_offset + index == 0:
             continue  # a byte-order mark at the very start of the file is normal
@@ -286,7 +295,7 @@ def render_invisible(line: str, start: int) -> str:
     length = 0
     rest = line[start:]
     for index, char in enumerate(rest):
-        piece = char if (char in "\t\r" or char.isprintable()) else f"<U+{ord(char):04X}>"
+        piece = char if (char in "\t\r" or not _is_invisible(char)) else f"<U+{ord(char):04X}>"
         if length + len(piece) > room - (1 if index + 1 < len(rest) else 0):
             return lead + "".join(parts) + ELLIPSIS
         parts.append(piece)
@@ -322,9 +331,17 @@ def url_hits(line: str, allowed_hosts: frozenset[str]) -> list[Hit]:
     return hits
 
 
+# "All interfaces" or "unknown", not a destination. Matched as the exact text only.
+UNSPECIFIED_IPV4 = "0.0.0.0"
+
+
 def ip_hits(line: str) -> list[Hit]:
-    """Req 5.3: IPv4 and IPv6 literals."""
-    hits = [Hit(m.start(), m.end(), {"address": m.group()}) for m in BARE_IPV4_PATTERN.finditer(line)]
+    """Req 5.3: IPv4 and IPv6 literals. The exact text `0.0.0.0` is not reported."""
+    hits = [
+        Hit(m.start(), m.end(), {"address": m.group()})
+        for m in BARE_IPV4_PATTERN.finditer(line)
+        if m.group() != UNSPECIFIED_IPV4
+    ]
     for match in _IPV6_CANDIDATE.finditer(line):
         candidate = match.group(1)
         if candidate.strip(":") == "":
