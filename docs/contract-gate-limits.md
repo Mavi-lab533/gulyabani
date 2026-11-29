@@ -19,7 +19,8 @@ human has to verify something the rule cannot see.
 
 ### access_control (sensitive function without a caller check)
 Catches externally callable functions with sensitive names (withdraw, mint,
-pause, upgrade, set-owner/fee/price, ...) that have neither an access modifier
+pause, upgrade, set/change/update/new owner, fee, price, ...), and any function that
+stores `msg.sender` in an owner-like variable (the old wrong-constructor-name bug), that have neither an access modifier
 nor a comparison of `msg.sender` in the body. `msg.sender != address(0)` is not
 accepted as an access check; comments and strings are ignored. A function that
 acts for someone (it has an `owner`, `from` or `receiver` parameter) and passes
@@ -40,7 +41,10 @@ fixed trusted address (owner, admin, treasury, wallet, beneficiary) and payments
 are not reported.
 Misses: loops whose only cost is gas (an unbounded or large array that is read or written);
 pull-payment code that is built by hand but still needs the push to succeed; payments made
-through an internal helper or an interface call.
+through an internal helper or an interface call. Also catches a storage array cleared with
+`x = new T[](0)`, `delete x` or `x.length = 0` while a function without an access check can make it longer
+(`push`, `length += n`): clearing costs gas per element, so an array anyone can grow may become impossible to
+clear (medium, uncertain). Loops whose only cost is gas, with no clearing, are still missed.
 
 ### unlimited_approval (unlimited or non-expiring authorization)
 Catches `approve`-style calls with a maximum value (literal, old spellings, or
@@ -61,8 +65,8 @@ the external call; hand-made locks (reported, a human must confirm).
 `.transfer` and `.send` are deliberately not treated as reentrancy vectors.
 
 ### unchecked_call (result of a low-level call ignored)
-Catches the old `target.call.value(x)(data)` spelling as well as the `{value: x}` one, `.call`, `.delegatecall`, `.staticcall`, `.send` whose success flag is
-discarded or never used afterwards. Misses: a flag that is mentioned but not
+Catches `.call` (also the old `target.call.value(x)(data)` spelling), `.delegatecall`,
+`.staticcall` and `.send` whose success flag is discarded or never used afterwards. Misses: a flag that is mentioned but not
 acted on; assembly `call(...)`. `.send` on a user-defined object is reported as
 uncertain.
 
@@ -81,7 +85,10 @@ uncertain). Misses: `tx.origin` copied into a variable that is checked later
 ### arithmetic (overflow, underflow and silent truncation)
 Catches raw arithmetic in a contract whose `pragma solidity` cannot be compiled
 with 0.8 or later (before 0.8 the language wraps around silently) when the file
-does not use SafeMath; arithmetic inside `unchecked { }` blocks other than plain
+does not use SafeMath; a raw `*` in an externally callable function of a pre-0.8 file that has SafeMath
+but does not use `.mul` there and has no `c / a == b` check (medium, uncertain); `array.length--` or `-=` on a
+storage array before 0.6 with no `length > 0` check (medium, likely; `0 <= length` is always true and does not
+count); arithmetic inside `unchecked { }` blocks other than plain
 counter increments (uncertain; medium only when the function can be called from
 outside, changes state and has no comparison guard above or inside the block,
 otherwise a low observation: pure and view functions, internal and private
@@ -90,8 +97,7 @@ narrowing casts such as `uint128(x)` of a non-literal value (low, uncertain).
 Misses: a pragma range that also allows 0.8 (for example `>=0.6.0 <0.9.0`) is
 not treated as old; a comparison guard that does not really bound the
 arithmetic still lowers an unchecked block to low, and overflow hidden in an
-internal or private function is only a low observation; any file that mentions SafeMath is not examined for raw
-operators; overflow inside called libraries or inherited contracts in other
+internal or private function is only a low observation; a file that mentions SafeMath is examined for a raw `*` only, so raw `+` and `-` there are not reported; overflow inside called libraries or inherited contracts in other
 files; division before multiplication; assembly.
 
 ### randomness (random numbers taken from block data)
@@ -108,9 +114,12 @@ scheme is not recognised either.
 ### front_running (trades and rewards someone can jump ahead of)
 Catches swaps with a minimum output of the literal 0 (`swapExact...(in, 0, ...)`
 or `amountOutMinimum: 0`), swaps whose deadline is `block.timestamp`, and
-functions that pay out when a hash comparison succeeds (uncertain).
+functions that pay out when a hash comparison succeeds (`keccak256`, `sha3` or `sha256`; uncertain);
+`approve` that overwrites the allowance with no zero check in a file with no `increaseAllowance` /
+`increaseApproval` (medium, uncertain: a very common and widely accepted token trait); and a payout of a plain
+state variable that another externally callable function writes (medium, uncertain).
 Misses: a minimum output that is non-zero but absurdly low or computed from a
-spot price; auctions, price updates, allowance races and mint ordering; routers
+spot price; auctions, price updates and mint ordering; routers
 with other argument layouts.
 
 ### selfdestruct (destroying the contract)
@@ -209,3 +218,18 @@ against real contracts.
   abuse of a signing service, or account takeover through delegation. A
   contract can read perfectly well and still be drained by whoever holds its
   admin key.
+
+### uninitialized_storage (local struct that points at storage slot 0)
+Catches a local variable of a struct type declared in the same file with no `memory` or `storage` keyword and no
+value, in a contract whose pragma allows only compilers before 0.5. Such a variable points at storage slot 0, so
+writing to its members overwrites the first state variables. High and likely when a member is assigned in the
+same function, otherwise medium and uncertain.
+Misses: uninitialized local arrays; structs declared in another file; contracts with no pragma or a pragma that
+also allows 0.5 (those compilers reject the code).
+
+### time_dependence (exact calendar time compared with block.timestamp)
+Catches `block.timestamp` or `now` compared with a fixed number of ten digits or more (a Unix time). A miner can
+move the block time by several seconds, so the moment when the condition changes is not exact. Medium, uncertain:
+for a sale or a lock that lasts weeks the shift is harmless.
+Misses: deadlines kept in a variable or computed with `block.timestamp + period`; times read from another
+contract; randomness from timestamps (see `randomness`).

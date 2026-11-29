@@ -13,8 +13,10 @@ from . import (
     rule_randomness,
     rule_reentrancy,
     rule_selfdestruct,
+    rule_time_dependence,
     rule_tx_origin,
     rule_unchecked_call,
+    rule_uninitialized_storage,
     rule_unlimited_approval,
 )
 
@@ -34,6 +36,8 @@ RULES = [
     rule_arbitrary_external_call,  # Group 25a
     rule_ai_injection,  # Group 25a: text that talks to reviewers (a red flag, never trust)
     rule_denial_of_service,  # ruleset 11: a payment that must succeed can block everyone
+    rule_uninitialized_storage,  # ruleset 12: pre-0.5 local struct that points at slot 0
+    rule_time_dependence,  # ruleset 12: exact calendar time compared with block.timestamp
 ]
 
 

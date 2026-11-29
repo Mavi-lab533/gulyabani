@@ -19,6 +19,10 @@ Known limits (also listed in docs/what-it-does-not-cover.md):
   library's own timeout (set to the same value) fires.
 - `llm_max_retries` counts retries after the first attempt, so one call makes at most
   `llm_max_retries + 1` attempts. A timeout is not retried.
+- Rate limits: `llm_requests_per_minute` (0 = off) spaces calls out on our side, and a provider
+  answer of "too many requests" (HTTP 429) is waited out and tried again up to
+  `llm_rate_limit_retries` times. These waits are not format-check retries and do not use up
+  `llm_max_retries`. The pacing is shared by every adapter in the same process.
 - Length caps cut strings by characters; they can cut a word or a quote in half.
 - A reply wrapped in a Markdown code fence is accepted; any other text around the
   JSON makes the attempt fail.
@@ -31,7 +35,10 @@ import logging
 import re
 import secrets
 import sys
+import threading
+import time
 import unicodedata
+from collections import deque
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -79,6 +86,28 @@ class AIAdapterProviderError(AIAdapterError):
 
 class AIAdapterConfigError(AIAdapterError):
     """The provider name or model is missing or unknown."""
+
+
+class RateLimited(Exception):
+    """A provider said "too many requests" (HTTP 429). Raised by providers, handled by the adapter.
+
+    `retry_after_s` is the wait the provider asked for, or None when it did not say.
+    """
+
+    def __init__(self, retry_after_s: float | None = None) -> None:
+        super().__init__("rate limited")
+        self.retry_after_s = retry_after_s
+
+
+def retry_after_seconds(exc: Any) -> float | None:
+    """The `Retry-After` wait in seconds from a provider error, or None. A date value is ignored."""
+    headers = getattr(getattr(exc, "response", None), "headers", None)
+    try:
+        value = headers.get("retry-after") if headers is not None else None
+        seconds = float(value) if value is not None else None
+    except (TypeError, ValueError, AttributeError):
+        return None
+    return seconds if seconds is not None and seconds >= 0 else None
 
 
 class BoundaryError(GulyabaniError):
@@ -140,6 +169,8 @@ def _openai_provider(settings: Settings) -> Provider:
             )
         except openai.APITimeoutError as exc:
             raise TimeoutError(str(exc)) from None
+        except openai.RateLimitError as exc:
+            raise RateLimited(retry_after_seconds(exc)) from None
         return reply.choices[0].message.content or ""
 
     return call
@@ -161,6 +192,8 @@ def _anthropic_provider(settings: Settings) -> Provider:
             )
         except anthropic.APITimeoutError as exc:
             raise TimeoutError(str(exc)) from None
+        except anthropic.RateLimitError as exc:
+            raise RateLimited(retry_after_seconds(exc)) from None
         return "".join(block.text for block in reply.content if getattr(block, "type", "") == "text")
 
     return call
@@ -171,6 +204,73 @@ DEFAULT_PROVIDERS: dict[str, ProviderFactory] = {
     "openai": _openai_provider,
     "anthropic": _anthropic_provider,
 }
+
+
+# --- rate limits ---------------------------------------------------------------------------------
+
+
+MAX_BACKOFF_S = 60.0
+FIRST_BACKOFF_S = 5.0
+
+
+class RequestPacer:
+    """Lets at most `per_minute` calls start in any 60 seconds. Safe to share between threads.
+
+    `per_minute` of 0 means no pacing. The clock and the sleep are parameters so tests need no waiting.
+    """
+
+    WINDOW_S = 60.0
+
+    def __init__(
+        self,
+        per_minute: int,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self.per_minute = per_minute
+        self._clock = clock
+        self._sleep = sleep
+        self._starts: deque[float] = deque()
+        self._lock = threading.Lock()
+
+    def wait(self) -> float:
+        """Block until a call may start, record it, and return how many seconds were waited."""
+        if self.per_minute <= 0:
+            return 0.0
+        waited = 0.0
+        while True:
+            with self._lock:
+                now = self._clock()
+                while self._starts and now - self._starts[0] >= self.WINDOW_S:
+                    self._starts.popleft()
+                if len(self._starts) < self.per_minute:
+                    self._starts.append(now)
+                    return waited
+                delay = self.WINDOW_S - (now - self._starts[0])
+            delay = max(delay, 0.01)
+            self._sleep(delay)
+            waited += delay
+
+
+_PACERS: dict[tuple[str, str, int], RequestPacer] = {}
+_PACERS_LOCK = threading.Lock()
+
+
+def shared_pacer(settings: Settings) -> RequestPacer:
+    """One pacer per provider, address and limit, so every adapter in the process shares the budget."""
+    key = (settings.llm_provider.strip().lower(), settings.llm_base_url.strip(), settings.llm_requests_per_minute)
+    with _PACERS_LOCK:
+        pacer = _PACERS.get(key)
+        if pacer is None:
+            pacer = _PACERS[key] = RequestPacer(settings.llm_requests_per_minute)
+        return pacer
+
+
+def backoff_delay(retry_after_s: float | None, retry_number: int) -> float:
+    """Seconds to wait before retry number `retry_number` (1, 2, ...): the provider's ask, else 5, 10, 20, ... up to 60."""
+    if retry_after_s is not None:
+        return min(max(retry_after_s, 1.0), MAX_BACKOFF_S)
+    return min(FIRST_BACKOFF_S * 2 ** (retry_number - 1), MAX_BACKOFF_S)
 
 
 # --- reply handling -----------------------------------------------------------------------------
@@ -243,9 +343,18 @@ def _run_with_timeout(provider: Provider, request: ProviderRequest) -> str:
 class AIAdapter:
     """Call the configured model and return a schema-valid, length-capped dict."""
 
-    def __init__(self, settings: Settings, providers: dict[str, ProviderFactory] | None = None) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        providers: dict[str, ProviderFactory] | None = None,
+        *,
+        pacer: RequestPacer | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
         self.settings = settings
         self.providers = DEFAULT_PROVIDERS if providers is None else providers
+        self.pacer = pacer if pacer is not None else shared_pacer(settings)
+        self._sleep = sleep
 
     def _provider(self) -> Provider:
         name = self.settings.llm_provider.strip().lower()
@@ -300,13 +409,27 @@ class AIAdapter:
         )
 
     def _ask(self, provider: Provider, request: ProviderRequest) -> str:
-        try:
-            return _run_with_timeout(provider, request)
-        except AIAdapterError:
-            raise
-        except Exception as exc:  # any provider failure; the key must not leak
-            message = redact_secrets(f"{type(exc).__name__}: {exc}", self.settings)
-            raise AIAdapterProviderError(f"The AI provider failed ({message[:200]}).") from None
+        """One provider call: paced on our side, and waited out and repeated while the provider says "too many requests"."""
+        limit_retries = self.settings.llm_rate_limit_retries
+        retry = 0
+        while True:
+            self.pacer.wait()  # outside the timeout, so waiting never eats the call's time
+            try:
+                return _run_with_timeout(provider, request)
+            except AIAdapterError:
+                raise
+            except RateLimited as limited:
+                retry += 1
+                if retry > limit_retries:
+                    raise AIAdapterProviderError(
+                        f"The AI provider kept answering 'too many requests' after {limit_retries} waits."
+                    ) from None
+                delay = backoff_delay(limited.retry_after_s, retry)
+                log.warning("AI provider rate limit; waiting %.0f s (wait %d of %d).", delay, retry, limit_retries)
+                self._sleep(delay)
+            except Exception as exc:  # any provider failure; the key must not leak
+                message = redact_secrets(f"{type(exc).__name__}: {exc}", self.settings)
+                raise AIAdapterProviderError(f"The AI provider failed ({message[:200]}).") from None
 
 
 # --- the untrusted-data boundary (Req 22) ----------------------------------------------------------

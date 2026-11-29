@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     llm_max_tokens: int = Field(default=1024, ge=1, le=32768)
     llm_timeout_s: int = Field(default=60, ge=1, le=300)
     llm_max_retries: int = Field(default=3, ge=1, le=10)
+    # Rate limits: calls per minute we allow ourselves (0 = no pacing), and how many times a provider
+    # answer of "too many requests" is waited out before the call is given up.
+    llm_requests_per_minute: int = Field(default=0, ge=0, le=600)
+    llm_rate_limit_retries: int = Field(default=6, ge=0, le=20)
     ai_response_max_chars: int = Field(default=300, ge=1, le=10000)
     hunter_max_reasons: int = 5
     hunter_max_citations: int = 10

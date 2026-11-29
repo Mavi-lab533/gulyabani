@@ -8,6 +8,9 @@ $env:LLM_BASE_URL = "https://api.meta.ai/v1"
 $env:LLM_MODEL = "muse-spark-1.3"
 $env:LLM_MAX_TOKENS = "8192"
 $env:LLM_TIMEOUT_S = "180"
+# The provider allows about 10 calls a minute. Stay under it so no call is refused.
+$env:LLM_REQUESTS_PER_MINUTE = "8"
+$env:LLM_RATE_LIMIT_RETRIES = "8"
 $secure = Read-Host "Meta Model API anahtarini yapistir (gorunmez), Enter" -AsSecureString
 $env:LLM_API_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)).Trim()
 Remove-Variable secure

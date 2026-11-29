@@ -115,8 +115,8 @@ def test_no_findings_is_not_called_clean():
     result = scan_text("contract A { uint public x; }")
     assert result.verdict == Verdict.NO_FINDINGS
     assert "clean" not in result.verdict
-    # 15 since ruleset 11: denial_of_service was added (14 since Group 25a).
-    assert len(result.rules_run) == len(scanner_module.RULES) == 15
+    # 17 since ruleset 12: uninitialized_storage and time_dependence were added (15 since ruleset 11).
+    assert len(result.rules_run) == len(scanner_module.RULES) == 17
 
 
 @pytest.mark.parametrize("text", ["", "   \n\n", "this is not solidity", "contract A { function f( {"])

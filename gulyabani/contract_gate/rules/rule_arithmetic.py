@@ -12,6 +12,13 @@ CATCHES
      function, in an internal or private function (its callers own the bounds), or
      one with a comparison guard in the same function, is a low observation
      (ruleset 11).
+  2b. Raw multiplication in a pre-0.8 file that has SafeMath: an externally callable function
+     that multiplies two non-literal values with ``*`` instead of ``.mul`` and has no
+     ``c / a == b`` check. The author had SafeMath and did not use it on this line.
+     Reported as medium, uncertain (ruleset 12).
+  2c. ``array.length--`` or ``array.length -= n`` on a storage array before 0.6, in a function
+     that can be called from outside and that does not check ``length > 0`` first. The length
+     wraps below zero, and the array then covers all of storage (ruleset 12).
   3. Explicit narrowing casts such as ``uint8(x)`` or ``uint128(x)`` of a
      non-literal value. Since 0.8 these cut the high bits without any error.
 
@@ -19,7 +26,7 @@ MISSES (known limits)
   - A pragma range such as ``>=0.6.0 <0.9.0`` that also allows 0.8: it is not
     treated as "before 0.8".
   - Any file that mentions ``SafeMath``: raw arithmetic next to SafeMath calls
-    is not examined.
+    is examined only for a raw ``*`` (see 2b); raw ``+`` and ``-`` there are not reported.
   - An unchecked block that follows a comparison guard which does not actually
     bound the arithmetic: any comparison above or inside the block lowers it to
     low, so a harmless-looking guard can hide a real overflow. The guard is not
@@ -45,6 +52,8 @@ PLAIN_WORDS = (
 TITLE_OLD = "Unchecked arithmetic in a pre-0.8 contract"
 TITLE_UNCHECKED = "Arithmetic inside an unchecked block"
 TITLE_CAST = "Narrowing cast can silently truncate"
+TITLE_BYPASS = "Raw multiplication next to SafeMath"
+TITLE_LENGTH = "Array length can be decreased below zero"
 
 PRAGMA = re.compile(r"pragma\s+solidity\s+([^;]+);")
 VERSION = re.compile(r"(\^|~|>=|<=|>|<|=)?\s*0*(\d+)\.(\d+)(?:\.(\d+))?")
@@ -82,6 +91,23 @@ def pragma_is_before_08(masked: str) -> Optional[bool]:
     for cand in ((0, 8, 0), (0, 8, 30)):
         if all(_satisfies(op, ver, cand) for op, ver in comps):
             return False
+    return True
+
+
+def pragma_is_before(masked: str, minor: int) -> Optional[bool]:
+    """True when no 0.<minor>.x or later compiler satisfies the pragma; None when there is no pragma."""
+    m = PRAGMA.search(masked)
+    if not m:
+        return None
+    comps = []
+    for v in VERSION.finditer(m.group(1)):
+        comps.append((v.group(1) or "=", (int(v.group(2)), int(v.group(3)), int(v.group(4) or 0))))
+    if not comps:
+        return None
+    for later in range(minor, 9):
+        for patch in (0, 30):
+            if all(_satisfies(op, ver, (0, later, patch)) for op, ver in comps):
+                return False
     return True
 
 
@@ -148,6 +174,77 @@ def _bounds_look_proven(ctx: ScanContext, block_start: int, block_end: int) -> b
     return bool(_GUARD.search(ctx.src.masked[fn.body_start:block_end]))
 
 
+STAR = re.compile(r"(?<=[\w)\]])\s*(?<!\*)\*(?![*=])\s*(?=[\w(])")
+MUL_CHECK = re.compile(r"[\w$\]\)]\s*/\s*[\w$\(]+\s*==")
+
+
+def _safemath_bypass_findings(ctx: ScanContext) -> List[Finding]:
+    masked = ctx.src.masked
+    if not re.search(r"\bSafeMath\b", masked):
+        return []
+    out: List[Finding] = []
+    for fn in ctx.functions:
+        if not fn.has_body or not fn.callable_from_outside() or fn.mutability in ("view", "pure"):
+            continue
+        spans = statements_of(ctx, fn)
+        if any(MUL_CHECK.search(masked[s:e]) for s, e in spans):
+            continue
+        for s, e in spans:
+            text = masked[s:e]
+            if SKIP_START.match(text) or ".mul(" in text:
+                continue
+            hit = False
+            for m in STAR.finditer(text):
+                left = re.search(r"([\w$]+)\s*\)*\s*$", text[:m.start()])
+                right = re.match(r"\s*\(*\s*([\w$]+)", text[m.end():])
+                lt = left.group(1) if left else ""
+                rt = right.group(1) if right else ""
+                if _operand_is_literal(lt) or _operand_is_literal(rt):
+                    continue
+                hit = True
+                break
+            if hit:
+                out.append(ctx.finding(
+                    RULE_ID, TITLE_BYPASS,
+                    f"'{fn.name}' multiplies with a raw '*' although this file has SafeMath and the "
+                    "pragma allows only compilers before 0.8. The product can wrap around silently. "
+                    "Use .mul(...) here.",
+                    MEDIUM, UNCERTAIN, [(s, e)]))
+                break
+    return out
+
+
+LENGTH_DOWN = re.compile(r"(?<![\w.$])([A-Za-z_$][\w$]*)\s*\.\s*length\s*(?:--|-=)")
+
+
+def _length_findings(ctx: ScanContext) -> List[Finding]:
+    masked = ctx.src.masked
+    out: List[Finding] = []
+    for fn in ctx.functions:
+        if not fn.has_body or not fn.callable_from_outside() or fn.mutability in ("view", "pure"):
+            continue
+        spans = statements_of(ctx, fn)
+        for s, e in spans:
+            m = LENGTH_DOWN.search(masked[s:e])
+            if not m or m.group(1) not in ctx.state_vars:
+                continue
+            name = re.escape(m.group(1))
+            guard = re.compile(
+                rf"\b(?:require|assert|if)\s*\([^;{{}}]*(?:\b{name}\s*\.\s*length\s*(?:>\s*0\b|>=\s*1\b|!=\s*0\b)"
+                rf"|\b(?:0\s*<|1\s*<=|0\s*!=)\s*{name}\s*\.\s*length\b)")
+            if any(guard.search(masked[a:b]) for a, b in spans):
+                continue
+            out.append(ctx.finding(
+                RULE_ID, TITLE_LENGTH,
+                f"'{fn.name}' lowers the length of '{m.group(1)}' without checking that it is above "
+                "zero. Before 0.6 the length wraps below zero, and the array then reaches every "
+                "storage slot, so a later write can overwrite any variable. A check such as "
+                "'0 <= length' is always true and proves nothing.",
+                MEDIUM, LIKELY, [(s, e)]))
+            break
+    return out
+
+
 def _unchecked_findings(ctx: ScanContext) -> List[Finding]:
     masked = ctx.src.masked
     out: List[Finding] = []
@@ -205,6 +302,9 @@ def scan(ctx: ScanContext) -> List[Finding]:
     findings: List[Finding] = []
     if pragma_is_before_08(ctx.src.masked):
         findings.extend(_old_pragma_findings(ctx))
+        findings.extend(_safemath_bypass_findings(ctx))
+    if pragma_is_before(ctx.src.masked, 6):
+        findings.extend(_length_findings(ctx))
     findings.extend(_unchecked_findings(ctx))
     findings.extend(_cast_findings(ctx))
     return findings
