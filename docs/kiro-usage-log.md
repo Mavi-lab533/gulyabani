@@ -79,4 +79,8 @@ Workflows was already switched on in the IDE (the setting "Use workflows" shows 
 entation's two-step example.
 - This is a second look inside Kiro, not a replacement of the Gulyabani court. The product itself does not run on Kiro Workflows, so we do not claim that.
 
+## Power install check from the public repo (2026-11-30)
+
+The Power's MCP config (`power/gulyabani/mcp.json`) starts the server with `uvx --from git+https://github.com/Mavi-lab533/gulyabani gulyabani-mcp`. After the repository was made public it was started that way from an empty temporary folder, with a real MCP handshake (`initialize`, then `tools/list`): the handshake succeeded, the server reported itself as `gulyabani` 0.1.0 and listed four tools (`scan_archive`, `scan_contract`, `list_malicious_entries`, `explain_verdict`). First install, with downloads, took about 30 seconds; a second start took about 3 seconds. Limits: this was run on the author's own machine (Windows) with `uv` already installed, not on a second machine, and the URL is not pinned, so it follows the `main` branch. It checks the install and the handshake, not the scan results through the Power inside the IDE.
+
 **Not used.** Kiro Web (needs a paid Kiro plan and a GitHub connection to a public repository) and the Kiro mobile app. They are not claimed anywhere in the submission unless that changes.
