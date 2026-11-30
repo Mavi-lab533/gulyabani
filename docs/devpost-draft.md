@@ -1,0 +1,71 @@
+# Gulyabani: Devpost text (draft)
+
+Every number below comes from a recorded run in `measurements/`. Lines marked [PENDING] are filled in only when the work behind them is done. Nothing else may be added without a run behind it.
+
+## Tagline
+
+The ghoul that guards your AI code editor. It reads an extension or a smart contract before you trust it, and tells you what it found, line by line, and what it could not see.
+
+## Inspiration
+
+An extension says "color theme" and the code reads your SSH keys. I wanted a guard that opens the box and compares the label with the contents, and that a non-expert can understand.
+
+## What it does
+
+Gulyabani has two gates and one court.
+
+- **Extension Gate.** Checks an extension on Open VSX (the registry used by Kiro, Cursor and VSCodium) for three things: malicious code, evil twins (a copy of a trusted extension under another publisher) and possession (a trusted extension whose latest update suddenly behaves differently).
+- **Contract Gate.** Reads a Solidity file as text with seventeen rules and a layer that combines weak signals.
+- **The court.** Stage 1 is plain code. When it finds something worth arguing about, two AI agents argue: a Hunter accuses, a Devil's Advocate defends. They may only cite numbered excerpts that code tools extracted. A deterministic Judge decides. An AI never has the last word, and it can never lower what the code found.
+
+Every scan ends with a card a non-expert can read: the verdict, one plain sentence of why, what to do next and the exact lines as evidence. It can also say "I could not check this", and it never calls that clean.
+
+## How we measured it (the part we are proudest of)
+
+A security tool is judged by what it caught, and by how honestly it reports what it missed. So the measurement is a first-class part of the project, and the rules for it are public (`docs/measurement-protocol.md`).
+
+- Sample sets are written down before the first run. Every result file stores the hash of its set.
+- A set whose evidence we read in order to fix a rule becomes a **development set**, and we say so next to its numbers.
+- **Independent contract set:** 115 production files from Solmate, Uniswap v2 and v3, and Aave v3, picked by a rule fixed before scanning. First scan: **18 of 115 (15.7%) were flagged with a medium or high finding.** That is the honest false-alarm figure. We then fixed the general shapes behind the false alarms and got 8 of 115 (7.0%), but that second number is a development number.
+- Development sets: all 143 known-vulnerable contracts have a finding (142 a medium or high one; the last is an ERC-20 approve race we lowered on purpose), and 0 of 18 OpenZeppelin files have a medium or high finding.
+- **Independent extension set:** 3 of 9 popular extensions were flagged on the first scan. Reading them showed address-like numbers inside SVG data, a domain list entry and a dictionary file name. We fixed those shapes and kept one finding on purpose: a build script that downloads with `curl`.
+- [PENDING] Live window: new Open VSX versions listed hour by hour, frozen, scanned and read by hand. Only findings confirmed by hand are reported, and they go to the registry's security team first.
+- AI court on the contract set, current rules: ran on 142 files, no errors, no change to which files are flagged. It raised 25 findings by one step and added 36 low, uncertain suggestions; it lowered nothing. [PENDING] The court on extensions.
+
+## How we built it
+
+Spec-first in Kiro. Steering files hold the honesty rules (no verdict without evidence, unread input is never "clean", English-only project text). Each feature went requirements, design, tasks before code. Two bugfix specs removed false alarms. Two agent hooks check on every save that no code path labels unread input as clean and that no test was marked as expected-to-fail to hide a bug. A read-only auditor agent checks the code against the honesty rules. The project's own MCP server is registered so Kiro can call Gulyabani. Property-based tests (Hypothesis) check things like "the Judge is deterministic" and "a defender can never raise the accusation score". What Kiro did and did not do is recorded plainly in `docs/kiro-usage-log.md`.
+
+## Challenges
+
+- Keeping the AI from becoming the authority. The Judge is code, and the deterministic result is a floor that no AI answer can lower.
+- False alarms. Rules that catch real attacks also fire on proxies, libraries and build scripts. We measure on code we have not read, report the first result, and disclose every rule changed afterwards.
+- Hostile text. An extension can contain text addressed to the AI reviewer. Text inside an extension is data, never instruction, and such text earns a red flag.
+
+## Accomplishments
+
+- A false-alarm figure on code nobody tuned for, published with its first result and its caveat.
+- A court where every claim must quote lines that exist, or it is thrown out.
+- Two gates sharing one court and one card format.
+
+## What we learned
+
+Honest numbers are harder and more convincing than good numbers. Reading the first result of an independent set teaches more than any amount of tuning on a set you already read.
+
+## What Gulyabani does not do
+
+It never runs extension code, so it cannot see what a server sends an extension later. It does not compile contracts or see bytecode, other files or chain state. Neither gate can see key compromise or account takeover. The full list is in `docs/what-it-does-not-cover.md` and `docs/contract-gate-limits.md`.
+
+## What's next
+
+More independent sets, a third extension set before any claim about unseen extensions, and reporting confirmed live-window findings to Open VSX first.
+
+## Built with
+
+Python 3.12, FastAPI, Typer, Hypothesis, Kiro (steering, specs, hooks, agent, skill, MCP), Open VSX API.
+
+## Links
+
+- Repository: https://github.com/Mavi-lab533/gulyabani (public with the MIT license at submission)
+- Demo video: [PENDING]
+- Live demo: [PENDING]

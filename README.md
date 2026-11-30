@@ -73,7 +73,7 @@ Every number here comes from a recorded run of one harness, on sample sets that 
 
 | Set | Result | What it is |
 |---|---|---|
-| 143 known-vulnerable contracts (SmartBugs Curated, whole set) | 143 flagged | Development set: rules were extended in three rounds until nothing was left unflagged ([changes](docs/contract-gate-changes-2.md)). A flag does not mean the rule matched the vulnerability the dataset annotated. |
+| 143 known-vulnerable contracts (SmartBugs Curated, whole set) | 143 with a finding, 142 with a medium or high finding | Development set: rules were extended in three rounds until nothing was left unflagged ([changes](docs/contract-gate-changes-2.md)). The one file left with only a low note is an ERC-20 `approve` race, which we lowered on purpose (see the independent set below). A flag does not mean the rule matched the vulnerability the dataset annotated. |
 | 18 OpenZeppelin v5.7.0 files | 0 with a medium or high finding | Development set. 9 of the 18 carry low-level notes. |
 | **115 files from Solmate, Uniswap v2/v3, Aave v3 (independent)** | **18 of 115 flagged (15.7%) before any rule change** | First scan, nothing read beforehand. After we fixed the general shapes behind the false alarms, 8 of 115 (7.0%). That second number is now a development number. |
 
@@ -94,7 +94,7 @@ New Open VSX versions are listed hour by hour from a fixed start, then frozen, d
 
 ### AI court
 
-The court is measured separately from the rules. An earlier run on the contract set (older rules) showed the AI adding only low, uncertain suggestions and changing no flagged count. _Pending: the run on the current rules._
+The court is measured separately from the rules. On the contract set with the current rules (`run-20261130T061937Z-ai.jsonl`), the court ran on 142 files with no error and 3 retries. It changed no verdict set: the same 142 of 143 known-bad files and 0 of 18 OpenZeppelin files have a medium or high finding as without AI. In 32 of the 161 files it changed the findings: it raised 25 findings by one step and added 36 low, uncertain suggestions. It lowered nothing, as designed. It has not yet been measured on extensions with a model reading real archives.
 
 ### Reproduce
 

@@ -58,7 +58,7 @@ fair things to look at:
 
 ## Did the changes cost us anything?
 
-On the earlier sets, nothing was lost: 143 of 143 known-bad contracts are still flagged, the 18
+On the earlier sets, one thing was lost and the rest held: 142 of 143 known-bad contracts still have a medium or high finding (143 of 143 still have some finding). The one that dropped is SmartBugs `front_running/ERC20.sol`: its only finding is the ERC-20 `approve` overwrite, which we lowered from medium to low because Solmate and Uniswap code has the same trait. The 18
 OpenZeppelin files still have 0 medium or high findings (9 of them carry low findings, as
 before), and 369 tests pass. Ten new tests (`test_contract_gate_ruleset13.py`) each pair a case
 that must stay quiet or low with a twin that must still be reported.
