@@ -1,6 +1,6 @@
 {
   "name": "gulyabani-audit",
-  "description": "Three independent, read-only reviews of one saved X-Ray Card (Hunter, Devil's Advocate, card auditor), then one merged report. DRAFT: written from the public Kiro workflow documentation, not yet checked with validate_workflow. It is a second look inside Kiro; it does not replace the Gulyabani court.",
+  "description": "Three independent, read-only reviews of one saved X-Ray Card (Hunter, Devil's Advocate, card auditor), then one merged report. DRAFT: written from the public Kiro workflow documentation; the first validation (run_workflow schema check, 2026-11-30) rejected an earlier version that used previous.output after a parallel node. It is a second look inside Kiro; it does not replace the Gulyabani court.",
   "inputs": {
     "card_path": "file"
   },
@@ -34,7 +34,7 @@
       "type": "step",
       "id": "report",
       "agent": "gulyabani-report-writer",
-      "prompt": "Merge the three reviewer reports below into one short report. If any report is missing or failed, say so first.\n\n{{previous.output}}"
+      "prompt": "Merge the three reviewer reports below into one short report. If a report is missing, empty or failed, say so first.\n\nHUNTER REPORT:\n{{hunter.output}}\n\nDEVIL'S ADVOCATE REPORT:\n{{devils-advocate.output}}\n\nCARD AUDITOR REPORT:\n{{card-auditor.output}}"
     }
   ]
 }
