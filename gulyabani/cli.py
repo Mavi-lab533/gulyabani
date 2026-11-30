@@ -29,6 +29,8 @@ from pydantic import ValidationError
 
 from gulyabani.config import Settings
 from gulyabani.ingester import parse_semver
+from gulyabani.kiro_setup import MCP_SNIPPET, KiroSetupError
+from gulyabani.kiro_setup import setup as run_kiro_setup
 from gulyabani.models import OUTPUT_VERDICT_COULD_NOT_BE_CHECKED, GulyabaniError, XRayCard
 from gulyabani.pipeline import EXTENSION_ID, PipelineError, map_exception, run_scan
 from gulyabani.scrub import scrub
@@ -271,6 +273,33 @@ def scan_contract(
 def _contract_output_verdict(card: XRayCard) -> str:
     return "findings" if card.contract_verdict == "findings" else (
         OUTPUT_VERDICT_COULD_NOT_BE_CHECKED if card.contract_verdict == OUTPUT_VERDICT_COULD_NOT_BE_CHECKED else "none"
+    )
+
+
+@app.command("kiro-setup")
+def kiro_setup(
+    project: Annotated[str | None, typer.Argument(help="Project folder to set up. Default: the current folder.")] = None,
+    force: Annotated[bool, typer.Option("--force", help="Overwrite files that already exist.")] = False,
+    dry_run: Annotated[bool, typer.Option("--dry-run", help="Show what would be written. Writes nothing.")] = False,
+) -> None:
+    """Write the Kiro steering file and a read-only card-reader agent into a project's .kiro/ folder."""
+    from pathlib import Path
+
+    try:
+        result = run_kiro_setup(Path(project or "."), force=force, dry_run=dry_run)
+    except KiroSetupError as exc:
+        raise _fail(str(exc)) from exc
+    verb = "Would write" if dry_run else "Wrote"
+    for rel in result.written:
+        typer.echo(f"{verb} {rel.as_posix()}")
+    for rel in result.skipped:
+        typer.echo(f"Skipped {rel.as_posix()} (already exists; use --force to overwrite)")
+    typer.echo(
+        "\nNot written by this command, add by hand if you want them:\n"
+        "- To let Kiro call Gulyabani, add this to .kiro/settings/mcp.json:\n"
+        f"{MCP_SNIPPET}\n"
+        "- Permission rules are personal settings; allow only the gulyabani read tools you trust.\n"
+        "- Consider a .kiroignore line for folders that hold unpacked extensions you have not reviewed."
     )
 
 
