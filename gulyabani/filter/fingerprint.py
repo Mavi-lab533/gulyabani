@@ -524,6 +524,7 @@ def detect_possession(
     allowlist: Iterable[str] | None = None,
     added_lines: list[AddedLine] | None = None,
     target_archive: ArchiveContents | None = None,
+    prior_archive: ArchiveContents | None = None,
     settings: Settings | None = None,
 ) -> Signal | None:
     """The Possession signal for a version pair, or None (Req 3.3, 3.4, 3.6, 20.5).
@@ -539,7 +540,7 @@ def detect_possession(
         return None
     from gulyabani.version_diff import locate_class_lines, url_allowlist
 
-    hosts = url_allowlist(target_archive) if allowlist is None else frozenset(h.lower() for h in allowlist)
+    hosts = url_allowlist(target_archive, prior=prior_archive) if allowlist is None else frozenset(h.lower() for h in allowlist)
     gained = gained_classes(prior_fp, target_fp, hosts)
     if not gained:
         return None

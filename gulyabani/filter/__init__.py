@@ -215,6 +215,7 @@ class FilterRunner:
             target_fp,
             added_lines=context.added_lines,
             target_archive=context.archive,
+            prior_archive=context.prior_archive,
             settings=self.settings,
         )
         return [signal] if signal else []

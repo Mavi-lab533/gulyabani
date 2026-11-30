@@ -181,15 +181,22 @@ def _manifest_of(archive: ArchiveContents) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def url_allowlist(archive: ArchiveContents | None = None, extra: Iterable[str] = ()) -> frozenset[str]:
+def url_allowlist(
+    archive: ArchiveContents | None = None, extra: Iterable[str] = (), prior: ArchiveContents | None = None
+) -> frozenset[str]:
     """Hosts that never count as a new network host (Req 5.3).
 
-    The default list, `extra`, and the hosts of the manifest's own `repository`
-    and `homepage` when an archive is given.
+    The default list, `extra`, and the hosts of the manifest's own `repository` and `homepage` when an
+    archive is given. The manifest is written by the extension's author, so a new version could name its own
+    server there. When the earlier version's archive (`prior`) is given, only a host that the earlier manifest
+    already declared is exempt (audit finding 4a, rule 8).
     """
     hosts = {h.lower() for h in (*DEFAULT_URL_ALLOWLIST, *extra)}
     if archive is not None:
-        hosts |= manifest_hosts(_manifest_of(archive))
+        own = manifest_hosts(_manifest_of(archive))
+        if prior is not None:
+            own &= manifest_hosts(_manifest_of(prior))
+        hosts |= own
     return frozenset(hosts)
 
 

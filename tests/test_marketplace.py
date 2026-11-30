@@ -100,9 +100,10 @@ def test_same_repository_is_not_a_twin() -> None:
     assert result.signal is None and result.note is None
 
 
-def test_same_display_name_is_not_a_twin() -> None:
+def test_same_display_name_with_another_repository_is_a_twin() -> None:
+    """Audit finding 4b: copying the display name proves nothing, so it no longer clears the check."""
     result, _ = run_check("yaml", "https://github.com/someone-else/fork")
-    assert result.signal is None
+    assert result.signal is not None and result.signal.signal_type == "evil_twin"
 
 
 def test_different_repository_and_name_is_a_twin() -> None:

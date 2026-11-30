@@ -129,10 +129,6 @@ def normalize_repo_url(url: str | None) -> str:
     return text[:-4] if text.endswith(".git") else text
 
 
-def _norm_name(text: str | None) -> str:
-    return " ".join((text or "").casefold().split())
-
-
 @dataclass(frozen=True)
 class TwinResult:
     signal: Signal | None
@@ -165,10 +161,9 @@ def check_evil_twin(
         normalize_repo_url(own_repository)
         and normalize_repo_url(own_repository) == normalize_repo_url(original.repository)
     )
-    same_name = bool(
-        _norm_name(own_display_name) and _norm_name(own_display_name) == _norm_name(original.display_name)
-    )
-    if same_repo or same_name:
+    # A copy reuses the original's display name, so the name alone proves nothing (audit finding 4b, rule 8). The same
+    # repository link clears the check because a different owner behind that link is caught by the GitHub owner check.
+    if same_repo:
         return TwinResult(None, None)
     text = (
         f"The Marketplace has '{namespace}.{name}' ('{original.display_name}', source "

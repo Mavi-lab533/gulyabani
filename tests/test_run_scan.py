@@ -290,7 +290,7 @@ def test_everything_is_saved_under_the_version_key(tmp_path: Path) -> None:
         vid = "acme.tool@1.0.0"
         assert store.load_card(conn, vid) == card
         stored = store.load_verdict(conn, vid)
-        assert stored is not None and stored.ruleset_version == RULESET_VERSION == "10"  # raised after the independent set (was "9" for the first measurement)
+        assert stored is not None and stored.ruleset_version == RULESET_VERSION == "11"  # raised after the live-window review and the audit triage (was "10")
         assert stored.verdict.coverage == card.verdict.coverage
         assert [s.signal_type for s in store.load_signals(conn, vid)] and store.load_grimoire(conn, vid) is not None
         assert store.load_archive_hash(conn, vid) is not None
