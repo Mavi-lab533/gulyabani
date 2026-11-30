@@ -1,0 +1,121 @@
+{
+  "format": 1,
+  "frozen_utc": "2026-11-30T08:18:43Z",
+  "window_start_utc": "2026-11-29T11:04:32Z",
+  "max_per_namespace": 5,
+  "excluded": [],
+  "samples": [
+    {
+      "id": "live:AndreaButtarelli.feega@0.4.1",
+      "kind": "extension",
+      "path": "samples/live/AndreaButtarelli.feega-0.4.1.vsix",
+      "label": "unlabelled",
+      "reason": "live window: latest version published 2026-11-29T18:27:57.929234Z, saved 2026-11-30T08:02:53Z, SHA-256 110cae764d7ea36468796ec7ad98f5d0dc44581b6e78f193fce2844173e7d8a0"
+    },
+    {
+      "id": "live:agentpulselabs.agentpulse-vscode@0.7.0",
+      "kind": "extension",
+      "path": "samples/live/agentpulselabs.agentpulse-vscode-0.7.0.vsix",
+      "label": "unlabelled",
+      "reason": "live window: latest version published 2026-11-28T15:58:16.813991Z, saved 2026-11-30T08:11:51Z, SHA-256 83082f0e02fe0500ded00696ff6a56902e18ee3fe01028795ca88f5b596bbb5d"
+    },
+    {
+      "id": "live:brachya.bisql@0.5.3",
+      "kind": "extension",
+      "path": "samples/live/brachya.bisql-0.5.3.vsix",
+      "label": "unlabelled",
+      "reason": "live window: latest version published 2026-11-29T11:55:56.973604Z, saved 2026-11-30T08:06:18Z, SHA-256 d05c6f5115e1d39d462a1ff59a7bdf2b793bfb9d4f0f10c9ea8aa334254469f6"
+    },
+    {
+      "id": "live:deepsweep-ai.deepsweep@2.0.101",
+      "kind": "extension",
+      "path": "samples/live/deepsweep-ai.deepsweep-2.0.101.vsix",
+      "label": "unlabelled",
+      "reason": "live window: latest version published 2026-11-29T22:36:01.039993Z, saved 2026-11-30T08:17:03Z, SHA-256 0ba8ae3e2c2c9f441f4e51349887fbf26acfa3d638a230d153327e55c43a61b3"
+    },
+    {
+      "id": "live:deepsweep-ai.deepsweep@2.0.102",
+      "kind": "extension",
+      "path": "samples/live/deepsweep-ai.deepsweep-2.0.102.vsix",
+      "label": "unlabelled",
+      "reason": "live window: latest version published 2026-11-30T00:43:46.554604Z, saved 2026-11-30T08:16:48Z, SHA-256 f87e337c2425fa820995224cf12623fd1e89397e1f07802d89994697901c87bc"
+    },
+    {
+      "id": "live:deepsweep-ai.deepsweep@2.0.103",
+      "kind": "extension",
+      "path": "samples/live/deepsweep-ai.deepsweep-2.0.103.vsix",
+      "label": "unlabelled",
+      "reason": "live window: latest version published 2026-11-30T02:34:16.110598Z, saved 2026-11-30T07:57:40Z, SHA-256 9f2e2b55355197779f963166a9cb7b4a8bd1c43b63aabc27fad642c814262d89"
+    },
+    {
+      "id": "live:devtoolora.devtoolora@0.9.0",
+      "kind": "extension",
+      "path": "samples/live/devtoolora.devtoolora-0.9.0.vsix",
+      "label": "unlabelled",
+      "reason": "live window: latest version published 2026-11-28T21:29:16.330818Z, saved 2026-11-30T08:09:40Z, SHA-256 a163bca4c66cf5bb74d6b3f9c5d0a6be08a6871c856ecd37f61acac75e1ca01c"
+    },
+    {
+      "id": "live:devtoolora.devtoolora@0.9.1",
+      "kind": "extension",
+      "path": "samples/live/devtoolora.devtoolora-0.9.1.vsix",
+      "label": "unlabelled",
+      "reason": "live window: latest version published 2026-11-29T18:16:09.443679Z, saved 2026-11-30T08:02:57Z, SHA-256 69b108f54af0787b327aa39c06644921361fc28c818cc7b04507c98b003d0d67"
+    },
+    {
+      "id": "live:groovysecurity.whiteout-ai-governance@1.31.0",
+      "kind": "extension",
+      "path": "samples/live/groovysecurity.whiteout-ai-governance-1.31.0.vsix",
+      "label": "unlabelled",
+      "reason": "live window: latest version published 2026-11-29T01:10:12.307212Z, saved 2026-11-30T08:07:33Z, SHA-256 1f142f2faafa2a2cf6636fd9c7e4d837085e89753954b7b8b3279f4c85d22d0b"
+    },
+    {
+      "id": "live:jzbakh.antigravity-arn-skin@1.1.2",
+      "kind": "extension",
+      "path": "samples/live/jzbakh.antigravity-arn-skin-1.1.2.vsix",
+      "label": "unlabelled",
+      "reason": "live window: latest version published 2026-11-28T22:07:10.839733Z, saved 2026-11-30T08:09:19Z, SHA-256 8845a6e6d70d67ddb829656f1d05808c549d0ee565ad3680769df6c48cbef2f6"
+    },
+    {
+      "id": "live:macle-community.telebirr-miniapp-dev-kit@1.0.2",
+      "kind": "extension",
+      "path": "samples/live/macle-community.telebirr-miniapp-dev-kit-1.0.2.vsix",
+      "label": "unlabelled",
+      "reason": "live window: latest version published 2026-11-28T15:55:27.496052Z, saved 2026-11-30T08:11:52Z, SHA-256 85be5a7d45c2dcc5ee4bb84c1194ee6d7326c54fdbb2fa4ebc04fed7a7ac3c7f"
+    },
+    {
+      "id": "live:mainul-islam.tiermux@3.0.8",
+      "kind": "extension",
+      "path": "samples/live/mainul-islam.tiermux-3.0.8.vsix",
+      "label": "unlabelled",
+      "reason": "live window: latest version published 2026-11-29T18:34:54.337944Z, saved 2026-11-30T08:02:36Z, SHA-256 624a9ef1ff8dfde3bca2a1bb41e10f31d19ffcd62a7f02bdd4e98e8e9e635002"
+    },
+    {
+      "id": "live:reflexor-app.reflexor@0.8.0",
+      "kind": "extension",
+      "path": "samples/live/reflexor-app.reflexor-0.8.0.vsix",
+      "label": "unlabelled",
+      "reason": "live window: latest version published 2026-11-29T00:09:23.091183Z, saved 2026-11-30T08:08:03Z, SHA-256 061a33cb6a8cce4716595c2d981da5012c0c5665d968326e2e96d6017733580a"
+    },
+    {
+      "id": "live:soterai.soterai-ide-guard@1.2.0",
+      "kind": "extension",
+      "path": "samples/live/soterai.soterai-ide-guard-1.2.0.vsix",
+      "label": "unlabelled",
+      "reason": "live window: latest version published 2026-11-29T15:34:55.083166Z, saved 2026-11-30T08:04:22Z, SHA-256 459ec042560b48eb5998a2e1c15c98e8aaeda5571b4218217162430936e1e259"
+    },
+    {
+      "id": "live:xkiro.xkcode@0.2.7",
+      "kind": "extension",
+      "path": "samples/live/xkiro.xkcode-0.2.7.vsix",
+      "label": "unlabelled",
+      "reason": "live window: latest version published 2026-11-29T17:23:27.040781Z, saved 2026-11-30T08:03:30Z, SHA-256 ffaab9d780ac6cd620931e0226faca35f194c7af2eeb339d54e65e225e4ca6b6"
+    },
+    {
+      "id": "live:yss-tazawa.plantuml-markdown-preview@0.9.6",
+      "kind": "extension",
+      "path": "samples/live/yss-tazawa.plantuml-markdown-preview-0.9.6.vsix",
+      "label": "unlabelled",
+      "reason": "live window: latest version published 2026-11-29T10:26:02.140610Z, saved 2026-11-29T11:04:58Z, SHA-256 bc1b98f8bb7d9b3737727b2bce31bd12be82177b5a073d2c94c8fe29f68ab6e0"
+    }
+  ]
+}

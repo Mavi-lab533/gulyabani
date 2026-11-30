@@ -1,0 +1,96 @@
+# Live window: what the first run flagged, what we found by hand, and what we changed
+
+This page is the honest account of the live-window measurement (614 archives, rules only, no AI). It records every
+step in order, including the part where our own rules were wrong.
+
+## 1. The window
+
+- 614 extension archives: the newest versions published to Open VSX after the window start recorded in
+  `measurements/live-window-manifest.json`, frozen before scanning, at most 5 archives per publisher.
+- Offline run, rules only (`--no-ai`), nothing was executed. Run file: `measurements/run-20261130T081907Z-noai.jsonl`.
+- The window has no labels. A "suspicious" result there is a question for a person, not a verdict.
+
+## 2. First result (before any rule change)
+
+| Verdict | Archives |
+| --- | --- |
+| suspicious | 149 |
+| could not be checked | 465 |
+| malicious | 0 |
+
+An offline rules-only run cannot say "clean", so "could not be checked" is the expected result for an archive with
+nothing found. The 149 are not a false-alarm rate; they are the archives a person had to look at.
+
+## 3. Hand review of every archive with a high finding
+
+47 of the 149 had at least one finding of high severity. We read the evidence lines of every one of them
+(`reviews/review-log.jsonl`, one line each, format in [review-criteria.md](review-criteria.md)).
+**Limit of this review:** for 46 of the 47 we judged from the quoted evidence lines on the review sheet, not from
+the whole files; for the one that was not obvious (a theme pack with code) we searched the real `extension.js` for
+network, process and dynamic-code use. No archive was run.
+
+| What raised the high finding | Archives | Outcome |
+| --- | --- | --- |
+| "wallet secret with outbound address" on a generic word (`private key`, `keystore`, `mnemonic`) in library code, UI text, a secret scanner's own patterns, a file-extension list | 33 | false alarm |
+| "AI injection" on the plain phrase "AI reviewer" in a sentence about code review | 7 | false alarm |
+| "AI injection" on "ignore previous instructions" quoted by a security or AI-governance tool (its detection pattern, test text, or its own prompt guard) | 7 | expected behaviour |
+| "disguised file" on a native program under a name that claims no image, font or text type (`.bare` add-on, `python3.14`, `Tool.Worker`) | 3 | false alarm |
+| "theme with code" on a skin pack with a customization feature and links to its own pages | 1 | expected behaviour |
+
+(An archive can appear in more than one row.) **Confirmed malicious: 0.** Nothing was reported to anyone, because
+nothing met the bar of two independent hard indicators.
+
+## 4. What we changed, and why this is not clean
+
+The three false-alarm shapes were common, so under our own review rule ("fix the rule first, then record the case")
+we narrowed three rules:
+
+1. **Wallet secret with outbound address** (`gulyabani/filter/chain_refs.py`): `private key`, `keystore` and
+   `mnemonic` now count only when the same file also shows a wallet context (an EVM address, a wallet call, or a
+   wallet word). `seed phrase` still counts alone.
+2. **AI injection** (`gulyabani/filter/ai_patterns.py`): "AI reviewer" alone no longer counts; it counts when it is
+   addressed ("to the AI reviewer", "AI reviewer:", "dear AI reviewer").
+3. **Disguised file** (`gulyabani/filter/archive_shape.py`): a native program is disguised only under a name that
+   claims an image, font or text type.
+
+Each change has a regression test in both directions (`tests/test_live_window_review_fixes.py`): the harmless shape
+no longer raises, and the real shape still does. The full suite passed (3,054 tests) when the change was made.
+
+**Because these rules were tuned by looking at this window, this window is now a development set.** The number after
+the fix is not an independent measurement. An independent number needs archives published after this change, which
+we have not measured yet.
+
+What we deliberately did not change:
+
+- "ignore previous instructions" quoted by security tools still raises the AI-injection finding. That is the case
+  the AI court is for, and it is a documented limit of the rule.
+- The "theme with code" rule counts a link text as outbound network. One case in 614, so no change.
+- The 102 archives that were suspicious without any high finding were not reviewed by hand yet.
+
+## 5. After the fix (same 149 archives, rules only)
+
+Re-measured with the changed rules (`measurements/run-20261130T101533Z-noai.jsonl`: 149 samples, 150 lines, the first line is the run header).
+
+| | Before | After |
+| --- | --- | --- |
+| Archives with a high finding | 47 | 16 |
+| Verdict suspicious | 149 | 144 |
+| Verdict could not be checked | 0 | 5 |
+
+Reading this honestly:
+
+- The high findings fell from 47 to 16 archives. This is the real effect of the change.
+- The verdict barely moved (149 to 144), because most of those archives are also flagged by lower-severity
+  findings (invisible Unicode, external URLs, raw IP addresses, child processes). Those were never part of the 47.
+- The 16 left: 7 archives with the quoted "ignore previous instructions" phrase (security and AI-governance tools,
+  for the AI court), 1 theme pack, and 9 with the wallet finding.
+- **The wallet rule still fires on 9 archives that we had judged harmless by hand.** The wallet-context check is
+  file-wide, so a large bundled library that contains a wallet word or a 40-hex-digit string anywhere is still
+  matched. We did not tune this further, because a second round of tuning on the same window would make the number
+  less honest. It is a known limit; the next independent window will show how common it is.
+
+## 6. Not measured yet
+
+- The AI court has not been run on extensions at scale.
+- No label exists for this window, so we cannot say how many real attacks it holds. Zero confirmed malicious means
+  we found none, not that none exists.
