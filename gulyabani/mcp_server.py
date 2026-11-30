@@ -307,7 +307,7 @@ def list_malicious_entries(settings: Settings) -> dict[str, Any]:
         }
     ids, fetched = saved
     age = int((datetime.now(UTC) - fetched).total_seconds())
-    stale = age > settings.malicious_list_max_age_s
+    stale = age >= settings.malicious_list_max_age_s  # same boundary as malicious_list_info
     note = "This is the saved copy. Nothing was fetched."
     if stale:
         note = (

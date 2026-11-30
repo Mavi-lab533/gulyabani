@@ -24,6 +24,9 @@ MANIFEST = {"name": "tool", "publisher": "acme", "version": "1.0.0", "main": "./
 HARMLESS = {"extension/main.js": "console.log('hello');\n"}
 RISKY = {"extension/main.js": 'const cp = require("child_process");\ncp.exec("curl " + userInput);\n'}
 
+# A real list is never empty and the parser rejects an empty one, so the fake list always has one unrelated entry.
+FIXTURE_LIST_ENTRY = "fixture.unrelated-entry"
+
 
 def vsix(files: dict[str, str | bytes], manifest: dict[str, Any] | None = None) -> bytes:
     return make_vsix({"extension/package.json": json.dumps(manifest or MANIFEST), **files})
@@ -66,7 +69,7 @@ def network(
         if log is not None:
             log.append(url)
         if "extension-control/extensions.json" in url:
-            return httpx.Response(500) if list_fails else httpx.Response(200, json={"malicious": listed or []})
+            return httpx.Response(500) if list_fails else httpx.Response(200, json={"malicious": listed or [FIXTURE_LIST_ENTRY]})
         if "/-/search" in url:
             return httpx.Response(200, json={"extensions": []})
         if "extensionquery" in url:

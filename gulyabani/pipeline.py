@@ -392,6 +392,14 @@ def run_scan(
         raise map_exception(error) from None
 
 
+# A reused card repeats only the archive-based results. The registry checks depend on registry state, which can
+# change while the archive stays the same (audit finding 1a), so the card says they were not repeated.
+REUSED_CARD_NOTE = (
+    "This card was reused from an earlier scan of the same archive. The checks that depend on registry data "
+    "(publisher change, Evil Twin, name collision) were not repeated; scan again with a changed ruleset to repeat them."
+)
+
+
 @dataclass
 class _Context:
     conn: sqlite3.Connection
@@ -461,6 +469,7 @@ def _try_cache(ctx: _Context, archive: ArchiveContents, no_ai: bool = False,
     card = replace(
         card, debate_summary=decision.card.debate_summary, ai_unavailable=decision.card.ai_unavailable,
         ai_court_note=_reused_court_note(decision.card.ai_court_note, no_ai, ai_skip_reason),
+        notes=[*card.notes, REUSED_CARD_NOTE],
     )
     return with_chain_references(card, archive)
 

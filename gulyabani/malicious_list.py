@@ -52,7 +52,12 @@ def parse_malicious_list(body: bytes) -> list[str]:
             raise TypeError("'malicious' must be a list of strings")
     except (ValueError, KeyError, TypeError) as exc:
         raise IngestError(f"The Open VSX malicious list has an unexpected format: {exc}") from None
-    return [i.strip() for i in items if i.strip()]
+    entries = [i.strip() for i in items if i.strip()]
+    if not entries:
+        # A list with no entries is not a valid copy: the real list is never empty, and an empty one would
+        # make every lookup answer "not listed" with no skipped-check line (audit finding 1b).
+        raise IngestError("The Open VSX malicious list has an unexpected format: it has no entries.")
+    return entries
 
 
 def fetch_malicious_list(http: SafeHttp, url: str = MALICIOUS_LIST_URL) -> list[str]:

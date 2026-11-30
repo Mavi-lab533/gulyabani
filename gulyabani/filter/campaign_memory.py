@@ -29,6 +29,7 @@ from urllib.parse import urlsplit
 
 from gulyabani.filter.fingerprint import extract_endpoints
 from gulyabani.models import ArchiveContents, GulyabaniError, Signal
+from gulyabani.quotes import clip_head
 
 EntryType = Literal["endpoint", "hash"]
 AddResult = Literal["added", "duplicate", "rejected"]
@@ -202,7 +203,7 @@ def _signal(path: str, line: int | None, value: str, entry_type: str, campaign: 
         severity="high",
         file_path=path,
         line_number=line,
-        evidence_text=text[:EVIDENCE_MAX_CHARS],
+        evidence_text=clip_head(text, EVIDENCE_MAX_CHARS),  # a cut text ends with "…"
         extra={"matched_value": value, "entry_type": entry_type, "campaign_name": campaign},
     )
 

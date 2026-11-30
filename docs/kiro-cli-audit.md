@@ -123,4 +123,22 @@ Nothing else turned up for this check. The prompt boundary is sound: `build_untr
 
 ## Triage
 
-_Pending: each finding is read against the code and marked fixed, kept on purpose (with the reason) or not a bug._
+Each finding was read against the code on 2026-11-30 (reading only; the audit's line numbers were checked and held).
+Five were fixed and have regression tests in `tests/test_audit_triage_fixes.py`; the full suite passes (3,076 tests).
+The rest are written down as open limits instead of being hidden.
+
+| # | Finding | Status | What was done or why not |
+|---|---|---|---|
+| 1a | A reused card skips the registry-based identity checks | **Mitigated, not fixed** | Confirmed: the identity checks (publisher change, Evil Twin, name collision) run only in a full scan and a reused card repeats their stored result. A reused card now says so in its notes (`REUSED_CARD_NOTE`). Re-running them on every cache hit would need network calls the cache exists to avoid. |
+| 1b | An empty malicious list is accepted as a valid copy | **Fixed** | `parse_malicious_list` now rejects a list with no entries, so the stale copy is used and the card says so. |
+| 1c | MCP tool and pipeline disagree on when the list is stale | **Fixed** | Both use `>=` now. |
+| 2a | Labels added by the bundle builder count as a verbatim quote | **Fixed** | The Judge checks quotes against the excerpt without the "added in this version" and "[dense file]" labels. |
+| 2b | Campaign-link evidence is cut without a mark | **Fixed** | The evidence uses the shared `clip_head`, so a cut text ends with "…". |
+| 2c | A finding with a file but no line shows as "registry data" | **Open** | Confirmed in `xray_card.py`: such a signal is rewritten to the metadata path and loses its file name. The text is made by code, not quoted from the file, so the card is not wrong about the claim, but it hides where the evidence came from. To do. |
+| 2d | The Possession finding has no file, line or quote | **Open** | Confirmed: the file and line pairs are computed in `fingerprint.py` but the card does not cite them. To do. |
+| 3a | The Judge writes fixed confidence values (1.0, 0.8, 0.7) | **Kept on purpose** | They are an internal evidence-strength score. The JSON output carries `internal_score_note` saying it is not a probability, and the human-readable card never shows a number (`models.py`, `xray_card.py`). A "clean" with 1.0 can still be misread in raw JSON; this is a known trade-off. |
+| 4a | The manifest's own `repository` and `homepage` hosts are exempt | **Open, important** | Confirmed: `url_allowlist` adds the scanned extension's own manifest hosts, which its author controls. A new version that sets `homepage` to its server would not gain the new-network-host class. Fixing it means using only the hosts the earlier version already declared, which changes the fingerprint logic; it is not done yet and is listed as a limit. |
+| 4b | A copied display name or repository link clears an Evil Twin | **Open, needs a decision** | A design choice that conflicts with the "text inside an extension is not evidence" rule. Not changed. |
+| 4c | The red-flag filter for defenders is incomplete | **Open, not verified** | Read but not reproduced with a test. |
+
+Findings 4a and 4b are the ones a jury could ask about; they are real weaknesses and we report them as such.

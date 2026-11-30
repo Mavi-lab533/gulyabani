@@ -34,7 +34,7 @@ from dataclasses import dataclass, replace
 
 from gulyabani.config import Settings
 from gulyabani.constants import COVERAGE_CAP_CONFIDENCE
-from gulyabani.court.windows import cap_text, shown_range
+from gulyabani.court.windows import DENSE_LABEL, DIFF_NOTE, cap_text, shown_range
 from gulyabani.models import (
     AgentResponse,
     Coverage,
@@ -242,7 +242,7 @@ def assess_claim(
                 "such text is never proof of innocence, so it was not counted."
             )
         quotes = kept
-    proven = [n for n in existing if any(q in bundle.get(n).text for q in quotes)]  # type: ignore[union-attr]
+    proven = [n for n in existing if any(q in _code_text(bundle.get(n).text) for q in quotes)]  # type: ignore[union-attr]
     lost = [n for n in existing if n not in proven]
     if lost:
         notes.append(f"{role} cited excerpts {lost} without a verbatim quote from them; those citations were dropped.")
@@ -250,6 +250,16 @@ def assess_claim(
         first = _clip(response.reasons[0]) if response.reasons else "(no reason given)"
         notes.insert(0, f"{UNPROVEN}{role} said {response.verdict} with no quoted evidence. Claim: {first}")
     return Claim(role, response, tuple(proven), tuple(notes))
+
+
+_DENSE_LABEL_START = DENSE_LABEL.split("{", 1)[0]
+
+
+def _code_text(text: str) -> str:
+    """The excerpt text without the labels the bundle builder adds, so a label is never a "verbatim quote"."""
+    return "\n".join(
+        line for line in text.split("\n") if line.strip() != DIFF_NOTE and not line.strip().startswith(_DENSE_LABEL_START)
+    )
 
 
 # --- confidence --------------------------------------------------------------------------------------------------
