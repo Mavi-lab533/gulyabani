@@ -233,6 +233,9 @@ A security tool earns trust by stating its limits. This page lists what Gulyaban
 - **The scan prints nothing until it finishes.** There is no progress line.
 - **A trailing newline in an extension ID was accepted by an earlier check** (`$` matches before a final newline). The ID rules now use `\Z`, in both the pipeline and the ingester, and a test covers it.
 
+- **`kiro-setup` writes only three text files and leaves your own settings alone.** It does not edit `.kiro/settings/mcp.json`, permission rules or `.kiroignore`; it prints what to add. It skips a file that already exists (use `--force` to overwrite), so an old copy of the steering file stays until you ask for a new one. It was written from the public Kiro documentation and tested by reading the files back; it was not loaded into a second Kiro installation, so it is not shown that Kiro applies the steering or finds the agent in every surface (IDE, CLI).
+- **The card-reader agent only explains; it does not verify more than it can read.** It can open plain files, so for an extension that exists only as a `.vsix` archive it cannot check the quoted lines and says so. It never says an extension is safe, but that is an instruction in a prompt, not a guarantee.
+
 ## Group 18: HTTP endpoint limits
 - **No login, no rate limit, no queue.** `POST /scan` lets anyone who can reach it start a scan. A scan makes outgoing requests and can spend AI credits. Run it only on a machine you control, on localhost or a private network, and never expose it to the internet as it is.
 - **Start it with `uv run gulyabani serve`.** The command runs `gulyabani.api:app` with Uvicorn and accepts only a loopback host (`127.0.0.1`, `::1`, `localhost`). Any other host is refused with exit code 2. Starting Uvicorn yourself with another host skips this check.

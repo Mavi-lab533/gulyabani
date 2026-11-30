@@ -83,4 +83,12 @@ entation's two-step example.
 
 The Power's MCP config (`power/gulyabani/mcp.json`) starts the server with `uvx --from git+https://github.com/Mavi-lab533/gulyabani gulyabani-mcp`. After the repository was made public it was started that way from an empty temporary folder, with a real MCP handshake (`initialize`, then `tools/list`): the handshake succeeded, the server reported itself as `gulyabani` 0.1.0 and listed four tools (`scan_archive`, `scan_contract`, `list_malicious_entries`, `explain_verdict`). First install, with downloads, took about 30 seconds; a second start took about 3 seconds. Limits: this was run on the author's own machine (Windows) with `uv` already installed, not on a second machine, and the URL is not pinned, so it follows the `main` branch. It checks the install and the handshake, not the scan results through the Power inside the IDE.
 
+## `gulyabani kiro-setup` (added 2026-11-30)
+
+A command that writes Kiro project files for a person who uses Gulyabani: `.kiro/steering/gulyabani-read-the-card.md` (always included; how to read an X-Ray Card honestly) and the read-only agent `gulyabani-card-reader` in the IDE format (`.md`) and the CLI format (`.json`, read tool only). It never overwrites an existing file without `--force`, refuses a path that leaves the project folder (including a symbolic link), and prints, but does not write, the MCP config, permission rules and `.kiroignore` advice.
+
+- **Who wrote it:** the command and its nine tests were written by Claude outside Kiro, from the public Kiro documentation, and reviewed by running the full suite (3091 passed). Kiro did not write this feature.
+- **What was checked:** the nine tests read the written files back (steering text, both agent formats, read-only tool lists), the keep-unless-forced rule, the dry run, the outside-the-folder refusal and the one-line error. The command was also run once on an empty folder and wrote the three files.
+- **What was not checked:** the written files were not loaded into a second Kiro installation, so it is not shown that Kiro picks up the agent under that name or applies the steering in every surface. The symbolic-link test is skipped on a system that does not allow symbolic links.
+
 **Not used.** Kiro Web (needs a paid Kiro plan and a GitHub connection to a public repository) and the Kiro mobile app. They are not claimed anywhere in the submission unless that changes.

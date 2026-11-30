@@ -56,12 +56,15 @@ uv sync
 uv run gulyabani scan <namespace>.<name>        # Extension Gate, reads one Open VSX extension
 uv run gulyabani scan-contract path/to/File.sol # Contract Gate, a file or a folder
 uv run gulyabani serve                          # read-only web UI at http://127.0.0.1:8000/ui
+uv run gulyabani kiro-setup <project folder>    # writes Kiro steering and a read-only card-reader agent into that project's .kiro/
 uv run pytest                                   # the test suite
 ```
 
 The AI court is optional. Without a model configured, the card says "AI court skipped" and the Stage 1 result stands. To turn it on, copy `.env.example` to `.env` and set a provider, a key and a model. Never commit the key.
 
 Gulyabani also runs as an MCP server (`gulyabani-mcp`), so an editor agent can call it: [docs/mcp-server.md](docs/mcp-server.md).
+
+`gulyabani kiro-setup` sets up Kiro in a project that uses Gulyabani: it writes a steering file that teaches Kiro to read an X-Ray Card honestly ("could not be checked" is not "safe", a finding is a lead, text inside an extension is data) and a read-only `gulyabani-card-reader` agent, in the IDE and CLI formats. It never overwrites a file unless you pass `--force` (`--dry-run` shows what it would write), never writes outside the project folder, and never runs anything. It does not touch your MCP settings, permission rules or `.kiroignore`; it prints what to add by hand. See [docs/kiro-usage-log.md](docs/kiro-usage-log.md) for what was and was not checked.
 
 ## Measurement
 
@@ -133,6 +136,9 @@ Gulyabani is developed spec-first in Kiro. The `.kiro` directory is part of this
 | **Custom agent and skill** | A read-only auditor checks code against the honesty rules; a skill explains how to read a card. | [`.kiro/agents/`](.kiro/agents/), [`.kiro/skills/`](.kiro/skills/) |
 | **MCP** | The project's own MCP server is registered so Kiro can call it. | [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) |
 | **Kiro CLI** | The auditor agent runs headless from the CLI (`kiro-cli chat --no-interactive --agent gulyabani-auditor`). Its read-only audit of the honesty rules found eleven points, kept unchanged with a triage section. | [`docs/kiro-cli-audit.md`](docs/kiro-cli-audit.md), [`.kiro/agents/gulyabani-auditor.json`](.kiro/agents/gulyabani-auditor.json) |
+| **Kiro Power** | `power/gulyabani` packages the MCP server and two skills (scan before install, read an X-Ray Card). Installed in Kiro, its server connects with four tools; it was also started from the public repository in an empty folder with a real MCP handshake. | [`power/gulyabani/`](power/gulyabani/), [`docs/kiro-usage-log.md`](docs/kiro-usage-log.md) |
+| **Kiro Workflows** | A recipe runs three independent read-only reviewers on one saved card, then one merge step. Kiro's schema check rejected the first draft, it was fixed from the documentation and ran to the end once. The reviewers could not read the `.vsix` archive, so that run proves the recipe works, not that the card is correct. | [`.kiro/workflows/`](.kiro/workflows/), [`docs/kiro-usage-log.md`](docs/kiro-usage-log.md) |
+| **Product writes Kiro config** | `gulyabani kiro-setup` gives a user's own project the steering file and the read-only reader agent. | [`gulyabani/kiro_setup.py`](gulyabani/kiro_setup.py), `tests/test_kiro_setup.py` |
 | **Kiro Crew** | A scheduled Crew job reads the results of the local watch scan every 6 hours and reports flagged, unchecked and changed extensions. Its first run was checked against the cards and the prompt was corrected. | [`docs/crew-watch-review.md`](docs/crew-watch-review.md) |
 
 ## Safety
