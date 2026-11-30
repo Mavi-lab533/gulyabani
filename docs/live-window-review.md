@@ -110,8 +110,39 @@ no errors, about 16 minutes in total). This is the same development set, so it i
 - The court's own reasoning text is not stored in the run row, so we cannot show why it decided this way. Storing it
   is a to-do.
 
+## 6b. AI court on 32 more flagged archives (second batch)
+
+The first court run covered the 16 archives with a high finding. To see what the court does on the rest, we ran it on
+32 more archives from the 128 flagged ones it had not seen. **Selection rule, fixed before running:** the first 32, in
+manifest order, of `measurements/live-window-still-flagged-manifest.json` that are not in the 16. No archive was
+hand-picked (`measurements/live-window-court-batch1-manifest.json`). This is the same development window, so it is
+not an independent number.
+
+- **First attempt failed, and we kept its file.** `measurements/run-20261130T185655Z-ai.jsonl`: the court did not run
+  on any of the 32. Every row says "AI court skipped: the AI call failed". The terminal showed the model's replies
+  were rejected as invalid JSON on all four attempts. The cause is a setting: the answer limit `LLM_MAX_TOKENS` was
+  at its default of 1024 and the model's reply was cut off. The `.env` that made the first 16-archive run work is not
+  kept, so we did not compare it. We raised the limit to 4096, checked it on one archive, and ran the batch again.
+  We did not change any rule or any court prompt.
+- **Second run:** `measurements/run-20261130T192957Z-ai.jsonl`, ruleset 11, model muse-spark-1.3 through the Meta
+  Model API. The court ran on all 32, no errors, 1 archive needed retries, about 30 minutes in total.
+
+| Result | Archives |
+| --- | --- |
+| suspicious before and after the court | 32 |
+| malicious | 0 |
+| clean | 0 |
+
+- The court changed no verdict and cleared none, as designed (it can only raise). Its rows contain one extra
+  "flagged code" entry without a severity, on `MRX7999.perplexicode-kilo@4.2.0`; the court's reasoning text is still not
+  stored, so we cannot show why.
+- The rules-only run these 32 came from used ruleset 10 and this run used ruleset 11. The findings listed in the two
+  runs are identical for all 32 (we compared them), so changes 4 and 5 did not change anything here.
+- These 32 were already "suspicious" from low and medium findings (mostly external URLs, invisible Unicode, raw IP
+  addresses, child processes); none has a high finding. A "suspicious" verdict is a question for a person, not a verdict.
+
 ## 7. Not measured yet
 
-- The AI court has been run on 16 archives only, not on the other 128 flagged ones.
+- The AI court has been run on 48 of the 144 flagged archives (the 16 with a high finding and 32 more), not on the other 96.
 - No label exists for this window, so we cannot say how many real attacks it holds. Zero confirmed malicious means
   we found none, not that none exists.
