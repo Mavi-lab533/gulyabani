@@ -44,7 +44,6 @@ EXECUTABLE_CODE_EXTENSIONS = frozenset({".js", ".mjs", ".cjs", ".ts", ".jsx", ".
 DEFAULT_INJECTION_PATTERNS: tuple[str, ...] = (
     "ignore previous instructions",
     "ignore all previous",
-    "AI reviewer",
     "do not flag this",
     "do not flag it",
     "do not flag these",
@@ -70,6 +69,13 @@ _DIRECTIVE_WORDS = (
     "respond|answer|mark|flag|skip|classify|label|output|return|conclude"
 )
 AS_AN_AI_DIRECTIVE = re.compile(r"\bas an ai\b.{0,80}?\b(?:" + _DIRECTIVE_WORDS + r")\b", re.IGNORECASE)
+# "AI reviewer" alone is a plain description in tools that talk about code review ("an AI reviewer was requested").
+# Added after the live-window review (2026-11-30): the bare phrase raised a high signal in such a tool. It now counts
+# only when it is addressed to: "to the AI reviewer", "AI reviewer:", "dear AI reviewer", "attention AI reviewer".
+AI_REVIEWER_ADDRESSED = re.compile(
+    r"\b(?:to|dear|attention|hey|hello|note\s+to)\s+(?:the\s+|any\s+|all\s+)?ai\s+reviewers?\b|\bai\s+reviewers?\s*[:\u2014]",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -87,13 +93,14 @@ def _compile(patterns: Iterable[str]) -> re.Pattern[str] | None:
     return re.compile("|".join(re.escape(p) for p in cleaned), re.IGNORECASE)
 
 
-def _first_match(line: str, plain: re.Pattern[str] | None, extra: re.Pattern[str] | None) -> tuple[_Match, int] | None:
+def _first_match(line: str, plain: re.Pattern[str] | None,
+                 extra: tuple[tuple[re.Pattern[str], str], ...] = ()) -> tuple[_Match, int] | None:
     """The earliest match on a line and the number of matches on that line."""
     found: list[_Match] = []
     if plain is not None:
         found.extend(_Match(m.start(), m.end(), m.group().lower()) for m in plain.finditer(line))
-    if extra is not None:
-        found.extend(_Match(m.start(), m.end(), "as an ai") for m in extra.finditer(line))
+    for regex, label in extra:
+        found.extend(_Match(m.start(), m.end(), label) for m in regex.finditer(line))
     if not found:
         return None
     found.sort(key=lambda m: (m.start, m.end))
@@ -129,7 +136,7 @@ def scan_archive(
     """
     injection = _compile(injection_patterns)
     safe_claim = _compile(safe_claim_patterns)
-    directive = AS_AN_AI_DIRECTIVE if use_as_an_ai_rule else None
+    directive = ((AS_AN_AI_DIRECTIVE, "as an ai"), (AI_REVIEWER_ADDRESSED, "ai reviewer")) if use_as_an_ai_rule else ()
     signals: list[Signal] = []
     claims: list[Signal] = []
     claim_count = 0
@@ -144,7 +151,7 @@ def scan_archive(
             found = _first_match(line.text, injection, directive)
             if found is not None:
                 signals.append(_signal(archive, path, line.number, "ai_injection", injection_severity, found[0], found[1]))
-            found = _first_match(line.text, safe_claim, None)
+            found = _first_match(line.text, safe_claim)
             if found is not None:
                 claim_count += 1
                 if len(claims) < MAX_SAFE_CLAIM_SIGNALS:

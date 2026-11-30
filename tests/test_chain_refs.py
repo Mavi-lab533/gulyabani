@@ -50,7 +50,7 @@ def test_the_list_is_capped_and_the_true_total_is_kept():
 
 
 def outbound_and_secret(secret_path: str, ip_path: str):
-    files = {secret_path: "const words = readMnemonic();\n"}
+    files = {secret_path: "const words = readWalletMnemonic();\n"}
     files[ip_path] = files.get(ip_path, "") + 'connect("203.0.113.9", 4444);\n'
     archive = archive_of(files)
     return archive, static_rules.scan_archive(archive, settings_with())
@@ -87,7 +87,7 @@ def test_a_full_scan_shows_chain_references_and_a_bare_address_changes_no_verdic
 
 
 def test_a_full_scan_raises_the_wallet_secret_finding_with_its_evidence(tmp_path):
-    files = {JS: 'const words = readMnemonic();\nconnect("203.0.113.9", 4444);\n'}
+    files = {JS: 'const words = readWalletMnemonic();\nconnect("203.0.113.9", 4444);\n'}
     card = run_scan("acme.tool", None, True, scan_settings(tmp_path), deps=make_deps(files))
     (finding,) = [f for f in card.findings if f.technical == "wallet secret with outbound address"]
     assert finding.file_path == JS and finding.start_line == 1

@@ -95,7 +95,7 @@ def test_a_whole_word_marker_matches_and_is_quoted_verbatim(line: str) -> None:
 
 
 @pytest.mark.parametrize("outbound", sorted(OUTBOUND_LINES))
-@pytest.mark.parametrize("line", ["private key", "const walletPrivateKey = load();", "MY_PRIVATE_KEY=abc", "seed phrase"])
+@pytest.mark.parametrize("line", ["wallet private key", "const walletPrivateKey = load();", "WALLET_PRIVATE_KEY=abc", "seed phrase"])
 def test_a_whole_word_marker_with_an_outbound_signal_raises_exactly_one_high_signal(outbound: str, line: str) -> None:
     archive = archive_of({JS: f"{line}\n{OUTBOUND_LINES[outbound]}\n"})
     signals = static_rules.scan_archive(archive, settings_with())

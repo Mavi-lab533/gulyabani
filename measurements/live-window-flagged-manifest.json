@@ -1,0 +1,2277 @@
+{
+    "format":  1,
+    "frozen_utc":  "2026-11-30T08:18:43Z",
+    "window_start_utc":  "2026-11-29T11:04:32Z",
+    "max_per_namespace":  5,
+    "excluded":  [
+                     {
+                         "id":  "live:zovo.zovo-gdb-backtrace-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-strace-ltrace-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-tsc-trace-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-objdump-disasm-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-maven-deptree-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-go-escape-analysis-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-php-error-log-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ctest-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pip-deptree-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-rails-log-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-go-race-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-gradle-deptree-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-java-stacktrace-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-python-importtime-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-composer-deptree-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-python-tracemalloc-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.docx-viewer-vscode@0.4.25",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.pptx-slide-viewer@0.5.21",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.table-viewer-vscode@0.5.24",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jvm-flags-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-go-mod-graph-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-hex-viewer@0.3.29",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.pdf-viewer-dark@0.3.20",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.mermaid-viewer@0.3.17",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-phpinfo-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jstat-gc-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.sqlite-table-viewer@0.4.22",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.tensor-viewer@0.6.20",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-docx-editor@0.1.11",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-brakeman-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jcmd-nmt-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-elf-pe-viewer@0.1.19",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.hdf5-netcdf-explorer@0.6.14",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.3d-model-viewer@0.2.16",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jacoco-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-go-coverprofile-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-can-dbc-viewer@0.1.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.xmind-mind-map-viewer@0.2.14",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.tiff-viewer@0.2.14",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zip-archive-explorer@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jar-viewer@0.1.14",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-json-tree-viewer@0.3.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-python-wheel-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-psalm-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-graphviz-preview@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.video-preview-with-sound@0.3.18",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.audio-preview-vscode@0.2.13",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pyc-bytecode-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-spotbugs-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-auto-rename-tag@0.2.19",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-run-cpp@0.2.19",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.agent-session-viewer@0.3.13",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-lcov-coverage-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-phpcs-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.font-viewer-vscode@0.2.12",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.skill-shelf@0.4.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.arrow-avro-viewer@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pickle-viewer@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.dxf-viewer@0.3.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-cobertura-coverage-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-gosec-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.eml-viewer@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pcap-viewer@0.2.12",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-gcode-viewer@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-har-viewer@0.2.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-js-ts-scratchpad@0.2.11",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.dicom-nifti-viewer@0.2.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-govulncheck-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-cppcheck-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-clang-tidy-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pitest-mutation-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-parquet-viewer@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-geo-map-viewer@0.2.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-vcd-waveform-viewer@0.2.12",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-cargo-audit-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-owasp-depcheck-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jsonl-viewer@0.3.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-rst-preview@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-azure-storage-explorer@0.1.13",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-linker-map-viewer@0.2.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-html-css-class-intellisense@0.2.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-svg-viewer@0.2.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-hadolint-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-composer-audit-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-sql-formatter@0.2.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-sql-client@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-code-screenshot@0.2.8",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-rtf-viewer@0.2.8",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.context-drift@0.3.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pip-audit-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-bundler-audit-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pylint-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-staticcheck-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-grype-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-phpmd-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-eslint-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-checkov-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-flake8-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-checkstyle-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-gitleaks-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-sqlfluff-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-osv-scanner-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-kubelinter-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-radon-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-trufflehog-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-rector-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-kube-bench-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-oracle-sqlserver-client@0.2.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-tflint-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-k6-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-intel-hex-viewer@0.1.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-mongodb-client@0.1.11",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-spss-stata-viewer@0.1.8",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-redis-client@0.1.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-epub-reader@0.2.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-infracost-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-knip-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-folder-diff@0.1.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-svn-client@0.2.5",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-load-testing@0.2.5",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-oxlint-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-nuclei-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-sarif-viewer@0.2.5",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-plantuml-viewer@0.1.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-edi-viewer@0.1.6",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-promptfoo-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-kubescape-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-apk-analyzer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-dbml-viewer@0.1.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-s3-explorer@0.1.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-deepeval-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-kyverno-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-csv-viewer@0.1.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-nuget-package-manager@0.1.6",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-devicetree-viewer@0.1.6",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.pine-volatility-bollinger-squeeze@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ragas-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-prowler-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-vsdx-viewer@0.1.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-minidump-viewer@0.1.8",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-onnx-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-garak-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-kics-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-xsd-viewer@0.1.6",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-rest-client@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-certificate-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-lm-eval-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-terrascan-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-git-commit-graph@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-code-coverage@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pdb-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pytest-benchmark-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-dockle-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-log-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-icalendar-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-openscad-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-bpmn-editor@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-duckdb-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-sftp@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-hyperfine-benchmark-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-polaris-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pcd-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-mdb-viewer@0.1.5",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-vba-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-stryker-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-scalene-profile-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-fbx-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-psd-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-usd-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-cargo-bloat-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-memray-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-gettext-editor@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-org-mode@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-texture-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-spreadsheet-editor@0.1.5",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-heic-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-subtitles-editor@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-drawio-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-root-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-mcp-inspector@0.1.2",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.ai-usage-meter@0.3.6",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-nbt-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-gguf-inspector@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-claude-hooks-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-langchain-crewai-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-sbom-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-secret-scanner@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-k8s-manifest-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-kustomize-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-dockerfile-analyzer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-docker-compose-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-terraform-hcl-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-github-actions-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-gitlab-ci-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-dependabot-renovate-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ansible-playbook-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-cron-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ssh-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-systemd-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-graphql-schema-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-orc-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-prometheus-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:autx.autx-ai-cloud-managed@2.2.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:autx.autx-ai-gemini-byok@2.2.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:autx.autx-ai-openai-byok@2.2.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:autx.autx-ai-claude-byok@2.2.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:autx.autx-ai-deepseek-byok@2.2.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.swagger-openapi-viewer@0.3.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ach-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-android-manifest-gradle-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-angular-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-apache-htaccess-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-argocd-flux-gitops-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-astro-svelte-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-azure-bicep-pipelines-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-biome-prettier-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-caddy-traefik-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-caddyfile-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-clangd-vcpkg-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-cloudformation-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-cmake-meson-build-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-codeowners-gitignore-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-color-highlight@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-conda-mamba-config-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-convert-to-markdown@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-d2-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-dart-analysis-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-dbt-airflow-dag-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-devcontainer-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-docstring-generator@0.2.5",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-dotnet-csproj-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-dynamodb-model-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-editorconfig-git-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-envoy-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-eps-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-eslint-tsconfig-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-excel-compare@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-excel-to-markdown@0.1.5",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-exo-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-fastq-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-firebase-gcp-rules-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-flame-graph@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-flatbuffers-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-flutter-pubspec-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-fly-render-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-flyway-liquibase-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:sorcererdev.lackey@0.9.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:sorcererdev.scry@0.9.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:sorcererdev.conjure@0.9.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-go-mod-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-grafana-dashboard-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-gunicorn-uvicorn-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-haproxy-envoy-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:xnervwang.opencode-agent-plus@1.6.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-haproxy-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-html-formatter@0.1.6",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-html-preview@0.2.8",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-hwp-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-iam-policy-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:xnervwang.codex-plus@1.10.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.docx-viewer-vscode@0.4.26",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.pptx-slide-viewer@0.5.22",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.table-viewer-vscode@0.5.25",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.pdf-viewer-dark@0.3.21",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.sqlite-table-viewer@0.4.23",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ipynb-notebook-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-java-checkstyle-pmd-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.shadcn-scaffold-button-variants@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.docker-compose-postgres-redis@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.jwt-verify-hs256-decode@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.mysql-opt-composite-index@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.openapi-spec-petstore-crud-spec@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.json-to-pydantic-pydantic-field-desc@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jenkinsfile-pipeline-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-js-cpuprofile-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-json-editor@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:xnervwang.claude-code-plus@1.12.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-junit-report-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jupyter-mlflow-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jwt-jwk-inspector@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-k8s-rbac-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-kotlin-detekt-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:milleniumdawnmodteam.hearts-of-iron-iv-utilities-2026@1.3.429",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-laravel-composer-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-log4j-logback-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-markdownlint-cspell-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-maven-gradle-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-maven-settings-jvm-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-mcap-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-msg-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-msgpack-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-nextjs-vercel-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:fefeding.vscode-fdb2@1.2.33",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-shell-formatter@0.1.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:fefeding.vscode-fdb2@1.2.34",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ollama-vllm-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ruff-bandit-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-rubocop-sorbet-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:bitno.bitno-kotlin-pack@2026.11.67",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:bitno.bitno-spring-boot-pack@2026.11.67",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:bitno.bitno-java-pack@2026.11.67",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pre-commit-hooks-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-php-ini-fpm-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pulumi-cdk-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:fefeding.vscode-fdb2@1.2.35",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-npmrc-yarnrc-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     }
+                 ],
+    "samples":  [
+                    {
+                        "id":  "live:AndreaButtarelli.feega@0.4.1",
+                        "kind":  "extension",
+                        "path":  "samples/live/AndreaButtarelli.feega-0.4.1.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T18:27:57.929234Z, saved 2026-11-30T08:02:53Z, SHA-256 110cae764d7ea36468796ec7ad98f5d0dc44581b6e78f193fce2844173e7d8a0"
+                    },
+                    {
+                        "id":  "live:BurtsonLabs.bandit-stealth@1.7.462",
+                        "kind":  "extension",
+                        "path":  "samples/live/BurtsonLabs.bandit-stealth-1.7.462.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T01:22:52.134526Z, saved 2026-11-30T08:07:31Z, SHA-256 65f86984eabbf68c80eddc3338e8801ac604887b0d604a36ebce42b471883da1"
+                    },
+                    {
+                        "id":  "live:CANN-PUB.asc-toolkit@1.5.8",
+                        "kind":  "extension",
+                        "path":  "samples/live/CANN-PUB.asc-toolkit-1.5.8.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T01:18:03.875053Z, saved 2026-11-30T07:58:40Z, SHA-256 d15c60dfd755f1e3620178a084a44d22c38ad4d68646a370fbe6f215e17bdfec"
+                    },
+                    {
+                        "id":  "live:CodebuddyAI.codebuddy-ai@1.8.7",
+                        "kind":  "extension",
+                        "path":  "samples/live/CodebuddyAI.codebuddy-ai-1.8.7.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T09:01:59.565896Z, saved 2026-11-29T11:06:20Z, SHA-256 7764e8e3dd5061410ac7fd6f11e2e52e7716f521d432f09cf339538838f16274"
+                    },
+                    {
+                        "id":  "live:DoubleGeste.agent-standup@1.50.1",
+                        "kind":  "extension",
+                        "path":  "samples/live/DoubleGeste.agent-standup-1.50.1.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T17:19:59.953602Z, saved 2026-11-30T08:11:23Z, SHA-256 ee1b2107338dcdb75a521fd0e0b0292fb2941c0bb2fcda8b4dbc65aa01f1b4ae"
+                    },
+                    {
+                        "id":  "live:DoubleGeste.agent-standup@1.51.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/DoubleGeste.agent-standup-1.51.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T15:32:51.137089Z, saved 2026-11-30T08:04:23Z, SHA-256 33551a43e842468d5f844ac685a13f1a4df2bfd9eac4dd011505a712749bfe22"
+                    },
+                    {
+                        "id":  "live:Felix2CN.anti-tools@2.4.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/Felix2CN.anti-tools-2.4.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T07:30:42.442145Z, saved 2026-11-30T08:14:24Z, SHA-256 09ba68fcdefb25f00f4d694641b5349c0efbb161a3c1101915a3e7c7f809d883"
+                    },
+                    {
+                        "id":  "live:GanttPulse.ganttpulse-claude-code@0.6.32",
+                        "kind":  "extension",
+                        "path":  "samples/live/GanttPulse.ganttpulse-claude-code-0.6.32.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T08:46:37.123392Z, saved 2026-11-29T11:06:23Z, SHA-256 50871815120897f8407ad1f749e5a97aeaac953a7110bd164d2010ede807ffc5"
+                    },
+                    {
+                        "id":  "live:HarshMann.antigravity-telemetry@1.2.2",
+                        "kind":  "extension",
+                        "path":  "samples/live/HarshMann.antigravity-telemetry-1.2.2.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T20:39:42.889809Z, saved 2026-11-30T08:10:04Z, SHA-256 8328422df418d346ce718951402880ac49b86b080b44a631c393e6e33e82ac8f"
+                    },
+                    {
+                        "id":  "live:KristianShin.harvi-code@4.2.103",
+                        "kind":  "extension",
+                        "path":  "samples/live/KristianShin.harvi-code-4.2.103.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T22:04:01.993111Z, saved 2026-11-30T08:09:21Z, SHA-256 0a0894145fcc5f327ec5686489a40cee6447d2cc87fb4d27f7c4e159993ca68e"
+                    },
+                    {
+                        "id":  "live:MRX7999.perplexicode-kilo@4.2.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/MRX7999.perplexicode-kilo-4.2.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T13:55:28.319214Z, saved 2026-11-30T08:12:43Z, SHA-256 f85c343b93cc5330fea797f4413814f33b42d3e5bc1ba5cfbef4da899ed6448c"
+                    },
+                    {
+                        "id":  "live:MaheshKok.intelligit@0.43.33",
+                        "kind":  "extension",
+                        "path":  "samples/live/MaheshKok.intelligit-0.43.33.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T04:41:02.381199Z, saved 2026-11-29T11:09:19Z, SHA-256 0c9dec6b712a3c1d54529eca74f6fc0bdfb7fbc06fac50bd269c752432f23239"
+                    },
+                    {
+                        "id":  "live:MaheshKok.intelligit@0.43.35",
+                        "kind":  "extension",
+                        "path":  "samples/live/MaheshKok.intelligit-0.43.35.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T19:05:05.659722Z, saved 2026-11-30T08:02:16Z, SHA-256 92217e56b8ca0614a9f612d5c4cec39c5eccb8afc94f8799334275f87b7bbf60"
+                    },
+                    {
+                        "id":  "live:MaheshKok.intelligit@0.43.36",
+                        "kind":  "extension",
+                        "path":  "samples/live/MaheshKok.intelligit-0.43.36.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T07:23:38.661411Z, saved 2026-11-30T08:14:34Z, SHA-256 5634c2d4020efca6a01f81a14af1795fbf1ea4870fd502634f1cfce670451fdd"
+                    },
+                    {
+                        "id":  "live:Mrakulis.opencode2-vscode-gui@1.24.9",
+                        "kind":  "extension",
+                        "path":  "samples/live/Mrakulis.opencode2-vscode-gui-1.24.9.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T12:11:12.902478Z, saved 2026-11-30T08:06:07Z, SHA-256 db5002ec1594218927efdc2bb5be6e1ab84d2e522ec4acde1e99a8c00f22b0f6"
+                    },
+                    {
+                        "id":  "live:NicolasVuillamy.vscode-sfdx-hardis@8.22.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/NicolasVuillamy.vscode-sfdx-hardis-8.22.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T19:01:21.905311Z, saved 2026-11-30T08:02:17Z, SHA-256 5bba01d992c2ab9599af112861da7054ee08a15bcae03c580da6427876d2daec"
+                    },
+                    {
+                        "id":  "live:Nordicstocks.antigravity-quota-monitor-es@2.0.67",
+                        "kind":  "extension",
+                        "path":  "samples/live/Nordicstocks.antigravity-quota-monitor-es-2.0.67.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T18:45:33.452619Z, saved 2026-11-30T08:02:27Z, SHA-256 93c9363370fdd030fd669a4b168ebe96ab945bb3b5d174c66e3fe11b93bfcc42"
+                    },
+                    {
+                        "id":  "live:Nordicstocks.antigravity-quota-monitor-ja@2.0.67",
+                        "kind":  "extension",
+                        "path":  "samples/live/Nordicstocks.antigravity-quota-monitor-ja-2.0.67.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T18:45:29.562108Z, saved 2026-11-30T08:02:30Z, SHA-256 6794253a79631c99473df74b216930afbc5598de0b116d8eea6846c06a099071"
+                    },
+                    {
+                        "id":  "live:Nordicstocks.antigravity-quota-monitor-zh@2.0.67",
+                        "kind":  "extension",
+                        "path":  "samples/live/Nordicstocks.antigravity-quota-monitor-zh-2.0.67.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T18:45:31.215858Z, saved 2026-11-30T08:02:28Z, SHA-256 1dcc18fbe93fb5a676b7358b8630bb777f01d3812f082654f66e0caddebf7930"
+                    },
+                    {
+                        "id":  "live:Nordicstocks.antigravity-quota-monitor@2.0.67",
+                        "kind":  "extension",
+                        "path":  "samples/live/Nordicstocks.antigravity-quota-monitor-2.0.67.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T18:45:27.690894Z, saved 2026-11-30T08:02:31Z, SHA-256 0765cff733c445bc7db388861e314278cd2fb12a976dbc4bdb9d40a83ff7a6dd"
+                    },
+                    {
+                        "id":  "live:OwenPKent.markcopy@1.9.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/OwenPKent.markcopy-1.9.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T22:26:41.591219Z, saved 2026-11-30T08:09:11Z, SHA-256 8f1de418a7946783096de055ffa269ae2aacb6b8ac6115858171317ba136a278"
+                    },
+                    {
+                        "id":  "live:OwenPKent.markcopy@1.9.1",
+                        "kind":  "extension",
+                        "path":  "samples/live/OwenPKent.markcopy-1.9.1.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T19:11:45.946426Z, saved 2026-11-30T08:02:10Z, SHA-256 530c43484fbc9d4af08fb3d5e36213d45fe093c2499ec0325befdb19262ef682"
+                    },
+                    {
+                        "id":  "live:Papillon.papillon-ai@1.2.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/Papillon.papillon-ai-1.2.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T00:12:37.627111Z, saved 2026-11-30T08:07:56Z, SHA-256 225f9787885a85c8b7c719d1b8c3ed2fca429cab3eef70c25dd6dd092084e8e3"
+                    },
+                    {
+                        "id":  "live:PawelHuryn.grok-vscode-phuryn@4.17.17",
+                        "kind":  "extension",
+                        "path":  "samples/live/PawelHuryn.grok-vscode-phuryn-4.17.17.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T14:28:35.325763Z, saved 2026-11-30T08:12:21Z, SHA-256 847e260dc793fa0f5bb02ea9e85ae5a21881d8e5f22df531d635d40d26b524fb"
+                    },
+                    {
+                        "id":  "live:PawelHuryn.grok-vscode-phuryn@4.17.18",
+                        "kind":  "extension",
+                        "path":  "samples/live/PawelHuryn.grok-vscode-phuryn-4.17.18.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T14:52:05.000063Z, saved 2026-11-30T08:04:42Z, SHA-256 b6e2a2465ab93416f03930039a54c9db843390ba777ee8756597201b7eacb0f7"
+                    },
+                    {
+                        "id":  "live:PiliClient.pili-client@1.0.1",
+                        "kind":  "extension",
+                        "path":  "samples/live/PiliClient.pili-client-1.0.1.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T19:14:40.749369Z, saved 2026-11-30T08:02:07Z, SHA-256 f93e21e561ad0eeb0d42681efa2c4bbaf8607a7ddbefbf29ac6de104c037d6de"
+                    },
+                    {
+                        "id":  "live:PostMate-lab.postmate@2.8.6",
+                        "kind":  "extension",
+                        "path":  "samples/live/PostMate-lab.postmate-2.8.6.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T00:55:30.898442Z, saved 2026-11-30T08:07:39Z, SHA-256 00a555aa04031193a68e3357f3098ca28471a379f21da8cbaa448438e82586d9"
+                    },
+                    {
+                        "id":  "live:RobBos.ai-engineering-fluency@0.21.2026113001",
+                        "kind":  "extension",
+                        "path":  "samples/live/RobBos.ai-engineering-fluency-0.21.2026113001.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T02:04:21.327283Z, saved 2026-11-30T07:58:12Z, SHA-256 e1ca02ef835d1d51fda0b307f08717795c0bb19d4a4fe7dad67b1de7144d7ee5"
+                    },
+                    {
+                        "id":  "live:Romixo.vscodium-mcp-server@0.20.48",
+                        "kind":  "extension",
+                        "path":  "samples/live/Romixo.vscodium-mcp-server-0.20.48.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T17:48:58.011651Z, saved 2026-11-30T08:11:09Z, SHA-256 df203619177dbaa5a9c12a7345030b2964dcd65fd1e1e67239fb9f6f85437951"
+                    },
+                    {
+                        "id":  "live:UNIKR-PRO-RU.onec-forge@0.9.20",
+                        "kind":  "extension",
+                        "path":  "samples/live/UNIKR-PRO-RU.onec-forge-0.9.20.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T11:37:45.910119Z, saved 2026-11-30T08:13:23Z, SHA-256 50fc66127a8bac2afa99069a5adaf97b96f62886253a1f88500bf4546f56e3df"
+                    },
+                    {
+                        "id":  "live:WillyDrucker.wat321@1.5.40",
+                        "kind":  "extension",
+                        "path":  "samples/live/WillyDrucker.wat321-1.5.40.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T04:30:17.436025Z, saved 2026-11-30T08:16:02Z, SHA-256 71d825d491464a64000e5553303823d020bb5d2114d15816da89c49c62e9476b"
+                    },
+                    {
+                        "id":  "live:ZooCodeOrganization.zoo-code@3.99.100824",
+                        "kind":  "extension",
+                        "path":  "samples/live/ZooCodeOrganization.zoo-code-3.99.100824.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T17:39:29.186442Z, saved 2026-11-30T08:03:16Z, SHA-256 f928cfab78c6a590a15615601745ff520d5be1ce8f6a1bcb92c649f12476645c"
+                    },
+                    {
+                        "id":  "live:agentpulselabs.agentpulse-vscode@0.7.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/agentpulselabs.agentpulse-vscode-0.7.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T15:58:16.813991Z, saved 2026-11-30T08:11:51Z, SHA-256 83082f0e02fe0500ded00696ff6a56902e18ee3fe01028795ca88f5b596bbb5d"
+                    },
+                    {
+                        "id":  "live:aisu.allyproof@0.4.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/aisu.allyproof-0.4.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T21:49:04.811407Z, saved 2026-11-30T08:00:43Z, SHA-256 fdda0ca11dcd17b33cdfe32590bdb51b266363a7dfefb3f4d6f0272f6bce395f"
+                    },
+                    {
+                        "id":  "live:amazonwebservices.amazon-cloudwatch-omni@1.3.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/amazonwebservices.amazon-cloudwatch-omni-1.3.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T20:35:53.765346Z, saved 2026-11-30T08:01:06Z, SHA-256 42d4085389d19aed969042ef05c93c044177981ee402aae0fb288255bf553c9c"
+                    },
+                    {
+                        "id":  "live:andreslaley.agile-agent-ai@0.8.13",
+                        "kind":  "extension",
+                        "path":  "samples/live/andreslaley.agile-agent-ai-0.8.13.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T06:50:00.762663Z, saved 2026-11-30T08:14:54Z, SHA-256 506d678b2ef4506e834b4350c6d64be42fae24107a4d776d2e9b27a3f323c58d"
+                    },
+                    {
+                        "id":  "live:andriy-viyatyk.persephone-boards@0.0.2",
+                        "kind":  "extension",
+                        "path":  "samples/live/andriy-viyatyk.persephone-boards-0.0.2.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T19:30:13.552875Z, saved 2026-11-30T08:02:03Z, SHA-256 0fb507c6095928ac853685c2c53a68f2e361f25706a2361cefb2b44b5e944216"
+                    },
+                    {
+                        "id":  "live:andriy-viyatyk.persephone-boards@0.0.3",
+                        "kind":  "extension",
+                        "path":  "samples/live/andriy-viyatyk.persephone-boards-0.0.3.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T22:01:30.778852Z, saved 2026-11-30T08:00:18Z, SHA-256 85e637c21afd0a8e5967e91ff3ea35509d1e5af2c076f0b9b3081bd5ce1766df"
+                    },
+                    {
+                        "id":  "live:atom8n.evernote-atom@1.66.109",
+                        "kind":  "extension",
+                        "path":  "samples/live/atom8n.evernote-atom-1.66.109.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T04:14:56.267438Z, saved 2026-11-29T11:09:30Z, SHA-256 2060839a73a2db41afd1018898638c416e4435d7f7af136f2943e707d25401a9"
+                    },
+                    {
+                        "id":  "live:atom8n.evernote-atom@1.66.111",
+                        "kind":  "extension",
+                        "path":  "samples/live/atom8n.evernote-atom-1.66.111.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T17:16:39.394644Z, saved 2026-11-30T08:03:40Z, SHA-256 e603b3ee6d7be0c991779432b6dddc4960e8fc1927a5b391e35c9ea8d8da6fa1"
+                    },
+                    {
+                        "id":  "live:attentry.attentry@0.2.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/attentry.attentry-0.2.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T13:41:00.108765Z, saved 2026-11-30T08:12:48Z, SHA-256 2a5643aa69f888e3e11ef647b820fee1d5f10a0da74a607b42928b6ba70604d8"
+                    },
+                    {
+                        "id":  "live:betterthantomorrow.joyride@0.0.93",
+                        "kind":  "extension",
+                        "path":  "samples/live/betterthantomorrow.joyride-0.0.93.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T15:17:22.136698Z, saved 2026-11-30T08:04:30Z, SHA-256 6a34fd0b477c41380e22a0be25af8af12ef8e1eb375e4f7f186d8e0a2855f67a"
+                    },
+                    {
+                        "id":  "live:brachya.bisql@0.5.3",
+                        "kind":  "extension",
+                        "path":  "samples/live/brachya.bisql-0.5.3.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T11:55:56.973604Z, saved 2026-11-30T08:06:18Z, SHA-256 d05c6f5115e1d39d462a1ff59a7bdf2b793bfb9d4f0f10c9ea8aa334254469f6"
+                    },
+                    {
+                        "id":  "live:byte-layers.byte-layers@0.13.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/byte-layers.byte-layers-0.13.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T19:34:42.271874Z, saved 2026-11-30T08:02:00Z, SHA-256 159ab758f041be0d9238e9a62921567d8ac12dda90de957e717feed4e0100752"
+                    },
+                    {
+                        "id":  "live:chainlesschain.chainlesschain-ide@0.37.203",
+                        "kind":  "extension",
+                        "path":  "samples/live/chainlesschain.chainlesschain-ide-0.37.203.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T03:57:57.662329Z, saved 2026-11-29T11:09:58Z, SHA-256 d7ba0c191528c9078bbed5b33fedaf132bd766b3d6a94acfadafdcb57514466a"
+                    },
+                    {
+                        "id":  "live:chistokhinsv.ansible-flow-designer@1.2.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/chistokhinsv.ansible-flow-designer-1.2.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T18:55:03.841807Z, saved 2026-11-30T08:02:22Z, SHA-256 7bc1259c46283c77d6b9cfccb5d7d31236b4aa7eaf755598488a99f9c618c433"
+                    },
+                    {
+                        "id":  "live:classgrid.classgrid@0.1.56",
+                        "kind":  "extension",
+                        "path":  "samples/live/classgrid.classgrid-0.1.56.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T18:43:45.976186Z, saved 2026-11-30T08:10:46Z, SHA-256 dac7c40a310c1c952f242fdf1a3f14c5cd6a9e6dd6057fd11e36e2532178881c"
+                    },
+                    {
+                        "id":  "live:classgrid.classgrid@0.1.57",
+                        "kind":  "extension",
+                        "path":  "samples/live/classgrid.classgrid-0.1.57.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T19:40:16.355778Z, saved 2026-11-30T08:01:46Z, SHA-256 780da08d332485e53046484d5eeb53e71c78c1d76d17c6c131bb6107ab14dd91"
+                    },
+                    {
+                        "id":  "live:classgrid.classgrid@0.1.58",
+                        "kind":  "extension",
+                        "path":  "samples/live/classgrid.classgrid-0.1.58.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T06:27:51.017795Z, saved 2026-11-30T08:15:10Z, SHA-256 f2ada0077856728cd49662743b37730944f3547aafb640daf327e73ff00061f9"
+                    },
+                    {
+                        "id":  "live:context-engine.context-engine-uploader@2.3.31",
+                        "kind":  "extension",
+                        "path":  "samples/live/context-engine.context-engine-uploader-2.3.31.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T18:00:49.236850Z, saved 2026-11-30T08:03:06Z, SHA-256 12dc2d2d09243487ed8ec6fa42cce3dbac8bebd87fc2a79db6d7a7ecc8ad5e82"
+                    },
+                    {
+                        "id":  "live:cryptarchs.velora@2.0.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/cryptarchs.velora-2.0.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T14:09:46.586412Z, saved 2026-11-30T08:12:35Z, SHA-256 659696608acd77ad22818778a662743a85516b088c2d84f56cf3ee2305749adf"
+                    },
+                    {
+                        "id":  "live:deepsweep-ai.deepsweep@2.0.101",
+                        "kind":  "extension",
+                        "path":  "samples/live/deepsweep-ai.deepsweep-2.0.101.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T22:36:01.039993Z, saved 2026-11-30T08:17:03Z, SHA-256 0ba8ae3e2c2c9f441f4e51349887fbf26acfa3d638a230d153327e55c43a61b3"
+                    },
+                    {
+                        "id":  "live:deepsweep-ai.deepsweep@2.0.102",
+                        "kind":  "extension",
+                        "path":  "samples/live/deepsweep-ai.deepsweep-2.0.102.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T00:43:46.554604Z, saved 2026-11-30T08:16:48Z, SHA-256 f87e337c2425fa820995224cf12623fd1e89397e1f07802d89994697901c87bc"
+                    },
+                    {
+                        "id":  "live:deepsweep-ai.deepsweep@2.0.103",
+                        "kind":  "extension",
+                        "path":  "samples/live/deepsweep-ai.deepsweep-2.0.103.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T02:34:16.110598Z, saved 2026-11-30T07:57:40Z, SHA-256 9f2e2b55355197779f963166a9cb7b4a8bd1c43b63aabc27fad642c814262d89"
+                    },
+                    {
+                        "id":  "live:deeptask.deeptask@9.4.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/deeptask.deeptask-9.4.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T06:25:32.124071Z, saved 2026-11-29T11:07:47Z, SHA-256 93ae8664fd16bfb83332bfc6b6902b78099c443cd51d950d92165c0a52cae1ed"
+                    },
+                    {
+                        "id":  "live:delete101020.aidlc-native@4.0.59",
+                        "kind":  "extension",
+                        "path":  "samples/live/delete101020.aidlc-native-4.0.59.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T02:52:29.981680Z, saved 2026-11-30T08:16:39Z, SHA-256 d99a9d9f1ead6c8f9f794cf52b9b02b2df7a9a85feffa55b828fa802f93d9a38"
+                    },
+                    {
+                        "id":  "live:devqqqqq.marketlens@1.4.3",
+                        "kind":  "extension",
+                        "path":  "samples/live/devqqqqq.marketlens-1.4.3.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T01:17:48.217742Z, saved 2026-11-30T07:58:42Z, SHA-256 cd00a336777e838357265b2657960960df4ae5ceda5d653708b500c78fd9c4c5"
+                    },
+                    {
+                        "id":  "live:devtoolora.devtoolora@0.9.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/devtoolora.devtoolora-0.9.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T21:29:16.330818Z, saved 2026-11-30T08:09:40Z, SHA-256 a163bca4c66cf5bb74d6b3f9c5d0a6be08a6871c856ecd37f61acac75e1ca01c"
+                    },
+                    {
+                        "id":  "live:devtoolora.devtoolora@0.9.1",
+                        "kind":  "extension",
+                        "path":  "samples/live/devtoolora.devtoolora-0.9.1.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T18:16:09.443679Z, saved 2026-11-30T08:02:57Z, SHA-256 69b108f54af0787b327aa39c06644921361fc28c818cc7b04507c98b003d0d67"
+                    },
+                    {
+                        "id":  "live:dishant-kathiriya.agentdoc-reader@0.2.1",
+                        "kind":  "extension",
+                        "path":  "samples/live/dishant-kathiriya.agentdoc-reader-0.2.1.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T19:10:54.792828Z, saved 2026-11-30T08:02:12Z, SHA-256 b9f1a10ef225f5e7a83bd3f0cdd686602d9d430adb99aeb4fefd2c75ea0e6e76"
+                    },
+                    {
+                        "id":  "live:dmsql.dmsql@0.9.22",
+                        "kind":  "extension",
+                        "path":  "samples/live/dmsql.dmsql-0.9.22.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T04:54:24.047517Z, saved 2026-11-30T08:15:42Z, SHA-256 b4245cdc90b64824c7b3d5e2d5e954bebba94e7da888c3e7cc26ec3e03a40840"
+                    },
+                    {
+                        "id":  "live:doenet.doenet-vscode-extension@0.7.498871",
+                        "kind":  "extension",
+                        "path":  "samples/live/doenet.doenet-vscode-extension-0.7.498871.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T07:32:21.950734Z, saved 2026-11-29T11:07:00Z, SHA-256 67b4d16fa40097f9a63214e2c5664434d5f93657fdf4cdf62b66994930100e09"
+                    },
+                    {
+                        "id":  "live:doenet.doenet-vscode-extension@0.7.498895",
+                        "kind":  "extension",
+                        "path":  "samples/live/doenet.doenet-vscode-extension-0.7.498895.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T07:38:14.390005Z, saved 2026-11-30T08:14:17Z, SHA-256 85d25fa235f7b04439a7c415ce443c822d246b2ce431cb466137068037dd82e4"
+                    },
+                    {
+                        "id":  "live:egdaemon.eg-vscode@2026.11.2950074",
+                        "kind":  "extension",
+                        "path":  "samples/live/egdaemon.eg-vscode-2026.11.2950074.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T14:00:42.217873Z, saved 2026-11-30T08:05:04Z, SHA-256 827aa4dcce4f2d9fc2efe792989a8dc02678a6849337b7915410c994214eaf3d"
+                    },
+                    {
+                        "id":  "live:fefeding.jdoc-viewer@0.1.30",
+                        "kind":  "extension",
+                        "path":  "samples/live/fefeding.jdoc-viewer-0.1.30.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T14:58:36.614384Z, saved 2026-11-30T08:04:38Z, SHA-256 ec185ad7610a543f135f8933acacd94c85409e751316fcafb5e2e76535d00167"
+                    },
+                    {
+                        "id":  "live:ffwf.tau-runtime@0.10.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/ffwf.tau-runtime-0.10.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T03:20:48.146151Z, saved 2026-11-29T11:10:32Z, SHA-256 c5e7da8be3c45b8b08982ccb474ae7caa94e64be3fd23640f533c57792aa74b7"
+                    },
+                    {
+                        "id":  "live:fguerreir0.agentville@1.0.9",
+                        "kind":  "extension",
+                        "path":  "samples/live/fguerreir0.agentville-1.0.9.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T18:04:01.915503Z, saved 2026-11-30T08:03:05Z, SHA-256 dee27d5b3b31a8e1732e7f09816abf42597c05fccaed12ae7246a60c307de924"
+                    },
+                    {
+                        "id":  "live:fqix.apple-container-tools@0.12.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/fqix.apple-container-tools-0.12.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T11:18:02.568896Z, saved 2026-11-30T08:13:41Z, SHA-256 c0c9ed2b70e368db4db00e50a7c583218fb4b7f631338a43087b5752dffe982d"
+                    },
+                    {
+                        "id":  "live:fqix.apple-container-tools@0.13.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/fqix.apple-container-tools-0.13.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T13:07:45.664893Z, saved 2026-11-30T08:05:31Z, SHA-256 429ec03a96a572f1202afe2562e8ec50bca70a89fe641875cd2519d8a7304c3c"
+                    },
+                    {
+                        "id":  "live:frehu.arbitrary-ui@0.2.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/frehu.arbitrary-ui-0.2.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T18:54:46.891248Z, saved 2026-11-30T08:10:38Z, SHA-256 8c6582675f6aa7b90a05a7085d5aa39c240ca763204cfe66b86854679e24434c"
+                    },
+                    {
+                        "id":  "live:groovysecurity.whiteout-ai-governance@1.31.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/groovysecurity.whiteout-ai-governance-1.31.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T01:10:12.307212Z, saved 2026-11-30T08:07:33Z, SHA-256 1f142f2faafa2a2cf6636fd9c7e4d837085e89753954b7b8b3279f4c85d22d0b"
+                    },
+                    {
+                        "id":  "live:harjjotsinghh.helicon@0.23.7",
+                        "kind":  "extension",
+                        "path":  "samples/live/harjjotsinghh.helicon-0.23.7.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T19:26:14.623063Z, saved 2026-11-30T08:10:29Z, SHA-256 b0b5e47a811ab49f1b4ddc33490be7f77718a3e5f3421cdf7746d6fbf2139ecb"
+                    },
+                    {
+                        "id":  "live:holobiomicslab.studium-vscode@0.8.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/holobiomicslab.studium-vscode-0.8.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T11:11:51.047912Z, saved 2026-11-30T08:06:35Z, SHA-256 713f70e427f66738fa8c960e36efcaced2187bc7334216f8fca9710d6c04c4f6"
+                    },
+                    {
+                        "id":  "live:holobiomicslab.studium-vscode@0.9.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/holobiomicslab.studium-vscode-0.9.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T16:09:12.424581Z, saved 2026-11-30T08:04:11Z, SHA-256 daa6a2d4ed0fddf2410de3e2511391f8956f451097930fbfe6dc2fc613da4417"
+                    },
+                    {
+                        "id":  "live:hotic.acpira@2.1.11",
+                        "kind":  "extension",
+                        "path":  "samples/live/hotic.acpira-2.1.11.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T12:33:23.562122Z, saved 2026-11-30T08:13:03Z, SHA-256 879f95582423c388d2e52d69e53029acdd6e58ca99a898c4c0c76fc1f86d16ad"
+                    },
+                    {
+                        "id":  "live:intlayer.intlayer-vs-code-extension@9.9.2",
+                        "kind":  "extension",
+                        "path":  "samples/live/intlayer.intlayer-vs-code-extension-9.9.2.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T17:43:19.603738Z, saved 2026-11-30T08:11:14Z, SHA-256 706191103dc574bce8e5f235c989a8f2ce16be23ddd6f61b997ac19e247e03f9"
+                    },
+                    {
+                        "id":  "live:intlayer.intlayer-vs-code-extension@9.9.3",
+                        "kind":  "extension",
+                        "path":  "samples/live/intlayer.intlayer-vs-code-extension-9.9.3.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T00:21:02.778386Z, saved 2026-11-30T07:59:15Z, SHA-256 fa21d5c325dc007c301f5f88fcddc9e688edae69bbffdf897965a082d1e29ac2"
+                    },
+                    {
+                        "id":  "live:jaga.claude-persist-vscode@1.0.158",
+                        "kind":  "extension",
+                        "path":  "samples/live/jaga.claude-persist-vscode-1.0.158.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T09:28:13.880605Z, saved 2026-11-29T11:05:44Z, SHA-256 3038ca70625511dab1aa7d5662834e1ff4a071746a9372ae76ea66396831fcad"
+                    },
+                    {
+                        "id":  "live:jzbakh.antigravity-arn-skin@1.1.2",
+                        "kind":  "extension",
+                        "path":  "samples/live/jzbakh.antigravity-arn-skin-1.1.2.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T22:07:10.839733Z, saved 2026-11-30T08:09:19Z, SHA-256 8845a6e6d70d67ddb829656f1d05808c549d0ee565ad3680769df6c48cbef2f6"
+                    },
+                    {
+                        "id":  "live:kater.kater@0.2.3759",
+                        "kind":  "extension",
+                        "path":  "samples/live/kater.kater-0.2.3759.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T10:05:46.761176Z, saved 2026-11-29T11:05:23Z, SHA-256 634614c32b7b9866536707f8421f614630d688fbda895d3e9ad7f85963376641"
+                    },
+                    {
+                        "id":  "live:kater.kater@0.2.3760",
+                        "kind":  "extension",
+                        "path":  "samples/live/kater.kater-0.2.3760.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T11:03:47.738666Z, saved 2026-11-30T08:06:38Z, SHA-256 fef1137d925208fd1f5b4e395fd27353f6b18dbcaf11a96bdcdb5703d15fc2c3"
+                    },
+                    {
+                        "id":  "live:kater.kater@0.2.3764",
+                        "kind":  "extension",
+                        "path":  "samples/live/kater.kater-0.2.3764.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T14:38:19.806464Z, saved 2026-11-30T08:04:48Z, SHA-256 eafd1ad2cc24a063996372f6490f47009e3abcf5609084de3cd816b26ba0a47f"
+                    },
+                    {
+                        "id":  "live:kater.kater@0.2.3773",
+                        "kind":  "extension",
+                        "path":  "samples/live/kater.kater-0.2.3773.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T00:10:47.658093Z, saved 2026-11-30T08:16:50Z, SHA-256 223b4a788d8060d3d03694fbb22e14d825a1bdc07ca47fcf7446c801fd68455c"
+                    },
+                    {
+                        "id":  "live:kater.kater@0.2.3774",
+                        "kind":  "extension",
+                        "path":  "samples/live/kater.kater-0.2.3774.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T01:21:14.343022Z, saved 2026-11-30T07:58:36Z, SHA-256 0a835342f9cd1d02d3bb9700fe1eb3d5d3d2cef135f646cf739d402eda8f86e4"
+                    },
+                    {
+                        "id":  "live:koltyakov.varro@0.38.2",
+                        "kind":  "extension",
+                        "path":  "samples/live/koltyakov.varro-0.38.2.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T23:21:00.601334Z, saved 2026-11-30T08:08:26Z, SHA-256 ad4b62d4a80bf7f117f532d94a4b7cf8ddf8b2a6ade27bd7fb7337d49ec36c98"
+                    },
+                    {
+                        "id":  "live:koltyakov.varro@0.38.3",
+                        "kind":  "extension",
+                        "path":  "samples/live/koltyakov.varro-0.38.3.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T21:31:25.751907Z, saved 2026-11-30T08:17:08Z, SHA-256 6e87393579cc491c7024a6f2bb0098ebb6d1c1c7c08c66eacdc05c3b3f5f6963"
+                    },
+                    {
+                        "id":  "live:koltyakov.varro@0.38.4",
+                        "kind":  "extension",
+                        "path":  "samples/live/koltyakov.varro-0.38.4.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T02:25:54.212743Z, saved 2026-11-30T07:57:45Z, SHA-256 fd06a93ee92aa0edd76a5b622442ac24ad9bd7b52aed30befe474c5b3f2f8c66"
+                    },
+                    {
+                        "id":  "live:koltyakov.varro@0.38.5",
+                        "kind":  "extension",
+                        "path":  "samples/live/koltyakov.varro-0.38.5.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T05:38:01.822095Z, saved 2026-11-30T08:15:29Z, SHA-256 347afe298a5ee0833a53bb5defc2e3d6f9e004f2732db69f49ec01a8162af73f"
+                    },
+                    {
+                        "id":  "live:krzysztof-d.justybaselite-netezza@3.23.2",
+                        "kind":  "extension",
+                        "path":  "samples/live/krzysztof-d.justybaselite-netezza-3.23.2.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T20:01:00.249140Z, saved 2026-11-30T08:01:22Z, SHA-256 a2dbd68705d5ee60656c9722188df54dd672878b91ea70a12075d50f19c0170a"
+                    },
+                    {
+                        "id":  "live:kushkansal.rive-vscode-mcp@1.1.3",
+                        "kind":  "extension",
+                        "path":  "samples/live/kushkansal.rive-vscode-mcp-1.1.3.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T07:26:55.225503Z, saved 2026-11-30T08:14:27Z, SHA-256 2ffe44f44c88a8a66365ae277df067da98425851142eb5f387d4e99161198ab7"
+                    },
+                    {
+                        "id":  "live:l1asis.sap-hana-dev-tools@0.14.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/l1asis.sap-hana-dev-tools-0.14.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T12:01:14.606975Z, saved 2026-11-30T08:06:17Z, SHA-256 1e8c6ae20c60f9d1f1257358273c6da4f0c25f97bf8674d82e19ea08ba46c97d"
+                    },
+                    {
+                        "id":  "live:l1asis.sap-hana-dev-tools@0.16.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/l1asis.sap-hana-dev-tools-0.16.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T19:36:23.296870Z, saved 2026-11-30T08:01:56Z, SHA-256 b44c33fb46810a4fde9b92cea58ec5238fad4f107a59e11ac8db9c4c50948a6e"
+                    },
+                    {
+                        "id":  "live:ladiz.ladiz@3.53.24",
+                        "kind":  "extension",
+                        "path":  "samples/live/ladiz.ladiz-3.53.24.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T02:19:10.474335Z, saved 2026-11-30T07:58:01Z, SHA-256 8daf97fb2e84825e7beb812505966b4f8940c9850ea59dd6150eb95f19e5b539"
+                    },
+                    {
+                        "id":  "live:m00nreport.claude-code-companion-vscode@0.8.4",
+                        "kind":  "extension",
+                        "path":  "samples/live/m00nreport.claude-code-companion-vscode-0.8.4.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T08:19:13.176019Z, saved 2026-11-29T11:06:36Z, SHA-256 71755a73f9deb603c043a9bcd3c44f3f018d6b09b5f4b7b6c4e98eeb436b6dad"
+                    },
+                    {
+                        "id":  "live:m00nreport.claude-code-companion-vscode@0.8.5",
+                        "kind":  "extension",
+                        "path":  "samples/live/m00nreport.claude-code-companion-vscode-0.8.5.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T07:35:22.466347Z, saved 2026-11-30T08:14:21Z, SHA-256 a9ed072e8e9613755584fbb54314e6caeb21010e9d7d5d2dfcb535b3fd932944"
+                    },
+                    {
+                        "id":  "live:macle-community.telebirr-miniapp-dev-kit@1.0.2",
+                        "kind":  "extension",
+                        "path":  "samples/live/macle-community.telebirr-miniapp-dev-kit-1.0.2.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T15:55:27.496052Z, saved 2026-11-30T08:11:52Z, SHA-256 85be5a7d45c2dcc5ee4bb84c1194ee6d7326c54fdbb2fa4ebc04fed7a7ac3c7f"
+                    },
+                    {
+                        "id":  "live:mainul-islam.tiermux@3.0.8",
+                        "kind":  "extension",
+                        "path":  "samples/live/mainul-islam.tiermux-3.0.8.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T18:34:54.337944Z, saved 2026-11-30T08:02:36Z, SHA-256 624a9ef1ff8dfde3bca2a1bb41e10f31d19ffcd62a7f02bdd4e98e8e9e635002"
+                    },
+                    {
+                        "id":  "live:marc14444.query-autopsy@1.8.5",
+                        "kind":  "extension",
+                        "path":  "samples/live/marc14444.query-autopsy-1.8.5.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T21:49:23.815901Z, saved 2026-11-30T08:00:42Z, SHA-256 1930cebf70cc64022b3cdd78a46ad78b3fb1a7d5c31bfb5874647916b22946cc"
+                    },
+                    {
+                        "id":  "live:marcelo-seo.bridgecode@2.1.35",
+                        "kind":  "extension",
+                        "path":  "samples/live/marcelo-seo.bridgecode-2.1.35.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T21:49:32.234940Z, saved 2026-11-30T08:00:40Z, SHA-256 7d03fcb4c228fa3537dd7505de7ab40dd098cf8c0b84b742e394334bfbff66d8"
+                    },
+                    {
+                        "id":  "live:matca.matca-code@0.1.6",
+                        "kind":  "extension",
+                        "path":  "samples/live/matca.matca-code-0.1.6.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T17:32:26.095747Z, saved 2026-11-30T08:11:18Z, SHA-256 b5db6776c4f304f8d9aad4b0b31b52cc4f458a61a42f9a2cd4a332058fa4fa99"
+                    },
+                    {
+                        "id":  "live:matca.matca-code@0.1.7",
+                        "kind":  "extension",
+                        "path":  "samples/live/matca.matca-code-0.1.7.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T16:22:53.706894Z, saved 2026-11-30T08:04:03Z, SHA-256 b4eb73bf57ed230d573ae8ea703a326610e492c615c53a77a387a4a554704058"
+                    },
+                    {
+                        "id":  "live:matinfo-tech.markdown-pdf-export@0.1.9",
+                        "kind":  "extension",
+                        "path":  "samples/live/matinfo-tech.markdown-pdf-export-0.1.9.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T23:50:46.927880Z, saved 2026-11-30T08:08:14Z, SHA-256 4fc424fc5ead00f48ab55d66b91548c30675836d933f08b3a22c7b531cf7625d"
+                    },
+                    {
+                        "id":  "live:miaodui.evaldiff-workbench@0.1.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/miaodui.evaldiff-workbench-0.1.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T13:28:08.455931Z, saved 2026-11-30T08:12:52Z, SHA-256 cec4964c824b4a741f9296970a10e829fe2dd9d5565fe5aedd1edf84b013a37e"
+                    },
+                    {
+                        "id":  "live:miaodui.evaldiff-workbench@0.2.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/miaodui.evaldiff-workbench-0.2.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T15:16:52.177201Z, saved 2026-11-30T08:04:31Z, SHA-256 c1b4f675f0ddaf4ce8ae14cb558381188b88241dbb367d3669aa3544f0ba7b15"
+                    },
+                    {
+                        "id":  "live:nexosqlstudio.nexo-sql-studio@2.5.7",
+                        "kind":  "extension",
+                        "path":  "samples/live/nexosqlstudio.nexo-sql-studio-2.5.7.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T13:55:51.485102Z, saved 2026-11-30T08:05:06Z, SHA-256 098b9fdb99d31c31ae9ae2981a3de6aa036ab7b62b7f76fdfbfe17f090ac3db3"
+                    },
+                    {
+                        "id":  "live:nightgauge.nightgauge@0.8.9",
+                        "kind":  "extension",
+                        "path":  "samples/live/nightgauge.nightgauge-0.8.9.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T01:04:07.071339Z, saved 2026-11-30T07:58:46Z, SHA-256 22a0844b3a837d64e03866ff4d9b355ff9aaa3cd457417777dcc8f2c42d719a9"
+                    },
+                    {
+                        "id":  "live:nikolaylosev.sessionlens-vscode@0.1.142",
+                        "kind":  "extension",
+                        "path":  "samples/live/nikolaylosev.sessionlens-vscode-0.1.142.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T16:54:22.812094Z, saved 2026-11-30T08:03:51Z, SHA-256 4b0c7347bfc63337bccfc9ca10f7e2a69232321061e7d3a6628dc57281234b77"
+                    },
+                    {
+                        "id":  "live:nikolaylosev.sessionlens-vscode@0.1.143",
+                        "kind":  "extension",
+                        "path":  "samples/live/nikolaylosev.sessionlens-vscode-0.1.143.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T21:08:02.598249Z, saved 2026-11-30T08:00:49Z, SHA-256 91d8f50df404aa7971dbb6237e6de34eab1f83fe2909c3c6ef31834de39c882f"
+                    },
+                    {
+                        "id":  "live:nikolaylosev.sessionlens-vscode@0.1.144",
+                        "kind":  "extension",
+                        "path":  "samples/live/nikolaylosev.sessionlens-vscode-0.1.144.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T06:59:33.888446Z, saved 2026-11-30T08:14:50Z, SHA-256 20d62a78a816088c61da5b7405141217320b2dce6c59ead1f492e1f94a7a3abf"
+                    },
+                    {
+                        "id":  "live:ordewell.ordewell@0.14.18",
+                        "kind":  "extension",
+                        "path":  "samples/live/ordewell.ordewell-0.14.18.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T21:25:15.067260Z, saved 2026-11-30T08:09:42Z, SHA-256 2ec0a08bef083023403ddf5e6a8a29dfe8cb6934b0b070923a9e56d24c5d5b58"
+                    },
+                    {
+                        "id":  "live:picpio.picpio@1.8.368",
+                        "kind":  "extension",
+                        "path":  "samples/live/picpio.picpio-1.8.368.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T04:38:27.696575Z, saved 2026-11-30T08:16:00Z, SHA-256 daafacc494f1591b53e4475612b6677af363da951e4bbedb767dda1830ae71c0"
+                    },
+                    {
+                        "id":  "live:pioarduino.pioarduino-ide@1.4.10",
+                        "kind":  "extension",
+                        "path":  "samples/live/pioarduino.pioarduino-ide-1.4.10.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T11:55:36.033559Z, saved 2026-11-30T08:13:15Z, SHA-256 07247c4b0d8921a896c3decccf5dfd43a0af0e670d9ccb6388e5c3bd32178aa0"
+                    },
+                    {
+                        "id":  "live:plutext.docx4j-editor@0.3.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/plutext.docx4j-editor-0.3.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T23:07:34.490799Z, saved 2026-11-30T07:59:51Z, SHA-256 755574af63ade78c46a2708c9716134e1dbcca8aa038b319c6d4ae66cf6da162"
+                    },
+                    {
+                        "id":  "live:qasignoff.qasignoff-vscode-extension@0.2.117",
+                        "kind":  "extension",
+                        "path":  "samples/live/qasignoff.qasignoff-vscode-extension-0.2.117.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T16:34:42.716701Z, saved 2026-11-30T08:11:33Z, SHA-256 0fe7f990f2273fe12020cd811f10e379b8687bdbadda0cfb31c4ae0aa6df340b"
+                    },
+                    {
+                        "id":  "live:reflexor-app.reflexor@0.8.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/reflexor-app.reflexor-0.8.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T00:09:23.091183Z, saved 2026-11-30T08:08:03Z, SHA-256 061a33cb6a8cce4716595c2d981da5012c0c5665d968326e2e96d6017733580a"
+                    },
+                    {
+                        "id":  "live:repocanvas.repocanvas@0.1.1",
+                        "kind":  "extension",
+                        "path":  "samples/live/repocanvas.repocanvas-0.1.1.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T19:55:29.794919Z, saved 2026-11-30T08:17:22Z, SHA-256 e867a8bad062366a514828243ad8540c22c5e982e4ecfc6dd499403dae555c8e"
+                    },
+                    {
+                        "id":  "live:rnt-rez.excalidraw-live-sync@0.2.7",
+                        "kind":  "extension",
+                        "path":  "samples/live/rnt-rez.excalidraw-live-sync-0.2.7.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T17:45:30.601681Z, saved 2026-11-30T08:11:11Z, SHA-256 08d2e46d1a2559bf98406daa5645f15477523689c8280611fbac4cc49cd9a49d"
+                    },
+                    {
+                        "id":  "live:saropa.saropa-lints@17.11.9",
+                        "kind":  "extension",
+                        "path":  "samples/live/saropa.saropa-lints-17.11.9.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T13:55:16.839639Z, saved 2026-11-30T08:05:14Z, SHA-256 ccf83987769a9d73b502f475fcd724b6a9cc49e53eef92a10ff8b5d9cfce4639"
+                    },
+                    {
+                        "id":  "live:snowman-dev.vibezik@0.1.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/snowman-dev.vibezik-0.1.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T13:05:46.484646Z, saved 2026-11-30T08:12:56Z, SHA-256 6eb807870f3f2c014d3ec7389a480496f807a0c82ea171c01c8db589a73d63ca"
+                    },
+                    {
+                        "id":  "live:snowman.vibezik@0.1.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/snowman.vibezik-0.1.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T12:57:05.091071Z, saved 2026-11-30T08:12:59Z, SHA-256 7548227b4bed1f1bffcac0b6d75da766bf51fd172fbbb209bcef7f0df110de84"
+                    },
+                    {
+                        "id":  "live:sophialabs.nomos-cli@4.37.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/sophialabs.nomos-cli-4.37.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T07:05:01.121955Z, saved 2026-11-29T11:07:17Z, SHA-256 e48ab730c5ca2e9af2d1f53ed080a0b89c27d1675c15a40d8fdf6faf520b292f"
+                    },
+                    {
+                        "id":  "live:soterai.soterai-ide-guard@1.2.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/soterai.soterai-ide-guard-1.2.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T15:34:55.083166Z, saved 2026-11-30T08:04:22Z, SHA-256 459ec042560b48eb5998a2e1c15c98e8aaeda5571b4218217162430936e1e259"
+                    },
+                    {
+                        "id":  "live:soulvon.buddy-relay@1.4.6",
+                        "kind":  "extension",
+                        "path":  "samples/live/soulvon.buddy-relay-1.4.6.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T08:13:32.348750Z, saved 2026-11-29T11:06:38Z, SHA-256 8849802e05892a09a33796f02b7f2cbac48fc059247060088d359f43c7ec3868"
+                    },
+                    {
+                        "id":  "live:sourcegraph.cody-testing@1.157.1795912624",
+                        "kind":  "extension",
+                        "path":  "samples/live/sourcegraph.cody-testing-1.157.1795912624.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T00:38:51.269744Z, saved 2026-11-30T08:07:48Z, SHA-256 343ed4311dff497b83342abb60263b64f0be13645b052a950fb0b6f5b967d802"
+                    },
+                    {
+                        "id":  "live:sourcegraph.cody-testing@1.157.1795999032",
+                        "kind":  "extension",
+                        "path":  "samples/live/sourcegraph.cody-testing-1.157.1795999032.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T00:38:50.918343Z, saved 2026-11-30T07:59:02Z, SHA-256 f402306074f9a6c0a4e95abf951533762c9674563a72daee79af598a935f1b7b"
+                    },
+                    {
+                        "id":  "live:sudsy.sudsy@0.0.4",
+                        "kind":  "extension",
+                        "path":  "samples/live/sudsy.sudsy-0.0.4.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T07:50:11.315880Z, saved 2026-11-29T11:06:50Z, SHA-256 8a5d9feda251c62a8301415fd8aeb5a39426bd2237aaa35990ad0ce86389ca8b"
+                    },
+                    {
+                        "id":  "live:trae-jsharness.jsharness@2.7.9",
+                        "kind":  "extension",
+                        "path":  "samples/live/trae-jsharness.jsharness-2.7.9.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T04:44:26.661700Z, saved 2026-11-30T08:15:57Z, SHA-256 5be5bd4797fdc19d2a14f1664e692d590f5d2f5cf40e2c538c31d0fd3dd1c54d"
+                    },
+                    {
+                        "id":  "live:uzyai.uzyai-tools@1.7.1",
+                        "kind":  "extension",
+                        "path":  "samples/live/uzyai.uzyai-tools-1.7.1.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T02:01:46.682206Z, saved 2026-11-30T07:58:16Z, SHA-256 f877c86d6b72deaa6bfdf7302ea21548441580a47c85ac026c93ffd5dfa460d5"
+                    },
+                    {
+                        "id":  "live:vannseavlong.gitask-vscode@0.7.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/vannseavlong.gitask-vscode-0.7.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T05:33:05.246616Z, saved 2026-11-29T11:08:39Z, SHA-256 f1b958c9611d87489315f3742eafe81c95604b8eaa1a59bf87ce441a84841241"
+                    },
+                    {
+                        "id":  "live:verbative.verbative@2.3.2",
+                        "kind":  "extension",
+                        "path":  "samples/live/verbative.verbative-2.3.2.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T15:32:05.411335Z, saved 2026-11-30T08:11:57Z, SHA-256 1ba3c705893c4292d921809f53bbd280e906618b9d9f621d917d1f1f6cb444d4"
+                    },
+                    {
+                        "id":  "live:verbative.verbative@2.3.3",
+                        "kind":  "extension",
+                        "path":  "samples/live/verbative.verbative-2.3.3.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T22:05:03.005747Z, saved 2026-11-30T08:00:14Z, SHA-256 63d411639833ead39ff1501e85f7c22fd8aba85f1840ec37781699d1930c8468"
+                    },
+                    {
+                        "id":  "live:vibedgc.dgc@0.36.2",
+                        "kind":  "extension",
+                        "path":  "samples/live/vibedgc.dgc-0.36.2.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T09:08:06.242248Z, saved 2026-11-29T11:06:11Z, SHA-256 af0c54bbb21c24e7011d58cab761da70ef9954d333c14ea20ecca21e58540a8b"
+                    },
+                    {
+                        "id":  "live:vibedgc.dgc@0.36.3",
+                        "kind":  "extension",
+                        "path":  "samples/live/vibedgc.dgc-0.36.3.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T23:59:15.487241Z, saved 2026-11-30T07:59:29Z, SHA-256 1b01417a519d74e4fea8c9a0cb90b42ebd78c883a3524655b95d913b85fd6260"
+                    },
+                    {
+                        "id":  "live:vnoc.vnoc@0.4.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/vnoc.vnoc-0.4.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T23:49:00.945733Z, saved 2026-11-30T08:08:18Z, SHA-256 e5f39b4ecd820a28e3bb96448d0a9cd2e22e7c9767c58425b2cf6c8525949c12"
+                    },
+                    {
+                        "id":  "live:vscode-restclient.restclient@2.4.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/vscode-restclient.restclient-2.4.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T08:42:10.578381Z, saved 2026-11-29T11:06:30Z, SHA-256 f079b7f155ff4b9bc7ed286d1e680cb9d00c2e44385a9298008827cdd54701f4"
+                    },
+                    {
+                        "id":  "live:vscodevim.vim@1.33.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/vscodevim.vim-1.33.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T23:17:34.354231Z, saved 2026-11-30T07:59:41Z, SHA-256 860467400ea0a866ea454750ba95ac77d301e7604141efb837f7bef641dcec68"
+                    },
+                    {
+                        "id":  "live:webfreak.code-d@0.25.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/webfreak.code-d-0.25.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T11:44:03.016569Z, saved 2026-11-30T08:13:18Z, SHA-256 70486502c4d2f352dd5767779a546634ad81542055c5ee87bce7395b1c38308c"
+                    },
+                    {
+                        "id":  "live:weoptimize.wmark@4.29.13",
+                        "kind":  "extension",
+                        "path":  "samples/live/weoptimize.wmark-4.29.13.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T09:26:17.604776Z, saved 2026-11-29T11:05:47Z, SHA-256 9e59ba7aa1f1c028be8384b5254b0485253c82274e41e405c04a85abc12f8641"
+                    },
+                    {
+                        "id":  "live:weoptimize.wmark@4.29.14",
+                        "kind":  "extension",
+                        "path":  "samples/live/weoptimize.wmark-4.29.14.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T21:13:27.286551Z, saved 2026-11-30T08:17:12Z, SHA-256 c11052e085c5448799ace54da170ede07cfe70048f11a5c9ef5330eca028c118"
+                    },
+                    {
+                        "id":  "live:weoptimize.wmark@4.29.15",
+                        "kind":  "extension",
+                        "path":  "samples/live/weoptimize.wmark-4.29.15.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T02:22:45.719568Z, saved 2026-11-30T07:57:53Z, SHA-256 c13907de94488d1b67e1fe675c13ceae5c6cb92b6615c4ee29355da8d1bb32f4"
+                    },
+                    {
+                        "id":  "live:weoptimize.wmark@4.29.16",
+                        "kind":  "extension",
+                        "path":  "samples/live/weoptimize.wmark-4.29.16.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T04:46:05.355429Z, saved 2026-11-30T08:15:51Z, SHA-256 dfa7a655eb66e2a518fca419205b585f2219db64f76c6d6fb0a37fb01fa1bd04"
+                    },
+                    {
+                        "id":  "live:whlshy.function-bookmarks@0.13.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/whlshy.function-bookmarks-0.13.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T09:46:39.962738Z, saved 2026-11-29T11:05:30Z, SHA-256 91a7e3445e0f9e6e3ea260631d65905e240bac0f56ed788e9b7632c9ef69f397"
+                    },
+                    {
+                        "id":  "live:willehrendreich.sagefs@0.6.1016",
+                        "kind":  "extension",
+                        "path":  "samples/live/willehrendreich.sagefs-0.6.1016.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T01:27:25.765330Z, saved 2026-11-30T08:07:29Z, SHA-256 eed1729d591fa1216c4a59b2620776f4bd8829eaa28510357f0cf71ac1e07c5f"
+                    },
+                    {
+                        "id":  "live:xdev-asia.xdev-ai@0.25.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/xdev-asia.xdev-ai-0.25.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T07:56:50.577836Z, saved 2026-11-29T11:06:49Z, SHA-256 8e72655a206db8da0468870f4f754de8a29a9702951f312354d8c36e842d6134"
+                    },
+                    {
+                        "id":  "live:xkiro.xkcode@0.2.7",
+                        "kind":  "extension",
+                        "path":  "samples/live/xkiro.xkcode-0.2.7.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T17:23:27.040781Z, saved 2026-11-30T08:03:30Z, SHA-256 ffaab9d780ac6cd620931e0226faca35f194c7af2eeb339d54e65e225e4ca6b6"
+                    },
+                    {
+                        "id":  "live:xxtouch.xxtouch@1.308.65",
+                        "kind":  "extension",
+                        "path":  "samples/live/xxtouch.xxtouch-1.308.65.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T03:08:27.584703Z, saved 2026-11-30T08:06:41Z, SHA-256 39fd38e3d7e9b3c526d0777a0fafba7bb141885e4c170255d87a3e35eb3a2445"
+                    },
+                    {
+                        "id":  "live:yss-tazawa.plantuml-markdown-preview@0.9.6",
+                        "kind":  "extension",
+                        "path":  "samples/live/yss-tazawa.plantuml-markdown-preview-0.9.6.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-29T10:26:02.140610Z, saved 2026-11-29T11:04:58Z, SHA-256 bc1b98f8bb7d9b3737727b2bce31bd12be82177b5a073d2c94c8fe29f68ab6e0"
+                    },
+                    {
+                        "id":  "live:yuaotian.antigravity-proxy@2.6.8",
+                        "kind":  "extension",
+                        "path":  "samples/live/yuaotian.antigravity-proxy-2.6.8.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T19:52:45.186938Z, saved 2026-11-30T08:10:19Z, SHA-256 0bdfedfde1f08ab86999fbf2a154a950c5e0598391e49f4e9e1c6c868d53dcae"
+                    },
+                    {
+                        "id":  "live:yuri-schimke.compose-preview@1.52.0",
+                        "kind":  "extension",
+                        "path":  "samples/live/yuri-schimke.compose-preview-1.52.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-28T14:23:55.483125Z, saved 2026-11-30T08:12:26Z, SHA-256 d2e98f040ca9dcd8aa6d146338b93f523a7f3b3b3efc1528981ef7492f672cfa"
+                    }
+                ]
+}

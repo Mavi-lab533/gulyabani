@@ -18,7 +18,8 @@ Nothing here runs, renders, extracts or follows anything. Files are read as byte
 Known limits (also listed in docs/what-it-does-not-cover.md):
 - The magic-byte table is short: PE, ELF, Mach-O, `#!`, ZIP, and the common image and font headers.
   A disguised type that is not in the table is not found.
-- A native program without a file extension is not flagged as disguised (its name claims nothing).
+- A native program without a file extension, or with one that names no image, font or text type (`python3.14`,
+  `Tool.Worker`), is not flagged as disguised (its name claims nothing).
 - SVG matching is line by line, like the other rules; a script tag split over lines is still found
   by its opening `<script`, but an event handler split from its tag is not.
 """
@@ -37,7 +38,7 @@ from gulyabani.quotes import clip_head, clip_window
 EVIDENCE_MAX_CHARS = 200
 BYTE_EVIDENCE_COUNT = 8
 
-NATIVE_EXTENSIONS = frozenset({".exe", ".dll", ".node", ".so", ".dylib", ".bin", ".o", ".a", ".pyd", ".sys", ".wasm"})
+NATIVE_EXTENSIONS = frozenset({".exe", ".dll", ".node", ".so", ".dylib", ".bin", ".o", ".a", ".pyd", ".sys", ".wasm", ".bare"})
 SCRIPT_OK_EXTENSIONS = frozenset({"", ".sh", ".bash", ".zsh", ".py", ".js", ".mjs", ".cjs", ".ts", ".pl", ".rb",
                                   ".php", ".ps1", ".command"})
 ARCHIVE_OK_EXTENSIONS = frozenset({".zip", ".vsix", ".jar", ".nupkg", ".whl", ".docx", ".xlsx", ".pptx", ".odt",
@@ -134,7 +135,10 @@ def disguised_type(path: str, data: bytes) -> str | None:
     name = PurePosixPath(path).name
     found = detect_type(data)
     if found in NATIVE_TYPES:
-        return found if ext and ext not in NATIVE_EXTENSIONS and ".so." not in name else None
+        # Flagged only under a name that claims an image, a font or text. A version suffix (`python3.14`) or a word
+        # (`Tool.Worker`) claims no type, so a program under such a name is just a program (live-window review, 2026-11-30).
+        claims_other = ext in IMAGE_FONT_EXTENSIONS or ext in TEXT_EXTENSIONS
+        return found if claims_other and ext not in NATIVE_EXTENSIONS and ".so." not in name else None
     if found == SCRIPT:
         # A script is "disguised" only under a name that claims text, an image or a font. A data file with its own
         # odd extension can start with `#!` (cspell dictionaries start with `#!/usr/bin/env cspell-trie`).

@@ -8,7 +8,8 @@ Two outputs:
   "Chain references (informational)". They are never findings and never change the verdict.
 - `wallet_secret_signals`: the ONE case that does raise a Stage 1 signal. A file that names wallet
   secrets (private key, seed phrase, mnemonic, keystore) AND has a `raw_ip` or `tunnel_service` signal
-  from the existing rules gets one high `wallet_secret_with_outbound` signal. A bare address, a bare
+  from the existing rules gets one high `wallet_secret_with_outbound` signal. The generic words (private key,
+  keystore, mnemonic) count only when the file also shows a wallet context (see WALLET_CONTEXT); "seed phrase" counts alone. A bare address, a bare
   wallet word, or `approve(` alone never raises anything.
 
 Gulyabani never looks an address up on any chain and never contacts a node or an explorer.
@@ -48,6 +49,18 @@ SECRET_WORDS = re.compile(
     re.IGNORECASE,
 )
 OTHER_WALLET_WORDS = re.compile(r"eth_sendTransaction|setApprovalForAll|\bapprove\s*\(", re.IGNORECASE)
+# "private key", "keystore" and "mnemonic" alone are ordinary words: TLS, SSH and JWT code, certificate viewers,
+# secret scanners, the Azure MSAL `clearKeystore()` method, the Java `.keystore` file extension, a "mnemonic" comment.
+# Added after the live-window review (2026-11-30): these words raised the wallet finding in 29 of the 47 archives
+# with a high finding on that set, and every one that was read by hand was harmless. They now count only when the
+# same file also shows a wallet context: an EVM address, a wallet call, or a wallet word. "seed phrase" still counts
+# on its own.
+GENERIC_SECRET_WORD = re.compile(r"private[\s_-]?key|keystore|mnemonic", re.IGNORECASE)
+WALLET_CONTEXT = re.compile(
+    r"eth_sendTransaction|setApprovalForAll|wallet|\b(?:metamask|web3|ethers|bip-?39|bip-?32|hdkey|solana|phantom)\b"
+    r"|(?<![0-9A-Za-z_$])0x[0-9a-fA-F]{40}(?![0-9A-Za-z_$])",
+    re.IGNORECASE,
+)
 
 
 def _place(archive: ArchiveContents, path: str, number: int, start: int) -> tuple[int, int]:
@@ -103,10 +116,13 @@ def wallet_secret_signals(archive: ArchiveContents, signals: Sequence[Signal]) -
         if entry is None or not entry.is_text:
             continue
         view = archive.view(path)
+        has_wallet_context = any(WALLET_CONTEXT.search(line.text) for line in view.lines if line.text)
         for line in view.lines:
             m = SECRET_WORDS.search(line.text)
             if m is None:
                 continue
+            if GENERIC_SECRET_WORD.fullmatch(m.group()) and not has_wallet_context:
+                continue  # an ordinary crypto or storage word with no wallet context
             extra: dict[str, object] = {
                 "keyword": m.group(), "outbound_signal": outbound[path].signal_type,
                 "outbound_line": outbound[path].line_number,

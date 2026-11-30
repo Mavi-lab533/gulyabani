@@ -66,7 +66,7 @@ def test_the_unspecified_address_is_not_a_raw_ip() -> None:
 
 def test_a_wallet_word_with_only_the_unspecified_address_raises_no_wallet_signal() -> None:
     """Counterexample before the fix: a high `wallet_secret_with_outbound` caused only by 0.0.0.0."""
-    assert wallet_signals('const privateKey = load();\nserver.listen(8080, "0.0.0.0");\n') == []
+    assert wallet_signals('const walletPrivateKey = load();\nserver.listen(8080, "0.0.0.0");\n') == []
 
 
 def test_a_mixed_line_reports_only_the_real_address() -> None:
@@ -92,12 +92,12 @@ def test_ipv6_literals_are_still_reported_and_a_bare_double_colon_is_still_skipp
 
 @pytest.mark.parametrize("address", ["203.0.113.9", "10.0.0.5"])
 def test_a_wallet_word_with_a_real_address_still_raises_the_wallet_signal(address: str) -> None:
-    (signal,) = wallet_signals(f'const privateKey = load();\nsend("{address}");\n')
+    (signal,) = wallet_signals(f'const walletPrivateKey = load();\nsend("{address}");\n')
     assert signal.severity == "high" and signal.extra["outbound_signal"] == "raw_ip"
 
 
 def test_a_wallet_word_with_a_tunnel_host_still_raises_the_wallet_signal() -> None:
-    (signal,) = wallet_signals('const privateKey = load();\nsend("https://abc.ngrok.invalid/x");\n')
+    (signal,) = wallet_signals('const walletPrivateKey = load();\nsend("https://abc.ngrok.invalid/x");\n')
     assert signal.extra["outbound_signal"] == "tunnel_service"
 
 
@@ -250,15 +250,15 @@ def test_the_filter_module_exposes_the_exempt_address_as_a_named_constant() -> N
 
 @pytest.mark.parametrize("address", ["127.0.0.1", "127.1.2.3", "::1"])
 def test_a_loopback_address_alone_does_not_make_a_wallet_signal(address: str) -> None:
-    text = f'const privateKey = load();\nserver.listen(8080, "{address}");\n'
+    text = f'const walletPrivateKey = load();\nserver.listen(8080, "{address}");\n'
     assert wallet_signals(text) == []
     (raw,) = of_type(scan({JS: text}), "raw_ip")
     assert raw.extra["address"] == address and raw.extra["loopback_only"] is True  # still reported, and marked
 
 
 def test_a_loopback_address_next_to_a_real_one_keeps_the_wallet_signal() -> None:
-    same_line = 'const privateKey = load();\nconnect("127.0.0.1"); send("203.0.113.9");\n'
-    later_line = 'const privateKey = load();\nconnect("127.0.0.1");\nsend("203.0.113.9");\n'
+    same_line = 'const walletPrivateKey = load();\nconnect("127.0.0.1"); send("203.0.113.9");\n'
+    later_line = 'const walletPrivateKey = load();\nconnect("127.0.0.1");\nsend("203.0.113.9");\n'
     for text in (same_line, later_line):
         (signal,) = wallet_signals(text)
         assert signal.severity == "high"
@@ -270,7 +270,7 @@ def test_a_real_address_line_is_not_marked_loopback_only() -> None:
 
 
 def test_the_tunnel_half_of_the_wallet_rule_is_unchanged_by_a_loopback_line() -> None:
-    text = 'const privateKey = load();\nconnect("127.0.0.1");\nsend("https://abc.ngrok.invalid/x");\n'
+    text = 'const walletPrivateKey = load();\nconnect("127.0.0.1");\nsend("https://abc.ngrok.invalid/x");\n'
     (signal,) = wallet_signals(text)
     assert signal.extra["outbound_signal"] == "tunnel_service"
 
