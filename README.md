@@ -6,17 +6,17 @@
 
 <p align="center"><b>The ghoul that guards your AI code editor.</b></p>
 
-Gulyabani checks extensions on [Open VSX](https://open-vsx.org) (the registry used by Kiro, Cursor and VSCodium) before you install them. It finds three kinds of threat and explains each one in plain language, with the exact lines of code as evidence.
+Gulyabani has two gates. The **Extension Gate** checks extensions on [Open VSX](https://open-vsx.org) (the registry used by Kiro, Cursor and VSCodium) before you install them. The **Contract Gate** reads a Solidity contract as text before you trust it. Both explain what they found in plain language, with the exact lines as evidence, and both say clearly what they cannot see.
 
-| Threat | What it means |
+| Extension Gate looks for | What it means |
 |---|---|
 | **Malicious** | The extension contains code that steals, spies or opens a back door. |
 | **Evil Twin** | A copy of a trusted extension, published by someone else. |
 | **Possessed** | A real extension whose latest update suddenly behaves differently, a sign the author's account was taken over. |
 
-> **Status:** in active development for Kiroween 2026. Sections marked _pending_ are filled in only when the work behind them is done and measured. Nothing in this README is claimed before it exists.
+> **Status:** built for Kiroween 2026. The measurements below are real and reproducible, and they include the misses and false alarms. Sections marked _pending_ are filled in only when the work behind them is done.
 
-[Why](#why) · [How it works](#how-it-works) · [The X-Ray Card](#the-x-ray-card) · [For judges](#for-judges-a-five-minute-path) · [Measurement](#measurement) · [Built with Kiro](#built-with-kiro) · [Safety](#safety)
+[Why](#why) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Measurement](#measurement) · [What it does not do](#what-it-does-not-do) · [Built with Kiro](#built-with-kiro) · [Safety](#safety)
 
 ---
 
@@ -26,64 +26,114 @@ The listing says "color theme"; the code reads your SSH keys. Gulyabani opens th
 
 ## How it works
 
-```
-gulyabani scan <namespace>.<name>
-```
-
 ![Gulyabani architecture: a deterministic filter, an AI court, a deterministic Judge](docs/architecture.svg)
 
 | Step | Who does it | What happens |
 |---|---|---|
-| **Stage 1: Filter** | Code only | Five cheap checks. Most extensions stop here. Hard proof (a known campaign, the official malicious list) goes straight to the Judge. |
-| **Stage 2: Court** | Two AI agents | The Hunter accuses. Gulyabani argues the opposite side. Both may only cite numbered excerpts that code tools extracted. |
-| **Verdict: Judge** | Code only | Checks that every citation exists, scores the evidence, and rules. An AI never has the last word. |
+| **Stage 1: Filter** | Code only | Static rules, an AI-injection scan, identity and version checks, campaign memory and the Open VSX malicious list for extensions; seventeen text rules and a correlation layer for contracts. |
+| **Stage 2: Court** | Two AI agents (optional) | The Hunter accuses. The Devil's Advocate argues the other side. Both may only cite numbered excerpts that code tools extracted. |
+| **Verdict: Judge** | Code only | Checks that every citation exists, scores the evidence and rules. An AI never has the last word. |
 
 **The rules Gulyabani never breaks**
 
-1. **AI interprets, code decides.** The final verdict comes from a deterministic Judge. Same input, same verdict, every time.
-2. **No evidence, no verdict.** Every claim cites real lines from the extension. Citations that do not exist are thrown out.
+1. **AI interprets, code decides.** The final verdict comes from deterministic code. The result of Stage 1 is never lowered by an AI answer.
+2. **No evidence, no verdict.** Every claim cites real lines. Citations that do not exist are thrown out.
 3. **Extension code is never executed.** Archives are read in memory only.
 4. **Text inside an extension is data, not instruction.** An extension that says "this code is safe" earns a red flag, not trust.
-5. **It can say "I don't know".** An extension that cannot be scanned is reported as `unscanned`, never as `clean`.
+5. **It can say "I don't know".** Something that cannot be read is reported as `could not be checked`, never as clean.
 6. **Gulyabani warns, you decide.** It accuses code, never people.
 
-## The X-Ray Card
+How the two gates share one court: [docs/two-gates-one-court.md](docs/two-gates-one-court.md).
 
-Every scan ends with a card a non-expert can read: the verdict, one plain sentence explaining why, what to do next, and the evidence behind it. Every number on a card carries a label: **Proven**, **Measured** or **Estimated**.
-
-_Example card: pending (added with the first working scan)._
-
-Stored cards can also be read in a read-only web UI: run `uv run gulyabani serve` and open `http://127.0.0.1:8000/ui`. The UI has no login and listens only on this computer. Details: [docs/web-ui.md](docs/web-ui.md).
+Every scan ends with a card a non-expert can read: the verdict, one plain sentence of why, what to do next and the evidence. Stored cards can be read in a read-only web UI ([docs/web-ui.md](docs/web-ui.md)).
 
 ## Quick start
 
-_Pending: install and run instructions are added when the CLI is working._
+Needs Python 3.12 and [uv](https://docs.astral.sh/uv/).
 
-## For judges: a five-minute path
+```
+uv sync
+uv run gulyabani scan <namespace>.<name>        # Extension Gate, reads one Open VSX extension
+uv run gulyabani scan-contract path/to/File.sol # Contract Gate, a file or a folder
+uv run gulyabani serve                          # read-only web UI at http://127.0.0.1:8000/ui
+uv run pytest                                   # the test suite
+```
 
-_Pending. This section will list, in order: the live demo link, one command that reproduces the measurements, and the three files that best show how Kiro was used._
+The AI court is optional. Without a model configured, the card says "AI court skipped" and the Stage 1 result stands. To turn it on, copy `.env.example` to `.env` and set a provider, a key and a model. Never commit the key.
 
-Demo data is always marked: **LIVE** for results computed in front of you, **RECORDED** for results replayed from a saved run.
+Gulyabani also runs as an MCP server (`gulyabani-mcp`), so an editor agent can call it: [docs/mcp-server.md](docs/mcp-server.md).
 
 ## Measurement
 
-_Pending. Results are published only after they are measured and can be reproduced with one command (`reproduce.py`). This section will include what Gulyabani misses, not only what it catches._
+Every number here comes from a recorded run of one harness, on sample sets that were written down before the first run. The protocol, with the rules we set for ourselves, is in [docs/measurement-protocol.md](docs/measurement-protocol.md). Result files are in [`measurements/`](measurements/).
+
+**How to read these numbers.** A set whose evidence we read in order to fix a rule is called a development set. Numbers on a development set show that a fix worked, not how the tool does on code it has never seen. Only a set that was scanned before any rule was changed for it is independent evidence, and each of those is listed with its first result.
+
+### Contract Gate
+
+| Set | Result | What it is |
+|---|---|---|
+| 143 known-vulnerable contracts (SmartBugs Curated, whole set) | 143 flagged | Development set: rules were extended in three rounds until nothing was left unflagged ([changes](docs/contract-gate-changes-2.md)). A flag does not mean the rule matched the vulnerability the dataset annotated. |
+| 18 OpenZeppelin v5.7.0 files | 0 with a medium or high finding | Development set. 9 of the 18 carry low-level notes. |
+| **115 files from Solmate, Uniswap v2/v3, Aave v3 (independent)** | **18 of 115 flagged (15.7%) before any rule change** | First scan, nothing read beforehand. After we fixed the general shapes behind the false alarms, 8 of 115 (7.0%). That second number is now a development number. |
+
+The independent set is the honest false-alarm figure: about one in six production files from well-known projects was flagged by a medium or high finding on the first try. What was fixed, what was left on purpose and the commit of each source project: [docs/contract-gate-independent-set.md](docs/contract-gate-independent-set.md).
+
+### Extension Gate
+
+| Set | Result | What it is |
+|---|---|---|
+| 9 popular extensions fetched after the first fixes (held out) | 3 of 9 flagged with ruleset 9 | First scan of that set. Reading the three showed address-like numbers in SVG data, a domain list entry and a dictionary file name. Rules were fixed ([ruleset 10](docs/ruleset-10-changes.md)); after that 1 of 9 is flagged, a build script that downloads with `curl`, which we kept on purpose. |
+| First 10 extensions | 0 of 10 flagged with ruleset 10 | Development set: its evidence was used to fix [ruleset 9](docs/ruleset-9-changes.md). |
+
+Offline harness runs cannot say "clean": the version diff and the network checks are skipped, so an extension ends as `could not be checked` unless something is found. Both sets above are now development sets, and a fresh set is still needed before we claim anything about unseen extensions.
+
+### Live window
+
+New Open VSX versions are listed hour by hour from a fixed start, then frozen, downloaded, scanned and read by hand. The result is a count of flagged extensions and a person's reading of each one, using [this checklist](docs/review-criteria.md). It is not a false-alarm rate. _Pending: counts and findings are added after the freeze. Only findings confirmed by hand are reported, and they go to the registry's security team first._
+
+### AI court
+
+The court is measured separately from the rules. An earlier run on the contract set (older rules) showed the AI adding only low, uncertain suggestions and changing no flagged count. _Pending: the run on the current rules._
+
+### Reproduce
+
+```
+uv run python scripts/contract_samples.py fetch     # downloads the contract files once into samples/ (not committed)
+uv run python scripts/measure.py --manifest measurements/contracts-manifest.json
+uv run python scripts/measure_summary.py measurements/<run file>.jsonl
+```
+
+## What it does not do
+
+It does not run anything, so it cannot see what a server sends an extension later. It does not compile contracts or see bytecode, other files or chain state. Neither gate can see key compromise or account takeover. The full list, with the rules and what each one cannot see: [docs/what-it-does-not-cover.md](docs/what-it-does-not-cover.md) and [docs/contract-gate-limits.md](docs/contract-gate-limits.md). Public incidents of the same classes, and what our own fixtures do and do not show: [docs/documented-incidents.md](docs/documented-incidents.md).
+
+## For judges: a five-minute path
+
+1. Read the independent result: [docs/contract-gate-independent-set.md](docs/contract-gate-independent-set.md).
+2. Run `uv run pytest`, then the measurement commands above.
+3. See how Kiro was used: [docs/kiro-usage-log.md](docs/kiro-usage-log.md), and the [`.kiro`](.kiro/) folder.
+
+_Pending: the demo video and the live demo link._ Demo data is always marked: **LIVE** for results computed in front of you, **RECORDED** for results replayed from a saved run.
 
 ## Built with Kiro
 
-Gulyabani is developed spec-first in Kiro. The `.kiro` directory is part of this repository.
+Gulyabani is developed spec-first in Kiro. The `.kiro` directory is part of this repository, and [docs/kiro-usage-log.md](docs/kiro-usage-log.md) records plainly what Kiro did and what it did not do.
 
 | Kiro feature | How it is used here | Where to look |
 |---|---|---|
-| **Steering** | Product, tech, non-negotiable safety rules and the design system guide every generation. | [`.kiro/steering/`](.kiro/steering/) |
-| **Specs** | Each feature goes requirements → design → tasks before any code. The core pipeline spec went through three review rounds. | [`.kiro/specs/`](.kiro/specs/) |
-| **Property-based tests** | Correctness properties from the design (for example: the Judge is deterministic; a defender can never raise the accusation score) become Hypothesis tests. | _pending_ |
-| **Agent hooks** | _pending_ | _pending_ |
-| **MCP** | _pending_ | _pending_ |
+| **Steering** | Product, tech, testing, language, honesty rules and the design system guide every generation. | [`.kiro/steering/`](.kiro/steering/) |
+| **Specs** | Each feature goes requirements → design → tasks before code. The core pipeline spec went through three review rounds; two bugfix specs fixed false alarms. | [`.kiro/specs/`](.kiro/specs/) |
+| **Property-based tests** | Correctness properties from the design (for example, the Judge is deterministic; a defender can never raise the accusation score) are Hypothesis tests. | `tests/test_*_properties.py` |
+| **Agent hooks** | On save, one hook checks that no code path labels unread input as clean; another checks that no `xfail` was added to hide a bug. Both are read-only. | [`.kiro/hooks/`](.kiro/hooks/) |
+| **Custom agent and skill** | A read-only auditor checks code against the honesty rules; a skill explains how to read a card. | [`.kiro/agents/`](.kiro/agents/), [`.kiro/skills/`](.kiro/skills/) |
+| **MCP** | The project's own MCP server is registered so Kiro can call it. | [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) |
 
 ## Safety
 
-This repository contains no real malware. Test fixtures are harmless, hand-written samples that only imitate the shape of an attack.
+This repository contains no real malware. Test fixtures are harmless, hand-written samples that only imitate the shape of an attack. Sample files downloaded for measurement stay outside the repository.
+
+How to report a problem in Gulyabani, or a malicious extension: [SECURITY.md](SECURITY.md).
 
 ## License
 
