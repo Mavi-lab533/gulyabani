@@ -17,6 +17,7 @@ venv/
 
 # Local databases and run records
 *.db
+!demo/gulyabani-demo.db
 *.sqlite
 *.sqlite3
 ledger.jsonl
