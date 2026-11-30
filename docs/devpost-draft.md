@@ -69,3 +69,28 @@ Python 3.12, FastAPI, Typer, Hypothesis, Kiro (IDE steering, specs, hooks, agent
 - Repository: https://github.com/Mavi-lab533/gulyabani (public with the MIT license at submission)
 - Demo video: [PENDING]
 - Live demo: https://mavi-lab533.github.io/gulyabani/ (static pages of RECORDED cards from synthetic demo files; nothing is scanned there; the real scanner is installed from the repository or the Kiro Power)
+
+## Submission form answers (checked against the Devpost rules page on 2026-11-30)
+
+**Category (pick one): Frankenstein.** One app stitches together an extension registry (Open VSX), Solidity smart contracts, a code-only first stage, an AI court with a deterministic Judge, an MCP server, a Kiro Power and a web UI.
+
+**Bonus prizes to tick:**
+- Best Kiro Crew App. The rules page asks for the public repo URL and a description of the Crew app; it does not require a separate repo. The Crew part is a scheduled job that reviews local watch-scan results every six hours (see "How we built it"). We claim nothing beyond that.
+- Best Demo (no extra steps).
+- Not ticked: Best Startup Project, Best Student Project, Best Ghost of Kiroween Past, Social Blitz, Bonus Blog.
+
+**Required items:**
+- Public GitHub repo with the MIT license shown in About: done. `/.kiro` is tracked and not in `.gitignore`.
+- Working app URL: https://mavi-lab533.github.io/gulyabani/ (static pages of recorded cards, no login needed).
+- Demo video under 3 minutes, public on YouTube: [PENDING]
+- Kiro write-up: the "How we built it" section above, plus the list below.
+
+## Kiro write-up (how Kiro was used)
+
+- **IDE:** specs (requirements, design, tasks), steering files with the honesty rules, agent hooks on save, a read-only card-reader agent, two skills, MCP registration, property-based tests written with Kiro's help.
+- **CLI:** ran the read-only auditor agent headless; 11 findings kept unchanged and triaged in `docs/kiro-cli-audit.md`.
+- **Crew:** one scheduled job every six hours over the watch-scan results. Approval mode is automatic and Windows has no sandbox for it; both are recorded in `docs/kiro-usage-log.md`.
+- **Powers:** `power/gulyabani` bundles the MCP server and two skills; installed in Kiro and started from the public repo with a real MCP handshake.
+- **Workflows:** one recipe with three read-only reviewers, run once to the end; the reviewers could not read the archive, so we claim only that the recipe runs.
+- **Kiro Web:** not used.
+- Where Kiro did not help, and what we did by hand, is in `docs/kiro-usage-log.md`.
