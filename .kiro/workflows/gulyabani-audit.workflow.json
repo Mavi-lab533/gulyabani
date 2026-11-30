@@ -1,0 +1,40 @@
+{
+  "name": "gulyabani-audit",
+  "description": "Three independent, read-only reviews of one saved X-Ray Card (Hunter, Devil's Advocate, card auditor), then one merged report. DRAFT: written from the public Kiro workflow documentation, not yet checked with validate_workflow. It is a second look inside Kiro; it does not replace the Gulyabani court.",
+  "inputs": {
+    "card_path": "file"
+  },
+  "steps": [
+    {
+      "type": "parallel",
+      "id": "reviews",
+      "joinPolicy": "allSettled",
+      "branches": [
+        {
+          "type": "step",
+          "id": "hunter",
+          "agent": "gulyabani-hunter",
+          "prompt": "Review the X-Ray Card saved at {{card_path}}. Look for suspicious things the card missed. Follow your instructions exactly."
+        },
+        {
+          "type": "step",
+          "id": "devils-advocate",
+          "agent": "gulyabani-devils-advocate",
+          "prompt": "Review the X-Ray Card saved at {{card_path}}. Try to refute every finding on it. Follow your instructions exactly."
+        },
+        {
+          "type": "step",
+          "id": "card-auditor",
+          "agent": "gulyabani-card-auditor",
+          "prompt": "Check the evidence lines of the X-Ray Card saved at {{card_path}} against the cited files. Follow your instructions exactly."
+        }
+      ]
+    },
+    {
+      "type": "step",
+      "id": "report",
+      "agent": "gulyabani-report-writer",
+      "prompt": "Merge the three reviewer reports below into one short report. If any report is missing or failed, say so first.\n\n{{previous.output}}"
+    }
+  ]
+}

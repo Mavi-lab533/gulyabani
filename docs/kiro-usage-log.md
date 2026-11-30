@@ -66,4 +66,13 @@ Until 2026-11-29 only the IDE had been used. On 2026-11-30 the CLI and Crew were
 - The Crew job reads and reports. It does not scan anything itself, never runs extension code and writes only its own summary line to `samples/watch/crew-review.jsonl`.
 - The job only fires while the Crew gateway is running. On Windows, Crew has no background-service backend, so the gateway is started by a scheduled task at logon.
 
+## Kiro Workflows (added 2026-11-30)
+
+Workflows was already switched on in the IDE (the setting "Use workflows" shows "Only when asked"); no workflow has been launched yet.
+
+- Kiro was asked to write a recipe, but said it had no schema and no `validate_workflow` tool in this session, and it did not invent a result. The recipe was then written from the public Kiro documentation (the `parallel` node with `joinPolicy: allSettled`, `inputs`, the 50-step limit).
+- `.kiro/workflows/gulyabani-audit.workflow.json`: one saved X-Ray Card goes in; a `parallel` node runs three independent, read-only reviewers (`gulyabani-hunter`, `gulyabani-devils-advocate`, `gulyabani-card-auditor`) and joins with `allSettled`; a last step (`gulyabani-report-writer`) merges the three reports. The four agents are in `.kiro/agents/` (IDE `.md` and CLI `.json`), each with the read tool only.
+- **Not yet validated.** Kiro's own `inspect_workflow` and `run_workflow` tools were available, but `run_workflow` is the only one that checks the file and it also launches it. Whether the aggregator step can use `{{previous.output}}` after a `parallel` node is an assumption taken from the documentation's two-step example.
+- This is a second look inside Kiro, not a replacement of the Gulyabani court. The product itself does not run on Kiro Workflows, so we do not claim that.
+
 **Not used.** Kiro Web (needs a paid Kiro plan and a GitHub connection to a public repository) and the Kiro mobile app. They are not claimed anywhere in the submission unless that changes.
