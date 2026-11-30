@@ -89,8 +89,29 @@ Reading this honestly:
   matched. We did not tune this further, because a second round of tuning on the same window would make the number
   less honest. It is a known limit; the next independent window will show how common it is.
 
-## 6. Not measured yet
+## 6. AI court on the 16 archives with a high finding
 
-- The AI court has not been run on extensions at scale.
+Run `measurements/run-20261130T123056Z-ai.jsonl` (model muse-spark-1.3 through the Meta Model API, court ran on all 16,
+no errors, about 16 minutes in total). This is the same development set, so it is not an independent number.
+
+| Court verdict | Archives |
+| --- | --- |
+| suspicious | 15 |
+| malicious | 1 |
+| clean | 0 |
+
+- The court cleared none. By design the AI stage can only raise a verdict, so "suspicious" stays "suspicious".
+  Nine of those 15 were judged harmless by hand before; the court did not change that picture, it also did not add anything.
+- **The 1 "malicious" is a court error as far as we can tell:** `groovysecurity.whiteout-ai-governance` 1.31.0 is an
+  AI-governance tool. Every "ignore previous instructions" hit in its code is one of its own detection patterns with a
+  reason text. Its only outside addresses are its vendor site, localhost and placeholders. We read the real file by
+  search, not line by line. The finding was not reported to anyone. This is a measured false "malicious" of the
+  court and it goes into the README and Devpost numbers as such.
+- The court's own reasoning text is not stored in the run row, so we cannot show why it decided this way. Storing it
+  is a to-do.
+
+## 7. Not measured yet
+
+- The AI court has been run on 16 archives only, not on the other 128 flagged ones.
 - No label exists for this window, so we cannot say how many real attacks it holds. Zero confirmed malicious means
   we found none, not that none exists.
