@@ -68,4 +68,4 @@ Python 3.12, FastAPI, Typer, Hypothesis, Kiro (IDE steering, specs, hooks, agent
 
 - Repository: https://github.com/Mavi-lab533/gulyabani (public with the MIT license at submission)
 - Demo video: [PENDING]
-- Live demo: [PENDING]
+- Live demo: https://mavi-lab533.github.io/gulyabani/ (static pages of RECORDED cards from synthetic demo files; nothing is scanned there; the real scanner is installed from the repository or the Kiro Power)

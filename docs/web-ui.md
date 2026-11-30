@@ -64,6 +64,21 @@ Cache-Control: no-store
 - No inline script, no inline style, no event-handler attributes. One stylesheet and one small optional
   script, both from the same origin. No web fonts, CDN or analytics. The pages work with JavaScript off.
 
+## Public demo site
+
+The public address is <https://mavi-lab533.github.io/gulyabani/>. It is a static copy of the pages above over the RECORDED demo database (cards made
+from synthetic, harmless fixtures), served by GitHub Pages from the `gh-pages` branch. No Python runs there: it has no
+scan route, no upload and no API. Rebuild it with:
+
+```
+uv run python scripts/build_static_demo.py demo/gulyabani-demo.db site --base /gulyabani
+```
+
+then push the new folder as the `gh-pages` branch. The script works on a temporary copy of the database. The app's own
+security headers cannot be sent by a static host, so the same Content-Security-Policy is written into each page as a
+`<meta>` tag; the host adds its own headers. Hugging Face was considered first, but its Docker Spaces need a paid plan
+for new accounts, so `deploy/hf-space/` is kept only as a record of that plan and is not used.
+
 ## What it deliberately does not do
 
 - **Read-only.** Only `GET` is accepted; other methods answer 405. No route writes to the database.

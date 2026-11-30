@@ -1,5 +1,9 @@
 # Public demo (Hugging Face Space)
 
+> **Not used.** When this was written, a Docker Space was the plan for the public demo. On 2026-11-30 the Hugging Face
+> new-Space page showed the Docker option as paid for this account, so the demo was published as static pages on GitHub
+> Pages instead (see `docs/web-ui.md`, "Public demo site"). The files in this folder are kept only as a record.
+
 `gulyabani/demo_app.py` is the only app that is meant to be reachable from the internet. It serves the read-only
 `/ui` pages over the RECORDED demo database (`demo/gulyabani-demo.db`, built by `scripts/build_demo_db.py` from
 made-up fixtures). It has no scan route, no upload, no API docs and no write route. The real API
