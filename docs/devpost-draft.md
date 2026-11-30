@@ -29,8 +29,8 @@ A security tool is judged by what it caught, and by how honestly it reports what
 - **Independent contract set:** 115 production files from Solmate, Uniswap v2 and v3, and Aave v3, picked by a rule fixed before scanning. First scan: **18 of 115 (15.7%) were flagged with a medium or high finding.** That is the honest false-alarm figure. We then fixed the general shapes behind the false alarms and got 8 of 115 (7.0%), but that second number is a development number.
 - Development sets: all 143 known-vulnerable contracts have a finding (142 a medium or high one; the last is an ERC-20 approve race we lowered on purpose), and 0 of 18 OpenZeppelin files have a medium or high finding.
 - **Independent extension set:** 3 of 9 popular extensions were flagged on the first scan. Reading them showed address-like numbers inside SVG data, a domain list entry and a dictionary file name. We fixed those shapes and kept one finding on purpose: a build script that downloads with `curl`.
-- [PENDING] Live window: new Open VSX versions listed hour by hour, frozen, scanned and read by hand. Only findings confirmed by hand are reported, and they go to the registry's security team first.
-- AI court on the contract set, current rules: ran on 142 files, no errors, no change to which files are flagged. It raised 25 findings by one step and added 36 low, uncertain suggestions; it lowered nothing. [PENDING] The court on extensions.
+- **Live window:** 614 new Open VSX versions, frozen list, rules only. 149 flagged, 465 could not be checked, 0 confirmed malicious. We read all 47 archives with a high finding by hand: 39 false alarms, 8 expected behaviour (mostly security tools quoting an attack phrase as their own rule). We narrowed three rules for that, so this window is now a development set; re-scanning the 149 gave 16 archives with a high finding instead of 47. Nothing was reported to Open VSX because nothing was confirmed.
+- AI court on the contract set, current rules: ran on 142 files, no errors, no change to which files are flagged. It raised 25 findings by one step and added 36 low, uncertain suggestions; it lowered nothing. On extensions the court ran only on the 16 live-window archives with a high finding: 15 stayed suspicious, 1 came out malicious and, on reading the real file, is a false alarm (an AI-governance tool quoting its own detection patterns). It cleared none.
 
 ## How we built it
 
@@ -58,7 +58,7 @@ It never runs extension code, so it cannot see what a server sends an extension 
 
 ## What's next
 
-More independent sets, a third extension set before any claim about unseen extensions, and reporting confirmed live-window findings to Open VSX first.
+A fresh live window for an untouched number, the court on all flagged archives, storing the court's reasoning in every result row, and reporting confirmed findings to Open VSX first.
 
 ## Built with
 

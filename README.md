@@ -90,11 +90,15 @@ Offline harness runs cannot say "clean": the version diff and the network checks
 
 ### Live window
 
-New Open VSX versions are listed hour by hour from a fixed start, then frozen, downloaded, scanned and read by hand. The result is a count of flagged extensions and a person's reading of each one, using [this checklist](docs/review-criteria.md). It is not a false-alarm rate. _Pending: counts and findings are added after the freeze. Only findings confirmed by hand are reported, and they go to the registry's security team first._
+614 of the newest Open VSX versions (published after a fixed start, at most 5 per publisher, list frozen before scanning) were scanned with the rules only and nothing was executed. **149 were flagged and 465 could not be checked; 0 were confirmed malicious.** The 149 is a count of leads, not a false-alarm rate and not a count of threats.
+
+We read the evidence of all 47 archives that had a high finding, using [this checklist](docs/review-criteria.md). Judged from the quoted lines (one by searching the real file), none was malicious: 39 were false alarms and 8 were expected behaviour, mostly security tools that quote an attack phrase as their own detection rule. That review led us to narrow three rules. **Because we tuned the rules on this window, it is now a development set.** Re-scanning the 149 gave 144 still flagged (mostly by low-severity findings) and 16 with a high finding instead of 47. Nine of those 16 are wallet findings that we had judged harmless; the rule's wallet-context check is file-wide and still fires on large bundled libraries, a limit we left in the open instead of tuning again.
+
+The AI court ran on those 16: 15 stayed suspicious and 1 came out malicious. Reading the real file, that one is an AI-governance tool whose "attack phrases" are its own detection patterns, so we count it as a court false alarm. The court cleared none, by design. The AI court has not run on the other 128 flagged archives, and a fresh window is still needed before we claim anything about unseen extensions. Full account: [docs/live-window-review.md](docs/live-window-review.md). Only findings confirmed by hand are reported, and they go to the registry's security team first; none has been reported because none was confirmed.
 
 ### AI court
 
-The court is measured separately from the rules. On the contract set with the current rules (`run-20261130T061937Z-ai.jsonl`), the court ran on 142 files with no error and 3 retries. It changed no verdict set: the same 142 of 143 known-bad files and 0 of 18 OpenZeppelin files have a medium or high finding as without AI. In 32 of the 161 files it changed the findings: it raised 25 findings by one step and added 36 low, uncertain suggestions. It lowered nothing, as designed. It has not yet been measured on extensions with a model reading real archives.
+The court is measured separately from the rules. On the contract set with the current rules (`run-20261130T061937Z-ai.jsonl`), the court ran on 142 files with no error and 3 retries. It changed no verdict set: the same 142 of 143 known-bad files and 0 of 18 OpenZeppelin files have a medium or high finding as without AI. In 32 of the 161 files it changed the findings: it raised 25 findings by one step and added 36 low, uncertain suggestions. It lowered nothing, as designed. On extensions it has run only on the 16 live-window archives with a high finding (see above).
 
 ### Reproduce
 
