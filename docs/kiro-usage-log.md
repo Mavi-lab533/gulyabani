@@ -12,7 +12,7 @@ to look better than it was.
 | Steering | `product.md`, `tech.md`, `testing.md`, `language.md`, `gulyabani-rules.md`, `honesty-rules.md`, `design-system.md` | Standing rules Kiro reads on every request (honesty wording, English-only project text, testing habits). |
 | Specs | `core-detection-pipeline`, `web-ui`, `text-file-reading-and-wallet-word-match-fix`, `yaml-scan-false-alarms` | Requirements, design and task lists. The last two are bugfix specs. |
 | Hooks | `honesty-check-on-save.json`, `audit-no-new-xfail.json` | On saving a Python file under `gulyabani/`, Kiro checks that no code path can label skipped or unread input as clean, and may run only the related tests. On saving a file under `tests/audit/`, Kiro checks that no `xfail` mark was added to hide a bug. Both hooks are read-only. |
-| Agent | `agents/gulyabani-auditor.md` | A read-only auditor (read tool only; no write, shell or web). It checks the code against the honesty rules and reports file, line and a verbatim quote. It never edits anything. |
+| Agent | `agents/gulyabani-auditor.md`, `agents/gulyabani-auditor.json` | A read-only auditor (read tool only; no write, shell or web). It checks the code against the honesty rules and reports file, line and a verbatim quote. It never edits anything. The `.json` file is the same auditor in the format Kiro CLI loads (the CLI did not load the `.md` one). |
 | Skill | `skills/gulyabani-triage/SKILL.md` | Explains how to read an X-Ray Card (verdicts, evidence lines, "Could not be checked") and how to run a scan with `--fail-on`. |
 | MCP | `settings/mcp.json` | Registers this project's own MCP server (`python -m gulyabani.mcp_server`) so Kiro can call it; only `explain_verdict` is auto-approved. |
 
@@ -48,3 +48,22 @@ and updating Kiro were never used during this work.
   added the same day), which is inside the contest window.
 - **MCP servers:** the Kiro panel lists two servers, the project's own `gulyabani` server
   (4 tools) and its power-installed copy, both shown as connected.
+
+## Kiro CLI and Kiro Crew (added 2026-11-30)
+
+Until 2026-11-29 only the IDE had been used. On 2026-11-30 the CLI and Crew were installed and used on this project. Both run under the same Kiro account as the IDE.
+
+**Kiro CLI 3.7.1** (installed on Windows with the official PowerShell installer from `cli.kiro.dev`).
+
+- The first run of `kiro-cli chat --agent gulyabani-auditor` failed with "Mode 'gulyabani-auditor' not found": the CLI does not load the IDE's `.md` agent. A JSON twin, `.kiro/agents/gulyabani-auditor.json`, was added with the same prompt and the `fs_read` tool only.
+- The auditor then ran headless and read-only: `kiro-cli chat --no-interactive --trust-workspace --trust-tools=fs_read --agent gulyabani-auditor "<prompt>"`.
+- Its answer, kept unchanged in [kiro-cli-audit.md](kiro-cli-audit.md), lists eleven findings across the four honesty checks, with file, line and a quote for each. The agent said which files it did not read and that its line numbers are accurate to about one line. How each finding was handled is recorded in the triage section of that file.
+
+**Kiro Crew 0.16.0** (open source, `github.com/kirodotdev/KiroCrew`, source install on Windows with Python 3.12 from `uv`; the dashboard build was skipped because Node.js is not installed, and the gateway runs without it).
+
+- A Crew scheduled job, `gulyabani-watch-review`, runs every 6 hours. It reads the cards written by the local watch scan (`scripts/run_watch_local.ps1`, 19 popular extensions, scanned by a Windows scheduled task) and reports which extensions are flagged, which could not be checked, which are clean and which changed since the previous card. [crew-watch-review.md](crew-watch-review.md) has the exact job prompt and the commands.
+- The first run was checked against the cards by hand. Crew counted 9 of 19 as "flagged"; the cards say 5 suspicious, 4 could not be checked and 10 clean. Crew had counted the "could not be checked" ones as flagged. The job prompt was rewritten to name the card field (`verdict.verdict`) and to report the three groups separately; the second run matched the cards exactly.
+- The Crew job reads and reports. It does not scan anything itself, never runs extension code and writes only its own summary line to `samples/watch/crew-review.jsonl`.
+- The job only fires while the Crew gateway is running. On Windows, Crew has no background-service backend, so the gateway is started by a scheduled task at logon.
+
+**Not used.** Kiro Web (needs a paid Kiro plan and a GitHub connection to a public repository) and the Kiro mobile app. They are not claimed anywhere in the submission unless that changes.
