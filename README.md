@@ -128,6 +128,8 @@ Gulyabani is developed spec-first in Kiro. The `.kiro` directory is part of this
 | **Agent hooks** | On save, one hook checks that no code path labels unread input as clean; another checks that no `xfail` was added to hide a bug. Both are read-only. | [`.kiro/hooks/`](.kiro/hooks/) |
 | **Custom agent and skill** | A read-only auditor checks code against the honesty rules; a skill explains how to read a card. | [`.kiro/agents/`](.kiro/agents/), [`.kiro/skills/`](.kiro/skills/) |
 | **MCP** | The project's own MCP server is registered so Kiro can call it. | [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) |
+| **Kiro CLI** | The auditor agent runs headless from the CLI (`kiro-cli chat --no-interactive --agent gulyabani-auditor`). Its read-only audit of the honesty rules found eleven points, kept unchanged with a triage section. | [`docs/kiro-cli-audit.md`](docs/kiro-cli-audit.md), [`.kiro/agents/gulyabani-auditor.json`](.kiro/agents/gulyabani-auditor.json) |
+| **Kiro Crew** | A scheduled Crew job reads the results of the local watch scan every 6 hours and reports flagged, unchecked and changed extensions. Its first run was checked against the cards and the prompt was corrected. | [`docs/crew-watch-review.md`](docs/crew-watch-review.md) |
 
 ## Safety
 

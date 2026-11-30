@@ -34,7 +34,7 @@ A security tool is judged by what it caught, and by how honestly it reports what
 
 ## How we built it
 
-Spec-first in Kiro. Steering files hold the honesty rules (no verdict without evidence, unread input is never "clean", English-only project text). Each feature went requirements, design, tasks before code. Two bugfix specs removed false alarms. Two agent hooks check on every save that no code path labels unread input as clean and that no test was marked as expected-to-fail to hide a bug. A read-only auditor agent checks the code against the honesty rules. The project's own MCP server is registered so Kiro can call Gulyabani. Property-based tests (Hypothesis) check things like "the Judge is deterministic" and "a defender can never raise the accusation score". What Kiro did and did not do is recorded plainly in `docs/kiro-usage-log.md`.
+Spec-first in Kiro. Steering files hold the honesty rules (no verdict without evidence, unread input is never "clean", English-only project text). Each feature went requirements, design, tasks before code. Two bugfix specs removed false alarms. Two agent hooks check on every save that no code path labels unread input as clean and that no test was marked as expected-to-fail to hide a bug. A read-only auditor agent checks the code against the honesty rules. The project's own MCP server is registered so Kiro can call Gulyabani. Kiro CLI runs the auditor agent headless and read-only: its audit of the honesty rules found eleven points, which are kept unchanged and triaged in `docs/kiro-cli-audit.md`. A Kiro Crew scheduled job reads the results of a local watch scan of popular extensions every six hours and reports which are flagged, unchecked or changed; its first run miscounted, we caught it against the cards and fixed the prompt. Property-based tests (Hypothesis) check things like "the Judge is deterministic" and "a defender can never raise the accusation score". What Kiro did and did not do is recorded plainly in `docs/kiro-usage-log.md`.
 
 ## Challenges
 
@@ -62,7 +62,7 @@ More independent sets, a third extension set before any claim about unseen exten
 
 ## Built with
 
-Python 3.12, FastAPI, Typer, Hypothesis, Kiro (steering, specs, hooks, agent, skill, MCP), Open VSX API.
+Python 3.12, FastAPI, Typer, Hypothesis, Kiro (IDE steering, specs, hooks, agent, skill, MCP; Kiro CLI; Kiro Crew), Open VSX API.
 
 ## Links
 
