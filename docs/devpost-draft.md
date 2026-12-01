@@ -30,6 +30,7 @@ A security tool is judged by what it caught, and by how honestly it reports what
 - Development sets: all 143 known-vulnerable contracts have a finding (142 a medium or high one; the last is an ERC-20 approve race we lowered on purpose), and 0 of 18 OpenZeppelin files have a medium or high finding.
 - **Independent extension set:** 3 of 9 popular extensions were flagged on the first scan. Reading them showed address-like numbers inside SVG data, a domain list entry and a dictionary file name. We fixed those shapes and kept one finding on purpose: a build script that downloads with `curl`.
 - **Live window:** 614 new Open VSX versions, frozen list, rules only. 149 flagged, 465 could not be checked, 0 confirmed malicious. We read all 47 archives with a high finding by hand: 39 false alarms, 8 expected behaviour (mostly security tools quoting an attack phrase as their own rule). We narrowed three rules for that, so this window is now a development set; re-scanning the 149 gave 16 archives with a high finding instead of 47. Nothing was reported to Open VSX because nothing was confirmed.
+- **Second live window (independent):** 332 newer versions in neither the first manifest nor the first log, frozen before scanning, rules only, no rule changed afterwards. 84 flagged, 248 could not be checked, 0 confirmed malicious. 5 had a high finding and we read all 5 in the real files: 3 security tools quoting an attack phrase as a detection pattern, 2 false alarms of the wallet rule in large bundled libraries (the known file-wide limit). The other 79 flagged were not read and the court has not run on this window.
 - AI court on the contract set, current rules: ran on 142 files, no errors, no change to which files are flagged. It raised 25 findings by one step and added 36 low, uncertain suggestions; it lowered nothing. On extensions the court ran on 48 live-window archives: the 16 with a high finding (15 stayed suspicious; 1 came out malicious and, on reading the real file, is a false alarm: an AI-governance tool quoting its own detection patterns) and 32 more flagged ones, the first 32 in a fixed order (all 32 stayed suspicious). It cleared none.
 
 ## How we built it
@@ -58,7 +59,7 @@ It never runs extension code, so it cannot see what a server sends an extension 
 
 ## What's next
 
-A fresh live window for an untouched number, the court on all flagged archives, storing the court's reasoning in every result row, and reporting confirmed findings to Open VSX first.
+The AI court on all flagged archives (it has run on 48 of the 144 flagged in window 1 and none in window 2), storing the court's reasoning in every result row, and reporting confirmed findings to Open VSX first.
 
 ## Built with
 
@@ -89,7 +90,7 @@ Python 3.12, FastAPI, Typer, Hypothesis, Kiro (IDE steering, specs, hooks, agent
 
 - **IDE:** specs (requirements, design, tasks), steering files with the honesty rules, agent hooks on save, a read-only card-reader agent, two skills, MCP registration, property-based tests written with Kiro's help.
 - **CLI:** ran the read-only auditor agent headless; 11 findings kept unchanged and triaged in `docs/kiro-cli-audit.md`.
-- **Crew:** one scheduled job every six hours over the watch-scan results. Approval mode is automatic and Windows has no sandbox for it; both are recorded in `docs/kiro-usage-log.md`.
+- **Crew:** one scheduled job every six hours over the watch-scan results (5 Crew reviews so far, over about 18 hours, one of which listed a real version change, vscodevim.vim 1.33.0 to 1.33.1). Approval mode is automatic and Windows has no sandbox for it; both are recorded in `docs/kiro-usage-log.md`.
 - **Powers:** `power/gulyabani` bundles the MCP server and two skills; installed in Kiro and started from the public repo with a real MCP handshake.
 - **Workflows:** one recipe with three read-only reviewers, run once to the end; the reviewers could not read the archive, so we claim only that the recipe runs.
 - **Kiro Web:** not used.

@@ -17,3 +17,9 @@ The job runs with `--approval-mode auto` because nobody is there to approve a to
 - The gateway must be running for the job to fire. Crew has no Windows background service, so a logon task starts it.
 - A flagged popular extension is a lead for a person to read with [the review checklist](review-criteria.md), not a finding. Possession alerts ("new in this version") on well-known extensions are expected to include harmless updates.
 - The first run counted "could not be checked" as flagged. The prompt was fixed and the second run matched the cards. Check a new prompt against the cards before trusting it.
+
+## Record so far
+
+- The watch scan has run 5 times (95 cards, all exit code 0): 2026-11-30 about 07:45 and 08:00, 14:00 and 20:00 UTC, and 2026-12-01 about 02:00 UTC. The two runs near 08:00 are a manual re-run. The record covers about 18 hours, not several days.
+- Crew has written 5 review lines. The first run counted wrongly (see above); the later four report the same groups: 5 flagged, 4 could not be checked, 10 clean.
+- The fifth run (2026-12-01 03:29 UTC) listed `vscodevim.vim` as changed. We checked the two cards by hand: the version went from 1.33.0 to 1.33.1 and the verdict stayed suspicious (the "new in this version" note was gone from the newer card). So Crew caught a real update. That is one case, not a measured detection rate.

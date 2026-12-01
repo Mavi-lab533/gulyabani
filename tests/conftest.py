@@ -81,7 +81,18 @@ def _block_real_network() -> None:
     socket.socket.connect_ex = guarded(socket.socket.connect_ex)  # type: ignore[method-assign]
 
 
+def _ignore_local_env_file() -> None:
+    """Tests must not read a developer's local `.env` (an API key there would switch the AI court on).
+
+    Environment variables still work, so tests that set them with `monkeypatch` are not affected.
+    """
+    from gulyabani.config import Settings
+
+    Settings.model_config["env_file"] = None
+
+
 def pytest_configure(config) -> None:
+    _ignore_local_env_file()
     _block_real_llm_providers()
     _block_real_network()
     config.addinivalue_line(
