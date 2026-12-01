@@ -1,6 +1,6 @@
 # Demo video script (target: 2:50, hard limit: under 3:00)
 
-Rules for the video: nothing is shown that was not run. Every screen is marked LIVE (computed on camera) or RECORDED (replayed from a saved run), as in the README. No number is spoken unless it is in `measurements/`. Lines in [brackets] are what is on screen. The voice is a free text-to-speech voice whose terms allow use in a public video (note its terms page in the submission), and the same text is shown as captions. No music.
+Rules for the video: nothing is shown that was not run. Every screen is marked LIVE (computed on camera) or RECORDED (replayed from a saved run), as in the README. No number is spoken unless it is in `measurements/`. Lines in [brackets] are what is on screen. The voice is TTSMaker's free voice no. 96 (2560 - Gary, US male), speed 1.0; its terms (https://ttsmaker.com/terms-of-service, read 2026-12-01) allow commercial use of the generated audio in public videos without attribution. The same text is shown as captions (`docs/demo-captions.srt`, timed to the final voice track). No music.
 
 ## 0:15 - 0:35 The problem and the idea
 
