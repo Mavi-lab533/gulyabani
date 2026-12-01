@@ -68,7 +68,7 @@ Python 3.12, FastAPI, Typer, Hypothesis, Kiro (IDE steering, specs, hooks, agent
 ## Links
 
 - Repository: https://github.com/Mavi-lab533/gulyabani (public with the MIT license at submission)
-- Demo video (2:08): https://youtu.be/KrHamIF2eMo
+- Demo video (2:08): https://youtu.be/_EWOtqB6IR0
 - Live demo: https://mavi-lab533.github.io/gulyabani/ (static pages of RECORDED cards from synthetic demo files; nothing is scanned there; the real scanner is installed from the repository or the Kiro Power)
 
 ## Submission form answers (checked against the Devpost rules page on 2026-11-30)
@@ -83,7 +83,7 @@ Python 3.12, FastAPI, Typer, Hypothesis, Kiro (IDE steering, specs, hooks, agent
 **Required items:**
 - Public GitHub repo with the MIT license shown in About: done. `/.kiro` is tracked and not in `.gitignore`.
 - Working app URL: https://mavi-lab533.github.io/gulyabani/ (static pages of recorded cards, no login needed).
-- Demo video under 3 minutes, public on YouTube: done, https://youtu.be/KrHamIF2eMo (2:08)
+- Demo video under 3 minutes, public on YouTube: done, https://youtu.be/_EWOtqB6IR0 (2:08)
 - Kiro write-up: the "How we built it" section above, plus the list below.
 
 ## Kiro write-up (how Kiro was used)

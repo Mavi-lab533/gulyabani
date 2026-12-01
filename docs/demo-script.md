@@ -1,6 +1,6 @@
 # Demo video script (final cut, 2:08)
 
-Video: https://youtu.be/KrHamIF2eMo (public on YouTube, 2:08, under the 3:00 limit).
+Video: https://youtu.be/_EWOtqB6IR0 (public on YouTube, 2:08, under the 3:00 limit).
 
 Rules for the video: nothing is shown that was not run. Every screen is marked LIVE (computed on camera) or RECORDED (replayed from a saved run), as in the README. Extensions and contracts shown as demos are made up, harmless text. The voice is TTSMaker's free voice no. 96, normal speed; its terms (https://ttsmaker.com/terms-of-service, read 2026-12-01) allow commercial use of the generated audio in public videos without attribution. The same text is shown as captions (`docs/demo-captions.srt`, timed to the final voice track). No music. Lines in [brackets] are what is on screen.
 

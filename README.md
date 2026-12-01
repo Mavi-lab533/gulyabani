@@ -123,7 +123,7 @@ It does not run anything, so it cannot see what a server sends an extension late
 2. Run `uv run pytest`, then the measurement commands above.
 3. See how Kiro was used: [docs/kiro-usage-log.md](docs/kiro-usage-log.md), and the [`.kiro`](.kiro/) folder.
 
-Live demo: <https://mavi-lab533.github.io/gulyabani/> (static pages of RECORDED cards made from synthetic demo files; nothing is scanned on that site, the real scanner runs on your machine or through the Kiro Power). Demo video (2:08): <https://youtu.be/KrHamIF2eMo>. Demo data is always marked: **LIVE** for results computed in front of you, **RECORDED** for results replayed from a saved run.
+Live demo: <https://mavi-lab533.github.io/gulyabani/> (static pages of RECORDED cards made from synthetic demo files; nothing is scanned on that site, the real scanner runs on your machine or through the Kiro Power). Demo video (2:08): <https://youtu.be/_EWOtqB6IR0>. Demo data is always marked: **LIVE** for results computed in front of you, **RECORDED** for results replayed from a saved run.
 
 ## Built with Kiro
 
