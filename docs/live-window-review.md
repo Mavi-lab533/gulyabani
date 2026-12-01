@@ -1,6 +1,6 @@
 # Live window: what the first run flagged, what we found by hand, and what we changed
 
-This page is the honest account of the live-window measurement (614 archives, rules only, no AI). It records every
+This page is the honest account of the live-window measurements (window 1: 614 archives; window 2, section 7: 332 archives; rules only, no AI). It records every
 step in order, including the part where our own rules were wrong.
 
 ## 1. The window
@@ -141,8 +141,55 @@ not an independent number.
 - These 32 were already "suspicious" from low and medium findings (mostly external URLs, invisible Unicode, raw IP
   addresses, child processes); none has a high finding. A "suspicious" verdict is a question for a person, not a verdict.
 
-## 7. Not measured yet
+## 7. Second live window (independent of the first)
 
-- The AI court has been run on 48 of the 144 flagged archives (the 16 with a high finding and 32 more), not on the other 96.
-- No label exists for this window, so we cannot say how many real attacks it holds. Zero confirmed malicious means
+After the rule changes in section 4, we collected a second window. **Nothing in it was used to change a rule.**
+
+- 332 extension versions, not in the first manifest or the first log (`measurements/live-window-2-manifest.json`,
+  frozen before any scan; collection continued after the first window, newest first). Same limits as the first
+  window: no labels, nothing executed.
+- Offline run, rules only, ruleset 11: `measurements/run-20261201T024020Z-noai.jsonl` (332 samples, no errors).
+
+| Verdict | Window 1 (before the fix) | Window 2 |
+| --- | --- | --- |
+| suspicious | 149 of 614 | 84 of 332 |
+| could not be checked | 465 | 248 |
+| malicious | 0 | 0 |
+
+- All 84 suspicious archives are flagged by low or medium findings (mostly invisible Unicode, external URLs, raw IP
+  addresses, child processes). Only 5 have a high finding (13 high findings in total). As in window 1, "could not be
+  checked" is what an offline rules-only run says when nothing is found; the 84 are archives a person has to look at,
+  not a false-alarm rate. We did not read the other 79.
+- 44 archives had at least one file over 5 MB that the rules did not read. This is listed on their cards.
+
+### Hand review of the 5 archives with a high finding
+
+Read by searching the real extracted files (nothing was run), following [review-criteria.md](review-criteria.md).
+These notes are in this document; they are not in `reviews/review-log.jsonl`.
+
+| Archive | Finding | What the code is | Outcome |
+| --- | --- | --- | --- |
+| AmadeusITGroup.prompt-registry 0.1.0 | AI injection (2) | Its own security-scan worker: "ignore previous instructions" is a detection pattern named "Direct Override" | expected behaviour |
+| reflexor-app.reflexor 0.8.1 | AI injection (7) | A prompt guard: the phrases are regex patterns with the reason "Contains ... pattern" | expected behaviour |
+| iliketocode2.owui-agent 0.6.2 | AI injection (1) | A system prompt that tells the model never to follow such phrases found in web content | expected behaviour |
+| AndreaButtarelli.feega 0.5.0 | wallet secret with outbound address (2) | Bundled Babel and Vite code: `privateKeyLoc` is a parser variable; the wallet context was the word "phantom" in a browser-support table (PhantomJS) | false alarm |
+| agenticflowx.agenticflowx 2.6.0 | wallet secret with outbound address (1) | Bundled AWS SDK: `createPrivateKey` for request signing; the wallet context was "phantom" in a user-agent table | false alarm |
+
+**Confirmed malicious: 0.** Nothing was reported to anyone.
+
+Reading this honestly:
+
+- The 3 AI-injection cases are the known limit from section 4 (security tools that quote the phrase): the rule fires,
+  and the AI court is the stage meant to look at them. We did not run the court on this window.
+- The 2 wallet cases are the known file-wide context limit from section 5, again in large bundled libraries. The
+  context word was a new shape for us: "phantom" matches a browser name, not the Phantom wallet. We recorded it and
+  did not change the rule, so this number stays independent.
+- Out of 332, 2 false alarms with a high finding (0.6%) is a small count; it says the limit exists and is rare in this
+  window, not that the rule is fixed.
+
+## 8. Not measured yet
+
+- The AI court has been run on 48 of the 144 flagged archives of window 1 (the 16 with a high finding and 32 more),
+  not on the other 96, and not on window 2.
+- No label exists for either window, so we cannot say how many real attacks they hold. Zero confirmed malicious means
   we found none, not that none exists.
