@@ -1,10 +1,10 @@
 # Crew watch review
 
-A Kiro Crew scheduled job that reads the results of the local watch scan every hour and reports what needs a person's attention. Crew reads and reports; it does not scan.
+A Kiro Crew scheduled job that read the results of the local watch scan (every 6 hours, then every hour on 2026-12-01) and reported what needs a person's attention. We stopped it on the evening of 2026-12-01; its scheduled tasks are disabled and everything below describes what it did until then. Crew reads and reports; it does not scan.
 
 ## What feeds it
 
-`scripts/run_watch_local.ps1` scans 19 popular Open VSX extensions with `gulyabani scan --no-ai --output json` and writes one card per extension to `samples/watch/cards/` and one line per scan to `samples/watch/watch-log.jsonl`. A Windows scheduled task (`scripts/register_watch_task.ps1`, task name `GulyabaniWatch`) runs it every 6 hours while the computer is on mains power.
+`scripts/run_watch_local.ps1` scans 19 popular Open VSX extensions with `gulyabani scan --no-ai --output json` and writes one card per extension to `samples/watch/cards/` and one line per scan to `samples/watch/watch-log.jsonl`. A Windows scheduled task (`scripts/register_watch_task.ps1`, task name `GulyabaniWatch`) ran it every 6 hours while the computer was on mains power (every hour on 2026-12-01).
 
 ## The Crew job
 
