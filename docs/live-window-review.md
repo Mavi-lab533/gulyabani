@@ -159,7 +159,7 @@ After the rule changes in section 4, we collected a second window. **Nothing in 
 - All 84 suspicious archives are flagged by low or medium findings (mostly invisible Unicode, external URLs, raw IP
   addresses, child processes). Only 5 have a high finding (13 high findings in total). As in window 1, "could not be
   checked" is what an offline rules-only run says when nothing is found; the 84 are archives a person has to look at,
-  not a false-alarm rate. We did not read the other 79.
+  not a false-alarm rate. The 5 with a high finding are reviewed below, the other 79 after the court part.
 - 44 archives had at least one file over 5 MB that the rules did not read. This is listed on their cards.
 
 ### Hand review of the 5 archives with a high finding
@@ -208,6 +208,27 @@ ruleset 11). The court ran on all 5, no errors, no retries, about 5 minutes in t
   agreeing with us on 5 cases, not a measurement of how good the court is.
 - The wallet false alarms (feega, agenticflowx) stayed suspicious through the court too; the verdict is carried by
   the rule's high finding, which the court cannot lower.
+
+### The other 79 flagged archives
+
+The 79 suspicious archives without a high finding were read from the evidence of their medium findings: for each archive,
+up to 12 medium lines with file, line and quote, printed from a rules-only scan of the same files. **Limit of this review:**
+this is the same depth as the first window (quoted lines, not whole files), the 12-line cap means a rule can have more
+hits than we saw, and the grouping below is by finding type, not one verdict per archive. Nothing was run. We opened the
+real files of 4 archives where the quote alone was not enough (the two PowerShell cases below and the two AI-text cases).
+
+| Finding type (archives) | What the lines turned out to be | Outcome |
+| --- | --- | --- |
+| invisible Unicode (23) | Character ranges and control-character constants in bundled libraries (KaTeX, markdown entity tables, a bidi-control stripper), and SAP UI5 "saprigi" test-language files made of zero-width characters | false alarm |
+| raw IP address (40) | Version and OID numbers (for example the X25519 OID `1.3.101.110`), SVG path data, public DNS resolvers, cloud-metadata block lists, documentation addresses (`192.0.2.x`), and test data of the bundled `zod` library | false alarm |
+| child process (27) | Developer and agent tools that start other programs because that is what they are for. Two use PowerShell with an encoded command: `PRYSKY-Studio.ai-agent-remote-control` (reads the user's idle time) and `classgrid.classgrid` (records microphone dictation); we read both scripts | expected behaviour |
+| credential near network (6) | Interface and translation strings that name config paths (`~/.aws/credentials`, `~/.config/...`), a setting description, a LibreOffice macro folder | false alarm |
+| AI safe claim (1) | "This package is safe." in readme files of bundled npm packages (`jaga.claude-persist-vscode`) | false alarm |
+| AI injection (2) | `abacusai.abacusai-agent`: a prompt-guard text that quotes the phrase (expected behaviour). `damun.verifylens`: the marketing sentence "next to your AI reviewer: verified, different..." fires the narrowed rule because of the colon (false alarm, a new shape) | 1 expected, 1 false alarm |
+
+**Confirmed malicious: 0.** Nothing was reported to anyone. We changed no rule: these shapes (library data inside the
+file-wide rules, the colon in the AI-reviewer pattern) are listed for the next change, so that this window stays an
+independent number. The run files for these 79 are not kept; the table is the record.
 
 ## 8. Not measured yet
 
