@@ -15,6 +15,9 @@ import build_demo_db  # noqa: E402
 import build_static_demo  # noqa: E402
 
 
+REPO_URL = "https://github.com/Mavi-lab533/gulyabani"
+
+
 @pytest.fixture()
 def demo_db(tmp_path):
     database = tmp_path / "demo.db"
@@ -47,8 +50,10 @@ def test_every_absolute_link_gets_the_prefix(demo_db, tmp_path) -> None:
         urls = re.findall(r'(?:href|src)="([^"#][^"]*)"', html)
         assert urls, page
         for url in urls:
-            assert url.startswith("/gulyabani/") or url.startswith("#"), (page, url)
-    assert 'href="/gulyabani/ui"' in _read(out / "index.html")
+            assert url.startswith("/gulyabani/") or url.startswith("#") or url == REPO_URL, (page, url)
+    landing = _read(out / "index.html")
+    assert 'href="/gulyabani/ui"' in landing
+    assert f'href="{REPO_URL}"' in landing
 
 
 def test_the_policy_is_written_into_each_page_and_nothing_else_can_run(demo_db, tmp_path) -> None:
