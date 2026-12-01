@@ -5,6 +5,9 @@
 ## One-line pitch
 Gulyabani is a ghoul that guards your AI code editor. It catches malicious, impersonating ("evil twin") and compromised ("possessed") extensions on Open VSX — the registry used by Kiro, Cursor, VSCodium and other VS Code–compatible editors — and explains every verdict in plain language with line-level evidence.
 
+## The idea
+An extension's listing says one thing and its code can do another. Gulyabani opens the box and compares the label with the contents, and never runs the code. It is built so that non-experts can trust what they install. One line to remember: Read before you install.
+
 ## The problem (real, 2026)
 - Open VSX keeps getting hit by malicious extensions (GlassWorm campaigns, the 77-extension "evil twin" campaign of July–Aug 2026, trojanized theme clones).
 - Open VSX now runs pre-publish scanning, but the hardest cases slip through:
@@ -81,7 +84,7 @@ Specs for every feature; steering files with non-negotiable rules; agent hooks (
 - "Judge path": a 5-minute step-by-step guide with the expected result after each step.
 - "What to look for while it runs": LIVE/RECORDED badge, "Who decided" footer, model call log.
 - Docs grouped by audience: judges, developers, security researchers.
-- Demo video under 3 minutes.
+- Demo video under 3 minutes, built around one line: Read before you install.
 
 ## Hard rules
 - No real malware in the repository — only identifiers, hashes and rebuild scripts. Demo samples must be harmless and may only contact localhost.

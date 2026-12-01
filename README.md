@@ -22,7 +22,7 @@ Gulyabani has two gates. The **Extension Gate** checks extensions on [Open VSX](
 
 ## Why
 
-The listing says "color theme"; the code reads your SSH keys. Gulyabani opens the box and compares the label with the contents.
+Editor extensions have a label and contents that can disagree, and nobody notices until it hurts. The listing says "color theme"; the code reads your SSH keys. Gulyabani opens the box and compares the label with the contents. Read before you install.
 
 ## How it works
 

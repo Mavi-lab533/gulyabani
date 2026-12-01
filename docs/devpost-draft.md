@@ -8,7 +8,7 @@ The ghoul that guards your AI code editor. It reads an extension or a smart cont
 
 ## Inspiration
 
-An extension says "color theme" and the code reads your SSH keys. I wanted a guard that opens the box and compares the label with the contents, and that a non-expert can understand.
+An extension says "color theme" and its code reads your SSH keys. The label and the contents disagree, and nobody notices until it hurts. We wanted a guard that opens the box and compares the label with the contents, that never runs the code, and that a non-expert can understand. Read before you install.
 
 ## What it does
 
