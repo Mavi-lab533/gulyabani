@@ -16,7 +16,7 @@ Gulyabani flags suspected extensions; it does not remove them. Confirmed finding
 
 - This repository contains no real malware. Test fixtures are harmless, hand-written samples that only imitate the shape of an attack and contact nothing but localhost.
 - Gulyabani never executes extension code. Archives are read in memory only.
-- Detections are named publicly only after independent confirmation. Unconfirmed findings go to the Open VSX maintainers privately.
+- A confirmed detection is named publicly only after independent confirmation. Unconfirmed findings go to the Open VSX maintainers privately. The measurement files in `measurements/` list every extension we scanned with its raw result: a flag there is a lead to read, not an accusation and not a confirmed threat.
 - Gulyabani accuses code, never people.
 
 See also: [What Gulyabani does not cover](docs/what-it-does-not-cover.md).
