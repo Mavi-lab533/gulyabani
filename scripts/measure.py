@@ -17,6 +17,9 @@ Rules it keeps (see docs/measurement-protocol.md):
 - It uses the same scan code as the CLI: `run_scan` for extensions and `build_contract_card` for contracts.
   The AI court is off unless `--ai` is given.
 - A scan that raises or cannot finish is recorded as verdict "error". It is never recorded as clean.
+- When the AI court ran, its verdict stage, confidence, reasons and debate summary are written too
+  (`court_verdict_stage`, `court_confidence`, `court_reasons`, `court_debate_summary`). They are null otherwise.
+  Rows written before this field existed do not have the text; it was not stored then.
 - Token usage is recorded only when the AI adapter exposes a `token_usage` attribute. The adapter does not
   today, so the field is null. It is never estimated.
 - Nothing from the environment and no API key is written. Only the host part of the base URL is recorded.
@@ -293,6 +296,7 @@ def measure_sample(
         "malicious_list_used": None, "malicious_list_saved_at": None,
         "ai_enabled": ai, "ai_court_ran": False, "ai_court_note": None, "ai_retry_count": None,
         "ai_provider_attempts": None, "token_usage": None,
+        "court_verdict_stage": None, "court_confidence": None, "court_reasons": None, "court_debate_summary": None,
         "ruleset_version": RULESET_VERSION if sample.kind == "extension" else None,
         "provider": settings.llm_provider.strip() or None if ai else None,
         "model": settings.llm_model.strip() or None if ai else None,
@@ -339,6 +343,12 @@ def _card_fields(
     }
     if card.malicious_list is not None:
         fields["malicious_list_status"] = card.malicious_list.status
+    if fields["ai_court_ran"]:
+        # The court's own words, so a later reader can see why it decided. Cut and scrubbed like every note.
+        fields["court_verdict_stage"] = card.verdict.stage
+        fields["court_confidence"] = card.verdict.confidence
+        fields["court_reasons"] = [_cut(r, settings) for r in card.verdict.reasons]
+        fields["court_debate_summary"] = _cut(card.debate_summary, settings) if card.debate_summary else None
     if ai:
         fields["ai_provider_attempts"] = counter.provider_attempts
         fields["ai_retry_count"] = counter.retries

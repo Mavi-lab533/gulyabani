@@ -340,3 +340,22 @@ def test_the_summary_header_defines_flagged_and_prints_no_percentages() -> None:
     assert "could_not_be_checked and error are counted separately" in lines[0]
     assert "%" not in "\n".join(lines)
     assert measure_summary.FLAGGED_VERDICTS == {"malicious", "suspicious", "findings"}
+
+
+def test_the_courts_reasons_are_written_only_when_the_court_ran(tmp_path: Path) -> None:
+    from gulyabani.models import Verdict, XRayCard
+
+    settings = ai_settings(tmp_path)
+    verdict = Verdict("suspicious", 0.7, [f"It reads a key and sends it. {FAKE_KEY}"], [1], "stage2")
+    card = XRayCard("acme.tool", "Tool", "1.0.0", verdict, "summary", "check it", "Hunter and advocate agreed.")
+    fields = measure._card_fields(card, "extension", settings, measure.AICounter(), [], True)
+    assert fields["ai_court_ran"] is True
+    assert fields["court_verdict_stage"] == "stage2" and fields["court_confidence"] == 0.7
+    assert len(fields["court_reasons"]) == 1 and "It reads a key" in fields["court_reasons"][0]
+    assert FAKE_KEY not in fields["court_reasons"][0]  # the key never reaches the file
+    assert fields["court_debate_summary"] == "Hunter and advocate agreed."
+    skipped = XRayCard("acme.tool", "Tool", "1.0.0", verdict, "summary", None, None, ai_court_note="AI court skipped: x")
+    assert "court_reasons" not in measure._card_fields(skipped, "extension", settings, measure.AICounter(), [], True)
+    path = write_contract(tmp_path)
+    record = run(tmp_path, [entry("c1", "contract", str(path), "known_bad")], settings, providers={"fake": garbage_provider([])})[1]
+    assert record["court_reasons"] is None and record["court_confidence"] is None  # court off: null, key present
