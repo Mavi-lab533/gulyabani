@@ -1,0 +1,1630 @@
+{
+    "format":  1,
+    "frozen_utc":  "2026-12-01T02:38:00Z",
+    "window_start_utc":  "2026-11-29T11:04:32Z",
+    "max_per_namespace":  5,
+    "excluded":  [
+                     {
+                         "id":  "live:zovo.zovo-gdb-backtrace-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-strace-ltrace-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-tsc-trace-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-objdump-disasm-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-maven-deptree-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-go-escape-analysis-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-php-error-log-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ctest-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pip-deptree-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-rails-log-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-go-race-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-gradle-deptree-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-java-stacktrace-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-python-importtime-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-composer-deptree-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-python-tracemalloc-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.docx-viewer-vscode@0.4.25",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.pptx-slide-viewer@0.5.21",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.table-viewer-vscode@0.5.24",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jvm-flags-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-go-mod-graph-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-hex-viewer@0.3.29",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.pdf-viewer-dark@0.3.20",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.mermaid-viewer@0.3.17",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-phpinfo-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jstat-gc-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.sqlite-table-viewer@0.4.22",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.tensor-viewer@0.6.20",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-docx-editor@0.1.11",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-brakeman-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jcmd-nmt-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-elf-pe-viewer@0.1.19",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.hdf5-netcdf-explorer@0.6.14",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.3d-model-viewer@0.2.16",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jacoco-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-go-coverprofile-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-can-dbc-viewer@0.1.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.xmind-mind-map-viewer@0.2.14",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.tiff-viewer@0.2.14",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zip-archive-explorer@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jar-viewer@0.1.14",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-json-tree-viewer@0.3.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-python-wheel-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-psalm-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-graphviz-preview@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.video-preview-with-sound@0.3.18",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.audio-preview-vscode@0.2.13",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pyc-bytecode-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-spotbugs-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-auto-rename-tag@0.2.19",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-run-cpp@0.2.19",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.agent-session-viewer@0.3.13",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-lcov-coverage-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-phpcs-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.font-viewer-vscode@0.2.12",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.skill-shelf@0.4.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.arrow-avro-viewer@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pickle-viewer@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.dxf-viewer@0.3.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-cobertura-coverage-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-gosec-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.eml-viewer@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pcap-viewer@0.2.12",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-gcode-viewer@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-har-viewer@0.2.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-js-ts-scratchpad@0.2.11",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.dicom-nifti-viewer@0.2.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-govulncheck-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-cppcheck-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-clang-tidy-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pitest-mutation-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-parquet-viewer@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-geo-map-viewer@0.2.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-vcd-waveform-viewer@0.2.12",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-cargo-audit-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-owasp-depcheck-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jsonl-viewer@0.3.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-rst-preview@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-azure-storage-explorer@0.1.13",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-linker-map-viewer@0.2.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-html-css-class-intellisense@0.2.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-svg-viewer@0.2.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-hadolint-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-composer-audit-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-sql-formatter@0.2.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-sql-client@0.2.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-code-screenshot@0.2.8",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-rtf-viewer@0.2.8",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.context-drift@0.3.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pip-audit-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-bundler-audit-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pylint-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-staticcheck-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-grype-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-phpmd-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-eslint-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-checkov-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-flake8-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-checkstyle-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-gitleaks-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-sqlfluff-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-osv-scanner-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-kubelinter-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-radon-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-trufflehog-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-rector-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-kube-bench-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-oracle-sqlserver-client@0.2.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-tflint-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-k6-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-intel-hex-viewer@0.1.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-mongodb-client@0.1.11",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-spss-stata-viewer@0.1.8",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-redis-client@0.1.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-epub-reader@0.2.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-infracost-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-knip-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-folder-diff@0.1.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-svn-client@0.2.5",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-load-testing@0.2.5",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-oxlint-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-nuclei-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-sarif-viewer@0.2.5",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-plantuml-viewer@0.1.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-edi-viewer@0.1.6",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-promptfoo-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-kubescape-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-apk-analyzer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-dbml-viewer@0.1.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-s3-explorer@0.1.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-deepeval-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-kyverno-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-csv-viewer@0.1.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-nuget-package-manager@0.1.6",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-devicetree-viewer@0.1.6",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.pine-volatility-bollinger-squeeze@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ragas-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-prowler-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-vsdx-viewer@0.1.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-minidump-viewer@0.1.8",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-onnx-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-garak-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-kics-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-xsd-viewer@0.1.6",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-rest-client@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-certificate-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-lm-eval-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-terrascan-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-git-commit-graph@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-code-coverage@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pdb-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pytest-benchmark-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-dockle-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-log-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-icalendar-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-openscad-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-bpmn-editor@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-duckdb-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-sftp@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-hyperfine-benchmark-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-polaris-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pcd-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-mdb-viewer@0.1.5",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-vba-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-stryker-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-scalene-profile-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-fbx-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-psd-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-usd-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-cargo-bloat-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-memray-report-viewer@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-gettext-editor@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-org-mode@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-texture-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-spreadsheet-editor@0.1.5",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-heic-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-subtitles-editor@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-drawio-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-root-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-mcp-inspector@0.1.2",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.ai-usage-meter@0.3.6",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-nbt-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-gguf-inspector@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-claude-hooks-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-langchain-crewai-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-sbom-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-secret-scanner@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-k8s-manifest-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-kustomize-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-dockerfile-analyzer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-docker-compose-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-terraform-hcl-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-github-actions-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-gitlab-ci-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-dependabot-renovate-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ansible-playbook-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-cron-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ssh-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-systemd-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-graphql-schema-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-orc-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-prometheus-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:autx.autx-ai-cloud-managed@2.2.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:autx.autx-ai-gemini-byok@2.2.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:autx.autx-ai-openai-byok@2.2.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:autx.autx-ai-claude-byok@2.2.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:autx.autx-ai-deepseek-byok@2.2.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.swagger-openapi-viewer@0.3.10",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ach-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-android-manifest-gradle-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-angular-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-apache-htaccess-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-argocd-flux-gitops-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-astro-svelte-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-azure-bicep-pipelines-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-biome-prettier-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-caddy-traefik-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-caddyfile-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-clangd-vcpkg-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-cloudformation-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-cmake-meson-build-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-codeowners-gitignore-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-color-highlight@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-conda-mamba-config-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-convert-to-markdown@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-d2-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-dart-analysis-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-dbt-airflow-dag-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-devcontainer-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-docstring-generator@0.2.5",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-dotnet-csproj-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-dynamodb-model-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-editorconfig-git-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-envoy-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-eps-viewer@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-eslint-tsconfig-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-excel-compare@0.1.4",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-excel-to-markdown@0.1.5",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-exo-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-fastq-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-firebase-gcp-rules-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-flame-graph@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-flatbuffers-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-flutter-pubspec-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-fly-render-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-flyway-liquibase-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:sorcererdev.lackey@0.9.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:sorcererdev.scry@0.9.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:sorcererdev.conjure@0.9.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-go-mod-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-grafana-dashboard-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-gunicorn-uvicorn-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-haproxy-envoy-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:xnervwang.opencode-agent-plus@1.6.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-haproxy-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-html-formatter@0.1.6",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-html-preview@0.2.8",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-hwp-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-iam-policy-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:xnervwang.codex-plus@1.10.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.docx-viewer-vscode@0.4.26",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.pptx-slide-viewer@0.5.22",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.table-viewer-vscode@0.5.25",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.pdf-viewer-dark@0.3.21",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.sqlite-table-viewer@0.4.23",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ipynb-notebook-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-java-checkstyle-pmd-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.shadcn-scaffold-button-variants@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.docker-compose-postgres-redis@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.jwt-verify-hs256-decode@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.mysql-opt-composite-index@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.openapi-spec-petstore-crud-spec@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.json-to-pydantic-pydantic-field-desc@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jenkinsfile-pipeline-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-js-cpuprofile-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-json-editor@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:xnervwang.claude-code-plus@1.12.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-junit-report-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jupyter-mlflow-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-jwt-jwk-inspector@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-k8s-rbac-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-kotlin-detekt-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:milleniumdawnmodteam.hearts-of-iron-iv-utilities-2026@1.3.429",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-laravel-composer-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-log4j-logback-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-markdownlint-cspell-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-maven-gradle-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-maven-settings-jvm-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-mcap-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-msg-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-msgpack-viewer@0.1.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-nextjs-vercel-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:fefeding.vscode-fdb2@1.2.33",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-shell-formatter@0.1.7",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:fefeding.vscode-fdb2@1.2.34",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ollama-vllm-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ruff-bandit-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-rubocop-sorbet-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:bitno.bitno-kotlin-pack@2026.11.67",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:bitno.bitno-spring-boot-pack@2026.11.67",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:bitno.bitno-java-pack@2026.11.67",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pre-commit-hooks-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-php-ini-fpm-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pulumi-cdk-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:fefeding.vscode-fdb2@1.2.35",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-npmrc-yarnrc-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pytest-tox-config-auditor@0.1.2",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-docker-daemon-bake-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-shell-security-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-python-lockfile-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:DenysDavydov.hoverdeck-claude-code-chat@1.0.12",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:DenysDavydov.hoverdeck-codex-chat@1.0.12",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:DenysDavydov.hoverdeck-local-llm@1.0.12",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:DenysDavydov.hoverdeck-deepseek-qwen-kimi@1.0.12",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-saml-oidc-inspector@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-rabbitmq-topology-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-clickhouse-ddl-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-powershell-script-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-postgres-mysql-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-vue-nuxt-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pyright-mypy-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-tomcat-servlet-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-redis-kafka-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:fefeding.vscode-fdb2@1.3.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-elastic-logstash-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-salesforce-sfdx-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-scala-sbt-config-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-r-renv-shiny-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-supabase-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-postgres-schema-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-windsurf-cline-inspector@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-wrangler-cf-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-xdebug-cachegrind-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-spring-quarkus-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-wireguard-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-stylelint-postcss-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pyproject-poetry-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-sonarqube-semgrep-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-vercel-netlify-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-traefik-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-vitest-jest-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:stll.stella-folio@0.7.8",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-turborepo-nx-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-package-json-auditor@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pulumi-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-vault-consul-nomad-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-pnpm-yarn-lock-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-ruby-gemfile-rails-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-playwright-cypress-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-cargo-toml-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-swift-cocoapods-spm-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-elixir-mix-phoenix-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:saropa.drift-viewer@4.6.2",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-tailwind-config-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-thrift-idl-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:deepsweep-ai.mcp-security@1.0.3",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:deepsweep-ai.deepsweep@2.0.105",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-makefile-justfile-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-packer-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-storybook-chromatic-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-drizzle-sql-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:bitno.bitno-jvm@2026.11.73",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:bitno.bitno-java@2026.11.73",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:bitno.bitno-spring-boot@2026.11.73",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:bitno.bitno-java-pack@2026.11.73",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:bitno.bitno-kotlin-pack@2026.11.73",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:bitno.bitno-spring-boot-pack@2026.11.73",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.zovo-iptables-viewer@0.1.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:saropa.claude-chat-explorer@1.5.1",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:saropa.saropa-lints@17.13.9",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:MohamedHakeem.ldf-syntax-analyzer@0.2.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:MohamedHakeem.ldmap-syntax@0.4.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:MohamedHakeem.stackmap-su@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:MohamedHakeem.svdmap-svd@0.1.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:autx.autx-code-editor@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:autx.autx-python-pack@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:autx.autx-web-flutter-pack@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:autx.autx-qa-runner@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:autx.autx-ai-data-analyst@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:autx.autx-office-suite@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.conventional-git-feat-new-feature@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.playwright-e2e-page-goto-wait@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.token-counter-claude35@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.pine-volatility-keltner-channel@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.shadcn-scaffold-dialog-modal@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:firstbabyreborn-ai.docker-compose-mysql-rabbitmq@1.0.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:xnervwang.codex-plus@1.11.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:xnervwang.agent-plus@1.14.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.pptx-slide-viewer@0.5.23",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:sorcererdev.conjure@0.10.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:sorcererdev.lackey@0.10.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:sorcererdev.scry@0.10.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:sorcererdev.spellbook@0.10.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.table-viewer-vscode@0.5.26",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:xnervwang.claude-code-plus@1.14.0",
+                         "reason":  "namespace cap of 5"
+                     },
+                     {
+                         "id":  "live:zovo.pdf-viewer-dark@0.3.22",
+                         "reason":  "namespace cap of 5"
+                     }
+                 ],
+    "samples":  [
+                    {
+                        "id":  "live:AmadeusITGroup.prompt-registry@0.1.0",
+                        "kind":  "extension",
+                        "path":  "samples/live2/AmadeusITGroup.prompt-registry-0.1.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T17:15:07.306208Z, saved 2026-12-01T02:24:47Z, SHA-256 5a9d5457773c08f06d3c396158ae3144ceea0824786dfc5662751cc2f6c1c6d7"
+                    },
+                    {
+                        "id":  "live:AndreaButtarelli.feega@0.5.0",
+                        "kind":  "extension",
+                        "path":  "samples/live2/AndreaButtarelli.feega-0.5.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T17:35:36.628787Z, saved 2026-12-01T02:24:35Z, SHA-256 b2ccc40f95d52ea4279eb112a520b8579a3faa09cf16f71dcacc1084aaa88216"
+                    },
+                    {
+                        "id":  "live:agenticflowx.agenticflowx@2.6.0",
+                        "kind":  "extension",
+                        "path":  "samples/live2/agenticflowx.agenticflowx-2.6.0.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T08:38:55.539533Z, saved 2026-12-01T02:33:08Z, SHA-256 9ef839b3a44a2ba6ccbf8688b78c3ba5b8469a0f5e152143ddab160990476466"
+                    },
+                    {
+                        "id":  "live:iliketocode2.owui-agent@0.6.2",
+                        "kind":  "extension",
+                        "path":  "samples/live2/iliketocode2.owui-agent-0.6.2.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T16:21:35.159754Z, saved 2026-12-01T02:25:12Z, SHA-256 39b652476a337af4ca45a3757390ef979ad14534a1cf29cc06c7a4e1c1e4e02c"
+                    },
+                    {
+                        "id":  "live:reflexor-app.reflexor@0.8.1",
+                        "kind":  "extension",
+                        "path":  "samples/live2/reflexor-app.reflexor-0.8.1.vsix",
+                        "label":  "unlabelled",
+                        "reason":  "live window: latest version published 2026-11-30T15:25:10.156191Z, saved 2026-12-01T02:25:53Z, SHA-256 ef63b80a96c6da90a202960d8b89bd3959122589e8d9eaa7e4d884bf82258f97"
+                    }
+                ],
+    "note":  "Window 2: the 5 archives with a high finding in the rules-only run, for the AI court. Selection rule: every archive with a high finding, none hand-picked."
+}

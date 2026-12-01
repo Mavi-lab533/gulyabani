@@ -180,16 +180,38 @@ These notes are in this document; they are not in `reviews/review-log.jsonl`.
 Reading this honestly:
 
 - The 3 AI-injection cases are the known limit from section 4 (security tools that quote the phrase): the rule fires,
-  and the AI court is the stage meant to look at them. We did not run the court on this window.
+  and the AI court is the stage meant to look at them (next part). In `reflexor` the phrase also sits in its own test
+  fixture, a fake web page marked `malicious` that its test host feeds to its own guard.
 - The 2 wallet cases are the known file-wide context limit from section 5, again in large bundled libraries. The
   context word was a new shape for us: "phantom" matches a browser name, not the Phantom wallet. We recorded it and
   did not change the rule, so this number stays independent.
 - Out of 332, 2 false alarms with a high finding (0.6%) is a small count; it says the limit exists and is rare in this
   window, not that the rule is fixed.
 
+### AI court on these 5
+
+Run `measurements/run-20261201T043432Z-ai.jsonl` (manifest `measurements/live-window-2-court-high-manifest.json`:
+every archive of this window with a high finding, none hand-picked; model muse-spark-1.3 through the Meta Model API,
+ruleset 11). The court ran on all 5, no errors, no retries, about 5 minutes in total.
+
+| Court verdict | Archives |
+| --- | --- |
+| suspicious | 5 |
+| malicious | 0 |
+| clean | 0 |
+
+- All 5 stayed suspicious, as designed: the court can only raise a verdict. It did not call any of the 3 security
+  tools malicious (in window 1 it called one such tool malicious, a false alarm).
+- This is the first run that stores the court's reasons (`court_reasons`, `court_debate_summary` in the run file). The
+  Hunter argued "clean" for all 5, with quotes. The Devil's Advocate also answered "clean" but quoted no evidence, so
+  its answer counted as unproven in 4 of the 5 rows we read. That agrees with our hand review, but it is the model
+  agreeing with us on 5 cases, not a measurement of how good the court is.
+- The wallet false alarms (feega, agenticflowx) stayed suspicious through the court too; the verdict is carried by
+  the rule's high finding, which the court cannot lower.
+
 ## 8. Not measured yet
 
 - The AI court has been run on 48 of the 144 flagged archives of window 1 (the 16 with a high finding and 32 more),
-  not on the other 96, and not on window 2.
+  not on the other 96. In window 2 it has run only on the 5 archives with a high finding, not on the other 79.
 - No label exists for either window, so we cannot say how many real attacks they hold. Zero confirmed malicious means
   we found none, not that none exists.

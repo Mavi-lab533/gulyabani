@@ -30,7 +30,7 @@ A security tool is judged by what it caught, and by how honestly it reports what
 - Development sets: all 143 known-vulnerable contracts have a finding (142 a medium or high one; the last is an ERC-20 approve race we lowered on purpose), and 0 of 18 OpenZeppelin files have a medium or high finding.
 - **Independent extension set:** 3 of 9 popular extensions were flagged on the first scan. Reading them showed address-like numbers inside SVG data, a domain list entry and a dictionary file name. We fixed those shapes and kept one finding on purpose: a build script that downloads with `curl`.
 - **Live window:** 614 new Open VSX versions, frozen list, rules only. 149 flagged, 465 could not be checked, 0 confirmed malicious. We read all 47 archives with a high finding by hand: 39 false alarms, 8 expected behaviour (mostly security tools quoting an attack phrase as their own rule). We narrowed three rules for that, so this window is now a development set; re-scanning the 149 gave 16 archives with a high finding instead of 47. Nothing was reported to Open VSX because nothing was confirmed.
-- **Second live window (independent):** 332 newer versions in neither the first manifest nor the first log, frozen before scanning, rules only, no rule changed afterwards. 84 flagged, 248 could not be checked, 0 confirmed malicious. 5 had a high finding and we read all 5 in the real files: 3 security tools quoting an attack phrase as a detection pattern, 2 false alarms of the wallet rule in large bundled libraries (the known file-wide limit). The other 79 flagged were not read and the court has not run on this window.
+- **Second live window (independent):** 332 newer versions in neither the first manifest nor the first log, frozen before scanning, rules only, no rule changed afterwards. 84 flagged, 248 could not be checked, 0 confirmed malicious. 5 had a high finding and we read all 5 in the real files: 3 security tools quoting an attack phrase as a detection pattern, 2 false alarms of the wallet rule in large bundled libraries (the known file-wide limit). The AI court ran on those 5: all stayed suspicious, none came out malicious or clean. The other 79 flagged were not read and the court did not run on them.
 - AI court on the contract set, current rules: ran on 142 files, no errors, no change to which files are flagged. It raised 25 findings by one step and added 36 low, uncertain suggestions; it lowered nothing. On extensions the court ran on 48 live-window archives: the 16 with a high finding (15 stayed suspicious; 1 came out malicious and, on reading the real file, is a false alarm: an AI-governance tool quoting its own detection patterns) and 32 more flagged ones, the first 32 in a fixed order (all 32 stayed suspicious). It cleared none.
 
 ## How we built it
@@ -59,7 +59,7 @@ It never runs extension code, so it cannot see what a server sends an extension 
 
 ## What's next
 
-The AI court on all flagged archives (it has run on 48 of the 144 flagged in window 1 and none in window 2), storing the court's reasoning in every result row, and reporting confirmed findings to Open VSX first.
+The AI court on all flagged archives (it has run on 48 of the 144 flagged in window 1 and on the 5 high-finding archives of window 2), storing the court's reasoning in every result row, and reporting confirmed findings to Open VSX first.
 
 ## Built with
 
