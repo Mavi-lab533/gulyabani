@@ -76,7 +76,7 @@ Python 3.12, FastAPI, Typer, Hypothesis, Kiro (IDE steering, specs, hooks, agent
 **Category (pick one): Frankenstein.** One app stitches together an extension registry (Open VSX), Solidity smart contracts, a code-only first stage, an AI court with a deterministic Judge, an MCP server, a Kiro Power and a web UI.
 
 **Bonus prizes to tick:**
-- Best Kiro Crew App. The rules page asks for the public repo URL and a description of the Crew app; it does not require a separate repo. The Crew part is a scheduled job that reviews local watch-scan results every six hours (see "How we built it"). We claim nothing beyond that.
+- Best Kiro Crew App. The rules page asks for the public repo URL and a description of the Crew app; it does not require a separate repo. The Crew part is a scheduled job that reviews local watch-scan results every hour (it ran every six hours until 2026-12-01; see "How we built it"). We claim nothing beyond that.
 - Best Demo (no extra steps).
 - Not ticked: Best Startup Project, Best Student Project, Best Ghost of Kiroween Past, Social Blitz, Bonus Blog.
 
@@ -90,8 +90,8 @@ Python 3.12, FastAPI, Typer, Hypothesis, Kiro (IDE steering, specs, hooks, agent
 
 - **IDE:** specs (requirements, design, tasks), steering files with the honesty rules, agent hooks on save, a read-only card-reader agent, two skills, MCP registration, property-based tests written with Kiro's help.
 - **CLI:** ran the read-only auditor agent headless; 11 findings kept unchanged and triaged in `docs/kiro-cli-audit.md`.
-- **Crew:** one scheduled job every six hours over the watch-scan results (5 Crew reviews so far, over about 18 hours, one of which listed a real version change, vscodevim.vim 1.33.0 to 1.33.1). Approval mode is automatic and Windows has no sandbox for it; both are recorded in `docs/kiro-usage-log.md`.
+- **Crew:** one scheduled job over the watch-scan results, every six hours until 2026-12-01 and every hour since (6 Crew reviews by 2026-12-01 09:27 UTC, the first on 2026-11-30 09:23 UTC; one of them listed a real version change, vscodevim.vim 1.33.0 to 1.33.1). Approval mode is automatic and Windows has no sandbox for it; both are recorded in `docs/kiro-usage-log.md`.
 - **Powers:** `power/gulyabani` bundles the MCP server and two skills; installed in Kiro and started from the public repo with a real MCP handshake.
-- **Workflows:** one recipe with three read-only reviewers, run once to the end; the reviewers could not read the archive, so we claim only that the recipe runs.
+- **Workflows:** one recipe with three read-only reviewers, run twice. The first run (an extension archive) proved only that the recipe runs, because the agents could not read the zip. The second run (a plain-text contract card) completed: the card auditor found the quote on the cited line, and the hunter added two small points that we checked by hand and are correct. It checks where the quote sits, not whether the finding is right.
 - **Kiro Web:** not used.
 - Where Kiro did not help, and what we did by hand, is in `docs/kiro-usage-log.md`.
