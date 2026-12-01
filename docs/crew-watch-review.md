@@ -1,6 +1,6 @@
 # Crew watch review
 
-A Kiro Crew scheduled job that reads the results of the local watch scan every 6 hours and reports what needs a person's attention. Crew reads and reports; it does not scan.
+A Kiro Crew scheduled job that reads the results of the local watch scan every hour and reports what needs a person's attention. Crew reads and reports; it does not scan.
 
 ## What feeds it
 

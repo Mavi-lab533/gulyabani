@@ -141,7 +141,7 @@ Gulyabani is developed spec-first in Kiro. The `.kiro` directory is part of this
 | **Kiro Power** | `power/gulyabani` packages the MCP server and two skills (scan before install, read an X-Ray Card). Installed in Kiro, its server connects with four tools; it was also started from the public repository in an empty folder with a real MCP handshake. | [`power/gulyabani/`](power/gulyabani/), [`docs/kiro-usage-log.md`](docs/kiro-usage-log.md) |
 | **Kiro Workflows** | A recipe runs three independent read-only reviewers on one saved card, then one merge step. Kiro's schema check rejected the first draft, it was fixed from the documentation and ran to the end once. The reviewers could not read the `.vsix` archive, so that run proves the recipe works, not that the card is correct. | [`.kiro/workflows/`](.kiro/workflows/), [`docs/kiro-usage-log.md`](docs/kiro-usage-log.md) |
 | **Product writes Kiro config** | `gulyabani kiro-setup` gives a user's own project the steering file and the read-only reader agent. | [`gulyabani/kiro_setup.py`](gulyabani/kiro_setup.py), `tests/test_kiro_setup.py` |
-| **Kiro Crew** | A scheduled Crew job reads the results of the local watch scan every 6 hours and reports flagged, unchecked and changed extensions. Its first run was checked against the cards and the prompt was corrected. | [`docs/crew-watch-review.md`](docs/crew-watch-review.md) |
+| **Kiro Crew** | A scheduled Crew job reads the results of the local watch scan every hour and reports flagged, unchecked and changed extensions. Its first run was checked against the cards and the prompt was corrected. | [`docs/crew-watch-review.md`](docs/crew-watch-review.md) |
 
 ## Safety
 

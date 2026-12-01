@@ -67,7 +67,7 @@ workspace-folder variable. So `power/gulyabani/mcp.json` does not use the projec
 ```json
 {
   "command": "uvx",
-  "args": ["--from", "git+https://github.com/Mavi-lab533/gulyabani", "gulyabani-mcp"]
+  "args": ["--from", "git+https://github.com/Mavi-lab533/gulyabani@kiroween-2026", "gulyabani-mcp"]
 }
 ```
 
