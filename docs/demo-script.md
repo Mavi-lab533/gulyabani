@@ -1,51 +1,70 @@
-# Demo video script (target: 2:50, hard limit: under 3:00)
+# Demo video script (final cut, 2:08)
 
-Rules for the video: nothing is shown that was not run. Every screen is marked LIVE (computed on camera) or RECORDED (replayed from a saved run), as in the README. No number is spoken unless it is in `measurements/`. Lines in [brackets] are what is on screen. The voice is TTSMaker's free voice no. 96 (2560 - Gary, US male), speed 1.0; its terms (https://ttsmaker.com/terms-of-service, read 2026-12-01) allow commercial use of the generated audio in public videos without attribution. The same text is shown as captions (`docs/demo-captions.srt`, timed to the final voice track). No music.
+Video: https://youtu.be/KrHamIF2eMo (public on YouTube, 2:08, under the 3:00 limit).
 
-## 0:15 - 0:35 The problem and the idea
+Rules for the video: nothing is shown that was not run. Every screen is marked LIVE (computed on camera) or RECORDED (replayed from a saved run), as in the README. Extensions and contracts shown as demos are made up, harmless text. The voice is TTSMaker's free voice no. 96, normal speed; its terms (https://ttsmaker.com/terms-of-service, read 2026-12-01) allow commercial use of the generated audio in public videos without attribution. The same text is shown as captions (`docs/demo-captions.srt`, timed to the final voice track). No music. Lines in [brackets] are what is on screen.
 
-Voice: "An extension says it is a color theme, and its code reads your SSH keys. Gulyabani is a guard that opens the box and compares the label with the contents, and tells you what it found, line by line, in words anyone can read. It never runs the extension."
+One idea, said again at the end: **Read before you install.** One picture: the X-Ray Card (the verdict, what to do, the exact lines). One example: a made-up extension called "Stealth Sync".
 
-[On screen: the architecture diagram, two gates (extension, contract) feeding one court.]
+## 0:00 - 0:13 The problem
 
-## 0:35 - 1:10 Extension Gate, LIVE
+Voice: "You are about to install an extension. It has a good name. But what is inside? You cannot read the code. Nobody does. Once it is installed, it runs on your computer."
 
-[Terminal: `uv run gulyabani scan <id>` on one real extension, then on a harmless demo fixture that imitates the shape of an attack.]
+[On screen: an illustration of a made-up "Stealth Sync" listing with an Install button; then a blurred code panel, "What is inside? Nobody reads it."; then "It runs on your computer."]
 
-Voice: "This is a card. The verdict, one plain sentence of why, what to do, and the exact lines. If it cannot read something, it says 'could not be checked'. It never calls that clean."
+## 0:13 - 0:15 The line
 
-## 1:10 - 1:30 Contract Gate, LIVE
+Voice: "Read before you install."
 
-[Terminal: `uv run gulyabani scan-contract` on a small contract with a known flaw.]
+## 0:15 - 0:26 The idea
 
-Voice: "The same guard reads Solidity as text. Seventeen rules, each with its own plain-words sentence. Same card, same evidence."
+Voice: "Gulyabani reads it first. It never runs the code. It gives you one plain card. The verdict. What to do. And the exact lines as proof."
 
-## 1:30 - 1:55 The court
+[On screen: the mascot and the three parts of the card, lit one at a time.]
 
-[On screen: Hunter and Devil's Advocate quoting numbered excerpts; Judge dropping a claim with a missing quote.]
+## 0:26 - 0:43 A demo extension (RECORDED)
 
-Voice: "When Stage 1 finds something worth arguing about, two AI agents argue. They may only quote lines that exist. A deterministic Judge decides, and an AI answer can never lower what the code found."
+Voice: "Here is a demo extension. Verdict: suspicious. Why? Line three reads a wallet secret. Line four talks to a raw IP address. Line five starts another program. Three lines. You can check each one yourself."
 
-## 1:55 - 2:20 How Kiro was used
+[On screen: the recorded card page for the made-up extension (https://mavi-lab533.github.io/gulyabani/ui/extension/2); the verdict, then evidence lines 3, 4 and 5 highlighted as they are spoken.]
 
-[On screen: the `.kiro` folder in the Kiro IDE (steering, specs, hooks, agents, skills, workflow), then `gulyabani kiro-setup --dry-run` in a terminal.]
+## 0:43 - 0:52 A real extension (LIVE)
 
-Voice: "I built it spec first in Kiro. Steering files hold the honesty rules. Hooks check every save. Kiro CLI ran a read-only audit of the code. A Kiro Crew job reviews scan results every six hours. A Kiro Power installs the guard, and kiro-setup writes the Kiro files into your project."
+Voice: "Now a real extension, scanned live. Verdict: clean. Nothing suspicious was found, and the card says what it could not check."
 
-## 2:20 - 2:45 The honest numbers (RECORDED)
+[On screen: terminal, `gulyabani scan usernamehw.errorlens --no-ai` (Error Lens 3.30.0); the Verdict line, then the note about what was not checked.]
 
-[On screen: `docs/contract-gate-independent-set.md`, the table with the first result.]
+## 0:52 - 1:03 Smart contracts (LIVE)
 
-Voice: "I measured it on code I had not read: 115 files from Solmate, Uniswap and Aave. The first scan flagged 18 of 115, 15.7 percent. That is the honest false-alarm figure. I fixed the shapes behind it and wrote down that the new number is a development number. A security tool should be judged by what it misses and how honestly it says so."
+Voice: "The same card works for smart contracts. This demo contract uses tx.origin to decide who the owner is. Line thirteen. In plain words."
 
-## 2:45 - 2:50 Close
+[On screen: terminal, `gulyabani scan-contract` on a made-up demo contract; the finding, line 13, and the plain-words sentence.]
 
-Voice: "Gulyabani. The ghoul that guards your AI code editor. Built with Kiro."
+## 1:03 - 1:30 Why trust it
 
-[On screen: repository address.]
+Voice: "Why trust it? First, fixed rules, no AI. Same answer every time. When the rules are unsure, an AI court argues both sides. A hunter says dangerous. A devil's advocate says safe. A fixed judge decides. And one rule keeps it honest: an AI can raise a verdict. It can never lower one. If something cannot be checked, the card says so. It never says clean by guessing."
 
-## Before recording
+[On screen: the architecture in steps (rules, court, judge); the rule card; then a RECORDED run of the AI court on the same demo contract with the long model wait cut, showing the court summary and the "What this check did not look at" block.]
 
-- Check each number against `measurements/` on the day of recording.
-- Use only the harmless fixtures for the attack-shaped demo, never real malware.
-- [PENDING] Add one line with the live-window result only if it is confirmed by hand and reported to the registry's security team first.
+## 1:30 - 1:37 Measured on real code
+
+Voice: "We tested it on more than a thousand real extensions and contracts, and we publish every false alarm."
+
+[On screen: "1,061 real files scanned: 946 extensions from Open VSX, 115 contracts from four open-source projects", then "Every false alarm. Listed in the repository, next to the numbers." The figures come from `docs/live-window-review.md` and `docs/contract-gate-independent-set.md`.]
+
+## 1:37 - 2:02 Built with Kiro
+
+Voice: "Built with Kiro. Specs planned the work. Steering files kept the rules the same in every session. Hooks and agents checked the result. A Kiro power adds Gulyabani to your own Kiro in one step. Here is that step. One command: kiro-setup. It shows exactly what it would write, before it writes anything. Gulyabani is open source and free to use."
+
+[On screen: the four Kiro parts lit one at a time; then a LIVE terminal run of the kiro-setup dry run (it writes nothing); then "Open source. Free to use."]
+
+## 2:02 - 2:08 Close
+
+Voice: "Gulyabani. Read before you install."
+
+[On screen: the app icon, the repository address and the demo site address, and the four mascot poses (scanning, clean, suspicious, malicious).]
+
+## Notes
+
+- A real extension is only shown as clean for the parts that were read. The card says "this is not a guarantee", and the video says what could not be checked.
+- The tool reads files as text and never runs them. The demo fixtures are made up and never deployed.
